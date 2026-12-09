@@ -1,0 +1,596 @@
+{
+  "cat-animals": {
+    "text": "Animals.",
+    "file": "cat-animals.mp3",
+    "hash": "936475b28ad84a9f",
+    "voice": "marin"
+  },
+  "cat-fruits": {
+    "text": "Fruits.",
+    "file": "cat-fruits.mp3",
+    "hash": "31ccacb5ada083ef",
+    "voice": "marin"
+  },
+  "cat-kitchen": {
+    "text": "Things in a kitchen.",
+    "file": "cat-kitchen.mp3",
+    "hash": "2c33bb0d2dada3a9",
+    "voice": "marin"
+  },
+  "cat-sports": {
+    "text": "Sports.",
+    "file": "cat-sports.mp3",
+    "hash": "8aecad18bfb75b73",
+    "voice": "marin"
+  },
+  "cat-countries": {
+    "text": "Countries.",
+    "file": "cat-countries.mp3",
+    "hash": "cb46f44c854f9a4e",
+    "voice": "marin"
+  },
+  "cat-jobs": {
+    "text": "Jobs.",
+    "file": "cat-jobs.mp3",
+    "hash": "8a86ba12c03e59cc",
+    "voice": "marin"
+  },
+  "cat-instruments": {
+    "text": "Musical instruments.",
+    "file": "cat-instruments.mp3",
+    "hash": "5b25f5a258a36413",
+    "voice": "marin"
+  },
+  "cat-blue": {
+    "text": "Things that are blue.",
+    "file": "cat-blue.mp3",
+    "hash": "bfb573f2d300166f",
+    "voice": "marin"
+  },
+  "cat-breakfast": {
+    "text": "Breakfast foods.",
+    "file": "cat-breakfast.mp3",
+    "hash": "35f30e4a5d3f5ef5",
+    "voice": "marin"
+  },
+  "cat-cities": {
+    "text": "Cities.",
+    "file": "cat-cities.mp3",
+    "hash": "aa2ee241689f3f49",
+    "voice": "marin"
+  },
+  "cat-camping": {
+    "text": "Things you'd take camping.",
+    "file": "cat-camping.mp3",
+    "hash": "ed3e81e9091cd2f9",
+    "voice": "marin"
+  },
+  "cat-games": {
+    "text": "Board games and card games.",
+    "file": "cat-games.mp3",
+    "hash": "192c20110ebd304b",
+    "voice": "marin"
+  },
+  "cat-vegetables": {
+    "text": "Vegetables.",
+    "file": "cat-vegetables.mp3",
+    "hash": "1864299099cdaa16",
+    "voice": "marin"
+  },
+  "cat-beach": {
+    "text": "Things at a beach.",
+    "file": "cat-beach.mp3",
+    "hash": "c4cc5b2bf9b9e2e6",
+    "voice": "marin"
+  },
+  "cat-clothing": {
+    "text": "Clothing.",
+    "file": "cat-clothing.mp3",
+    "hash": "6ebb00a4e97458b1",
+    "voice": "marin"
+  },
+  "cat-office": {
+    "text": "Things in an office.",
+    "file": "cat-office.mp3",
+    "hash": "f2002e8d676c8e98",
+    "voice": "marin"
+  },
+  "cat-desserts": {
+    "text": "Desserts.",
+    "file": "cat-desserts.mp3",
+    "hash": "949de6ab4d4b2566",
+    "voice": "marin"
+  },
+  "cat-birds": {
+    "text": "Birds.",
+    "file": "cat-birds.mp3",
+    "hash": "d42919e03baa9ee2",
+    "voice": "marin"
+  },
+  "cat-drinks": {
+    "text": "Drinks.",
+    "file": "cat-drinks.mp3",
+    "hash": "5653b889cd21754b",
+    "voice": "marin"
+  },
+  "cat-tools": {
+    "text": "Tools.",
+    "file": "cat-tools.mp3",
+    "hash": "f4febe4285073069",
+    "voice": "marin"
+  },
+  "cat-weather": {
+    "text": "Kinds of weather.",
+    "file": "cat-weather.mp3",
+    "hash": "c73fd269968225e6",
+    "voice": "marin"
+  },
+  "cat-hobbies": {
+    "text": "Hobbies.",
+    "file": "cat-hobbies.mp3",
+    "hash": "3e0a23e170c1f6eb",
+    "voice": "marin"
+  },
+  "cat-school": {
+    "text": "School subjects.",
+    "file": "cat-school.mp3",
+    "hash": "237ab63c8e5992aa",
+    "voice": "marin"
+  },
+  "cat-travel": {
+    "text": "Ways to travel.",
+    "file": "cat-travel.mp3",
+    "hash": "2fb69d991c5281b0",
+    "voice": "marin"
+  },
+  "line-sprint-intro": {
+    "text": "Speed round. I'll give you a category. Name as many as you can in thirty seconds.",
+    "file": "line-sprint-intro.mp3",
+    "hash": "0523dff110147b29",
+    "voice": "marin"
+  },
+  "line-sprint-again": {
+    "text": "Another one. Thirty seconds.",
+    "file": "line-sprint-again.mp3",
+    "hash": "fe19d969815e62e7",
+    "voice": "marin"
+  },
+  "line-ready": {
+    "text": "Ready? Your category is",
+    "file": "line-ready.mp3",
+    "hash": "4404f0cd49a96814",
+    "voice": "marin"
+  },
+  "line-go": {
+    "text": "Go!",
+    "file": "line-go.mp3",
+    "hash": "f6330c210be0807b",
+    "voice": "marin"
+  },
+  "line-sprint-done": {
+    "text": "And time. Nice work.",
+    "file": "line-sprint-done.mp3",
+    "hash": "2439bf5986945b10",
+    "voice": "marin"
+  },
+  "line-switch-intro": {
+    "text": "Now quick questions. Short answers, first thing that comes to mind.",
+    "file": "line-switch-intro.mp3",
+    "hash": "ace1e1fbb2e5112b",
+    "voice": "marin"
+  },
+  "line-move-on": {
+    "text": "No worries, next one.",
+    "file": "line-move-on.mp3",
+    "hash": "79559a8dfcfea810",
+    "voice": "marin"
+  },
+  "q-01": {
+    "text": "Cats or dogs?",
+    "file": "q-01.mp3",
+    "hash": "2450278574f68755",
+    "voice": "marin"
+  },
+  "q-02": {
+    "text": "Name a red fruit.",
+    "file": "q-02.mp3",
+    "hash": "90811a3000727394",
+    "voice": "marin"
+  },
+  "q-03": {
+    "text": "Coffee or tea?",
+    "file": "q-03.mp3",
+    "hash": "05e3f190c20c3ae7",
+    "voice": "marin"
+  },
+  "q-04": {
+    "text": "What did you have for breakfast?",
+    "file": "q-04.mp3",
+    "hash": "d6f30b35233b1cf3",
+    "voice": "marin"
+  },
+  "q-05": {
+    "text": "Favorite season?",
+    "file": "q-05.mp3",
+    "hash": "8a46d6c9e5a78895",
+    "voice": "marin"
+  },
+  "q-06": {
+    "text": "Say a word that rhymes with light.",
+    "file": "q-06.mp3",
+    "hash": "988be8ffc269274c",
+    "voice": "marin"
+  },
+  "q-07": {
+    "text": "What's the capital of France?",
+    "file": "q-07.mp3",
+    "hash": "a0dc15492087d2b6",
+    "voice": "marin"
+  },
+  "q-08": {
+    "text": "Name something you'd find in a garage.",
+    "file": "q-08.mp3",
+    "hash": "ac7fa4c894080b84",
+    "voice": "marin"
+  },
+  "q-09": {
+    "text": "Beach or mountains?",
+    "file": "q-09.mp3",
+    "hash": "db5895d98ff39219",
+    "voice": "marin"
+  },
+  "q-10": {
+    "text": "What's seven plus five?",
+    "file": "q-10.mp3",
+    "hash": "5b2390c4e85b9f25",
+    "voice": "marin"
+  },
+  "q-11": {
+    "text": "Name a color of the rainbow.",
+    "file": "q-11.mp3",
+    "hash": "4cb76bef7055e649",
+    "voice": "marin"
+  },
+  "q-12": {
+    "text": "One word for how you feel right now.",
+    "file": "q-12.mp3",
+    "hash": "2628a4e0a3a9edee",
+    "voice": "marin"
+  },
+  "q-13": {
+    "text": "What's your favorite snack?",
+    "file": "q-13.mp3",
+    "hash": "4e1e60e9d63052ad",
+    "voice": "marin"
+  },
+  "q-14": {
+    "text": "Name a planet.",
+    "file": "q-14.mp3",
+    "hash": "46ad66c0eefdc532",
+    "voice": "marin"
+  },
+  "q-15": {
+    "text": "Sunrise or sunset?",
+    "file": "q-15.mp3",
+    "hash": "5ba476215728dca8",
+    "voice": "marin"
+  },
+  "q-16": {
+    "text": "What's the last song you listened to?",
+    "file": "q-16.mp3",
+    "hash": "0d5160b3060f14df",
+    "voice": "marin"
+  },
+  "q-17": {
+    "text": "Name an animal that lives in the ocean.",
+    "file": "q-17.mp3",
+    "hash": "ed9bb28b3df1a563",
+    "voice": "marin"
+  },
+  "q-18": {
+    "text": "What's twelve minus four?",
+    "file": "q-18.mp3",
+    "hash": "5925698b124eeb2d",
+    "voice": "marin"
+  },
+  "q-19": {
+    "text": "Pick a superpower.",
+    "file": "q-19.mp3",
+    "hash": "00c062527690481e",
+    "voice": "marin"
+  },
+  "q-20": {
+    "text": "Name something that's round.",
+    "file": "q-20.mp3",
+    "hash": "f096c041dda114f2",
+    "voice": "marin"
+  },
+  "q-21": {
+    "text": "Morning person or night owl?",
+    "file": "q-21.mp3",
+    "hash": "00d5936f5e777be1",
+    "voice": "marin"
+  },
+  "q-22": {
+    "text": "What's your go-to pizza topping?",
+    "file": "q-22.mp3",
+    "hash": "51a3aa28353d19ba",
+    "voice": "marin"
+  },
+  "q-23": {
+    "text": "Name a city you'd love to visit.",
+    "file": "q-23.mp3",
+    "hash": "1475f9eb8d89dad0",
+    "voice": "marin"
+  },
+  "q-24": {
+    "text": "Spell the word cat backwards.",
+    "file": "q-24.mp3",
+    "hash": "a523eb1821389bcd",
+    "voice": "marin"
+  },
+  "q-25": {
+    "text": "What's something that makes you laugh?",
+    "file": "q-25.mp3",
+    "hash": "2ad386d70c740994",
+    "voice": "marin"
+  },
+  "q-26": {
+    "text": "Name a kind of tree.",
+    "file": "q-26.mp3",
+    "hash": "8e164f993aa92f26",
+    "voice": "marin"
+  },
+  "q-27": {
+    "text": "Book or movie?",
+    "file": "q-27.mp3",
+    "hash": "e1cf9aecda8bb22b",
+    "voice": "marin"
+  },
+  "q-28": {
+    "text": "What's three times four?",
+    "file": "q-28.mp3",
+    "hash": "16edfef9508186fd",
+    "voice": "marin"
+  },
+  "q-29": {
+    "text": "Name a vegetable that's green.",
+    "file": "q-29.mp3",
+    "hash": "c483c931a92e29cc",
+    "voice": "marin"
+  },
+  "q-30": {
+    "text": "Hot or cold weather?",
+    "file": "q-30.mp3",
+    "hash": "2c564aa9e8167e95",
+    "voice": "marin"
+  },
+  "q-31": {
+    "text": "What's your favorite day of the week?",
+    "file": "q-31.mp3",
+    "hash": "d3bc4fd13415fba1",
+    "voice": "marin"
+  },
+  "q-32": {
+    "text": "Name a musical instrument.",
+    "file": "q-32.mp3",
+    "hash": "6e594908cc874fd2",
+    "voice": "marin"
+  },
+  "q-33": {
+    "text": "Pancakes or waffles?",
+    "file": "q-33.mp3",
+    "hash": "52438ecfa3274e5d",
+    "voice": "marin"
+  },
+  "q-34": {
+    "text": "What's a word that starts with Z?",
+    "file": "q-34.mp3",
+    "hash": "1e5d02bbccd98211",
+    "voice": "marin"
+  },
+  "q-35": {
+    "text": "Name something you'd pack for a trip.",
+    "file": "q-35.mp3",
+    "hash": "f0b9bc311e6c658f",
+    "voice": "marin"
+  },
+  "q-36": {
+    "text": "Text or call?",
+    "file": "q-36.mp3",
+    "hash": "7a3a5354d92fe021",
+    "voice": "marin"
+  },
+  "q-37": {
+    "text": "What's the opposite of fast?",
+    "file": "q-37.mp3",
+    "hash": "8845f2aa603ab7a3",
+    "voice": "marin"
+  },
+  "q-38": {
+    "text": "Name a sport played with a ball.",
+    "file": "q-38.mp3",
+    "hash": "adc89996b1350ec6",
+    "voice": "marin"
+  },
+  "q-39": {
+    "text": "Sweet or salty?",
+    "file": "q-39.mp3",
+    "hash": "da5bcfb96c550d72",
+    "voice": "marin"
+  },
+  "q-40": {
+    "text": "Name something in your pocket or bag right now.",
+    "file": "q-40.mp3",
+    "hash": "ae4e76122240e469",
+    "voice": "marin"
+  },
+  "q-41": {
+    "text": "What's the first month of the year?",
+    "file": "q-41.mp3",
+    "hash": "653bc6125d81565c",
+    "voice": "marin"
+  },
+  "q-42": {
+    "text": "Stairs or elevator?",
+    "file": "q-42.mp3",
+    "hash": "2bf448e047d86298",
+    "voice": "marin"
+  },
+  "q-43": {
+    "text": "Name a fruit that's yellow.",
+    "file": "q-43.mp3",
+    "hash": "4b78c5bb83c68315",
+    "voice": "marin"
+  },
+  "q-44": {
+    "text": "What's a good name for a goldfish?",
+    "file": "q-44.mp3",
+    "hash": "78bd77dcee649447",
+    "voice": "marin"
+  },
+  "q-45": {
+    "text": "City or countryside?",
+    "file": "q-45.mp3",
+    "hash": "dfb5944e3adeb09b",
+    "voice": "marin"
+  },
+  "q-46": {
+    "text": "Name something that flies.",
+    "file": "q-46.mp3",
+    "hash": "e2f661bdc912f74c",
+    "voice": "marin"
+  },
+  "q-47": {
+    "text": "What's ten plus ten?",
+    "file": "q-47.mp3",
+    "hash": "53de164126f50dcb",
+    "voice": "marin"
+  },
+  "q-48": {
+    "text": "Window seat or aisle?",
+    "file": "q-48.mp3",
+    "hash": "a7b18c851a5b2be4",
+    "voice": "marin"
+  },
+  "line-closing-interview": {
+    "text": "That's time. You're warmed up and ready. Go get that interview.",
+    "file": "line-closing-interview.mp3",
+    "hash": "e5abfff7d0fb0449",
+    "voice": "marin"
+  },
+  "line-closing-exam": {
+    "text": "That's time. Your mind is warmed up. Go show what you know.",
+    "file": "line-closing-exam.mp3",
+    "hash": "a29d4a5cad7a5ed0",
+    "voice": "marin"
+  },
+  "line-closing-presentation": {
+    "text": "That's time. You're warmed up and ready. Go give a great talk.",
+    "file": "line-closing-presentation.mp3",
+    "hash": "35dee52a7781d285",
+    "voice": "marin"
+  },
+  "line-closing-quick": {
+    "text": "That's time. You're warmed up and ready. Go get it.",
+    "file": "line-closing-quick.mp3",
+    "hash": "358ee6a95d847e40",
+    "voice": "marin"
+  },
+  "line-proof-intro": {
+    "text": "First, a quick number check. I'll say some numbers. When I say backwards, say them back in reverse order.",
+    "file": "line-proof-intro.mp3",
+    "hash": "169c23345fe7e870",
+    "voice": "marin"
+  },
+  "line-proof-again": {
+    "text": "One more number check, same as before. Say them back in reverse order.",
+    "file": "line-proof-again.mp3",
+    "hash": "505226b8ecb56f7e",
+    "voice": "marin"
+  },
+  "line-proof-cue": {
+    "text": "Backwards.",
+    "file": "line-proof-cue.mp3",
+    "hash": "8a628020229dd938",
+    "voice": "marin"
+  },
+  "line-proof-done": {
+    "text": "Thanks. That's the check.",
+    "file": "line-proof-done.mp3",
+    "hash": "98325bee18a93cfb",
+    "voice": "marin"
+  },
+  "line-proof-rest": {
+    "text": "Now rest quietly. I'll tell you when it's time for the second check.",
+    "file": "line-proof-rest.mp3",
+    "hash": "8fb9d67852746173",
+    "voice": "marin"
+  },
+  "line-proof-rest-done": {
+    "text": "That's the rest session. Thanks.",
+    "file": "line-proof-rest-done.mp3",
+    "hash": "161baaf6a091b150",
+    "voice": "marin"
+  },
+  "digit-0": {
+    "text": "Zero.",
+    "file": "digit-0.mp3",
+    "hash": "b3d2be8c627b5370",
+    "voice": "marin"
+  },
+  "digit-1": {
+    "text": "One.",
+    "file": "digit-1.mp3",
+    "hash": "74ceba7384d2d5d3",
+    "voice": "marin"
+  },
+  "digit-2": {
+    "text": "Two.",
+    "file": "digit-2.mp3",
+    "hash": "585bf5ca3af8a703",
+    "voice": "marin"
+  },
+  "digit-3": {
+    "text": "Three.",
+    "file": "digit-3.mp3",
+    "hash": "cb1d82e1dc54fe68",
+    "voice": "marin"
+  },
+  "digit-4": {
+    "text": "Four.",
+    "file": "digit-4.mp3",
+    "hash": "80b5a34e923886cc",
+    "voice": "marin"
+  },
+  "digit-5": {
+    "text": "Five.",
+    "file": "digit-5.mp3",
+    "hash": "922586dc6eac2ac7",
+    "voice": "marin"
+  },
+  "digit-6": {
+    "text": "Six.",
+    "file": "digit-6.mp3",
+    "hash": "e75d681fa90fdae3",
+    "voice": "marin"
+  },
+  "digit-7": {
+    "text": "Seven.",
+    "file": "digit-7.mp3",
+    "hash": "7c17a2b355d33b7c",
+    "voice": "marin"
+  },
+  "digit-8": {
+    "text": "Eight.",
+    "file": "digit-8.mp3",
+    "hash": "680441cf28c70ae0",
+    "voice": "marin"
+  },
+  "digit-9": {
+    "text": "Nine.",
+    "file": "digit-9.mp3",
+    "hash": "cbdab0e76602197c",
+    "voice": "marin"
+  }
+}

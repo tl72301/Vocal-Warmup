@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+.env*
+!.env.example
+public/ort/
+public/models/
+tests/timing/fixtures/build/
+tests/timing/results/tmp/
+test-results/
+playwright-report/
+tests/timing/results/*.trace.json

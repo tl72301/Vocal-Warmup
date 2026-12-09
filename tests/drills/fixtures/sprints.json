@@ -1,0 +1,5943 @@
+{
+  "sampleRate": 24000,
+  "durationSec": 30,
+  "handCountRule": "handCount = number of distinct valid items. Items are the same when they match after lower-casing, dropping a leading article (a/an/the) and singular/plural; a repeat points to its first occurrence with duplicateOf (an index into items). Fillers (filler: true) and invalid items count zero.",
+  "sprints": [
+    {
+      "id": 1,
+      "file": "sprints/s01.wav",
+      "category": "animals",
+      "voice": "alloy",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "dog, cat, um, elephant, giraffe, polar bear, dog, lion, what else, tiger, kangaroo",
+      "handCount": 8,
+      "counts": {
+        "items": 9,
+        "distinctValid": 8,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 2
+      },
+      "items": [
+        {
+          "text": "dog",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.591,
+          "end": 1.012
+        },
+        {
+          "text": "cat",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.477,
+          "end": 3.901
+        },
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 6.418,
+          "end": 6.781
+        },
+        {
+          "text": "elephant",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.336,
+          "end": 7.861
+        },
+        {
+          "text": "giraffe",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.075,
+          "end": 9.629
+        },
+        {
+          "text": "polar bear",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.249,
+          "end": 10.885
+        },
+        {
+          "text": "dog",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 0,
+          "start": 13.53,
+          "end": 13.924
+        },
+        {
+          "text": "lion",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.161,
+          "end": 15.647
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 16.59,
+          "end": 17.178
+        },
+        {
+          "text": "tiger",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 17.495,
+          "end": 17.956
+        },
+        {
+          "text": "kangaroo",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 19.261,
+          "end": 19.875
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.591,
+          1.012
+        ],
+        [
+          3.477,
+          3.901
+        ],
+        [
+          6.418,
+          6.781
+        ],
+        [
+          7.336,
+          7.861
+        ],
+        [
+          9.075,
+          9.629
+        ],
+        [
+          10.249,
+          10.885
+        ],
+        [
+          13.53,
+          13.924
+        ],
+        [
+          15.161,
+          15.647
+        ],
+        [
+          16.59,
+          17.178
+        ],
+        [
+          17.495,
+          17.956
+        ],
+        [
+          19.261,
+          19.875
+        ]
+      ]
+    },
+    {
+      "id": 2,
+      "file": "sprints/s02.wav",
+      "category": "animals",
+      "voice": "ash",
+      "style": "fast",
+      "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": {
+        "type": "pink",
+        "snrDb": 27
+      },
+      "script": "a giraffe, zebra, penguin, dolphin, table, monkey, rabbit, giraffe, snake, owl, cow, pig, sheep, goat",
+      "handCount": 12,
+      "counts": {
+        "items": 14,
+        "distinctValid": 12,
+        "duplicates": 1,
+        "invalid": 1,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "a giraffe",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.737,
+          "end": 1.585
+        },
+        {
+          "text": "zebra",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.836,
+          "end": 2.509
+        },
+        {
+          "text": "penguin",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.098,
+          "end": 3.731
+        },
+        {
+          "text": "dolphin",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.313,
+          "end": 4.991
+        },
+        {
+          "text": "table",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.683,
+          "end": 6.191
+        },
+        {
+          "text": "monkey",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.788,
+          "end": 7.391
+        },
+        {
+          "text": "rabbit",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.741,
+          "end": 8.278
+        },
+        {
+          "text": "giraffe",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 0,
+          "start": 8.586,
+          "end": 9.397
+        },
+        {
+          "text": "snake",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.202,
+          "end": 10.837
+        },
+        {
+          "text": "owl",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.56,
+          "end": 12.017
+        },
+        {
+          "text": "cow",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.366,
+          "end": 12.884
+        },
+        {
+          "text": "pig",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.833,
+          "end": 14.263
+        },
+        {
+          "text": "sheep",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 14.958,
+          "end": 15.553
+        },
+        {
+          "text": "goat",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 16.369,
+          "end": 16.909
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.737,
+          1.585
+        ],
+        [
+          1.836,
+          2.509
+        ],
+        [
+          3.098,
+          3.731
+        ],
+        [
+          4.313,
+          4.991
+        ],
+        [
+          5.683,
+          6.191
+        ],
+        [
+          6.788,
+          7.391
+        ],
+        [
+          7.741,
+          8.278
+        ],
+        [
+          8.586,
+          9.397
+        ],
+        [
+          10.202,
+          10.837
+        ],
+        [
+          11.56,
+          12.017
+        ],
+        [
+          12.366,
+          12.884
+        ],
+        [
+          13.833,
+          14.263
+        ],
+        [
+          14.958,
+          15.553
+        ],
+        [
+          16.369,
+          16.909
+        ]
+      ]
+    },
+    {
+      "id": 3,
+      "file": "sprints/s03.wav",
+      "category": "fruits",
+      "voice": "ballad",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "apple, banana, hmm, mango, strawberry, apples, pineapple, let me think, watermelon, peach",
+      "handCount": 7,
+      "counts": {
+        "items": 8,
+        "distinctValid": 7,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 2
+      },
+      "items": [
+        {
+          "text": "apple",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.333,
+          "end": 0.725
+        },
+        {
+          "text": "banana",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.249,
+          "end": 3.762
+        },
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 4.431,
+          "end": 4.901
+        },
+        {
+          "text": "mango",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.287,
+          "end": 5.82
+        },
+        {
+          "text": "strawberry",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.502,
+          "end": 9.233
+        },
+        {
+          "text": "apples",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 0,
+          "start": 10.236,
+          "end": 10.894
+        },
+        {
+          "text": "pineapple",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.079,
+          "end": 12.658
+        },
+        {
+          "text": "let me think",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 13.163,
+          "end": 13.914
+        },
+        {
+          "text": "watermelon",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 14.325,
+          "end": 15.001
+        },
+        {
+          "text": "peach",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 16.426,
+          "end": 17.025
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.333,
+          0.725
+        ],
+        [
+          3.249,
+          3.762
+        ],
+        [
+          4.431,
+          4.901
+        ],
+        [
+          5.287,
+          5.82
+        ],
+        [
+          8.502,
+          9.233
+        ],
+        [
+          10.236,
+          10.894
+        ],
+        [
+          12.079,
+          12.658
+        ],
+        [
+          13.163,
+          13.914
+        ],
+        [
+          14.325,
+          15.001
+        ],
+        [
+          16.426,
+          17.025
+        ]
+      ]
+    },
+    {
+      "id": 4,
+      "file": "sprints/s04.wav",
+      "category": "fruits",
+      "voice": "coral",
+      "style": "hesitant",
+      "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -27,
+      "noise": null,
+      "script": "um, orange, uh, grapes, carrot, what else, kiwi, grape, hmm, cherry",
+      "handCount": 4,
+      "counts": {
+        "items": 6,
+        "distinctValid": 4,
+        "duplicates": 1,
+        "invalid": 1,
+        "fillers": 4
+      },
+      "items": [
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.642,
+          "end": 1.134
+        },
+        {
+          "text": "orange",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.714,
+          "end": 2.333
+        },
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 5.269,
+          "end": 5.664
+        },
+        {
+          "text": "grapes",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.207,
+          "end": 7.045
+        },
+        {
+          "text": "carrot",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.324,
+          "end": 8.896
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 9.693,
+          "end": 10.223
+        },
+        {
+          "text": "kiwi",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.524,
+          "end": 11.062
+        },
+        {
+          "text": "grape",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 3,
+          "start": 13.245,
+          "end": 13.877
+        },
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 15.316,
+          "end": 15.62
+        },
+        {
+          "text": "cherry",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 16.056,
+          "end": 16.529
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.642,
+          1.134
+        ],
+        [
+          1.714,
+          2.333
+        ],
+        [
+          5.269,
+          5.664
+        ],
+        [
+          6.207,
+          7.045
+        ],
+        [
+          8.324,
+          8.896
+        ],
+        [
+          9.693,
+          10.223
+        ],
+        [
+          10.524,
+          11.062
+        ],
+        [
+          13.245,
+          13.877
+        ],
+        [
+          15.316,
+          15.62
+        ],
+        [
+          16.056,
+          16.529
+        ]
+      ]
+    },
+    {
+      "id": 5,
+      "file": "sprints/s05.wav",
+      "category": "vegetables",
+      "voice": "echo",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": {
+        "type": "pink",
+        "snrDb": 29
+      },
+      "script": "carrot, broccoli, potato, onion, spinach, lettuce, celery, brussels sprouts, cauliflower",
+      "handCount": 9,
+      "counts": {
+        "items": 9,
+        "distinctValid": 9,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "carrot",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.566,
+          "end": 1.045
+        },
+        {
+          "text": "broccoli",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.784,
+          "end": 2.306
+        },
+        {
+          "text": "potato",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.878,
+          "end": 4.466
+        },
+        {
+          "text": "onion",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.317,
+          "end": 5.764
+        },
+        {
+          "text": "spinach",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.549,
+          "end": 7.181
+        },
+        {
+          "text": "lettuce",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.516,
+          "end": 8.961
+        },
+        {
+          "text": "celery",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.019,
+          "end": 10.562
+        },
+        {
+          "text": "brussels sprouts",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.821,
+          "end": 13.664
+        },
+        {
+          "text": "cauliflower",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 14.686,
+          "end": 15.37
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.566,
+          1.045
+        ],
+        [
+          1.784,
+          2.306
+        ],
+        [
+          3.878,
+          4.466
+        ],
+        [
+          5.317,
+          5.764
+        ],
+        [
+          6.549,
+          7.181
+        ],
+        [
+          8.516,
+          8.961
+        ],
+        [
+          10.019,
+          10.562
+        ],
+        [
+          12.821,
+          13.664
+        ],
+        [
+          14.686,
+          15.37
+        ]
+      ]
+    },
+    {
+      "id": 6,
+      "file": "sprints/s06.wav",
+      "category": "vegetables",
+      "voice": "fable",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "cabbage, kale, asparagus, beets, radish, turnip, leek, artichoke, beet",
+      "handCount": 8,
+      "counts": {
+        "items": 9,
+        "distinctValid": 8,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "cabbage",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.478,
+          "end": 1.065
+        },
+        {
+          "text": "kale",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.305,
+          "end": 2.835
+        },
+        {
+          "text": "asparagus",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.308,
+          "end": 4.156
+        },
+        {
+          "text": "beets",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.514,
+          "end": 6.105
+        },
+        {
+          "text": "radish",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.674,
+          "end": 8.239
+        },
+        {
+          "text": "turnip",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.11,
+          "end": 9.689
+        },
+        {
+          "text": "leek",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.966,
+          "end": 11.435
+        },
+        {
+          "text": "artichoke",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.577,
+          "end": 13.344
+        },
+        {
+          "text": "beet",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 3,
+          "start": 15.347,
+          "end": 15.746
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.478,
+          1.065
+        ],
+        [
+          2.305,
+          2.835
+        ],
+        [
+          3.308,
+          4.156
+        ],
+        [
+          5.514,
+          6.105
+        ],
+        [
+          7.674,
+          8.239
+        ],
+        [
+          9.11,
+          9.689
+        ],
+        [
+          10.966,
+          11.435
+        ],
+        [
+          12.577,
+          13.344
+        ],
+        [
+          15.347,
+          15.746
+        ]
+      ]
+    },
+    {
+      "id": 7,
+      "file": "sprints/s07.wav",
+      "category": "countries",
+      "voice": "nova",
+      "style": "hesitant",
+      "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": {
+        "type": "pink",
+        "snrDb": 26
+      },
+      "script": "um, France, uh, what else, Japan, South Korea, Paris, hmm, New Zealand, France, Brazil",
+      "handCount": 5,
+      "counts": {
+        "items": 7,
+        "distinctValid": 5,
+        "duplicates": 1,
+        "invalid": 1,
+        "fillers": 4
+      },
+      "items": [
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.659,
+          "end": 1.089
+        },
+        {
+          "text": "France",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.587,
+          "end": 2.2
+        },
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 4.276,
+          "end": 4.668
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 4.973,
+          "end": 5.515
+        },
+        {
+          "text": "Japan",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.008,
+          "end": 6.633
+        },
+        {
+          "text": "South Korea",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.692,
+          "end": 8.512
+        },
+        {
+          "text": "Paris",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.841,
+          "end": 10.388
+        },
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 11.318,
+          "end": 11.654
+        },
+        {
+          "text": "New Zealand",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.168,
+          "end": 12.801
+        },
+        {
+          "text": "France",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 1,
+          "start": 15.222,
+          "end": 16.004
+        },
+        {
+          "text": "Brazil",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 17.424,
+          "end": 17.9
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.659,
+          1.089
+        ],
+        [
+          1.587,
+          2.2
+        ],
+        [
+          4.276,
+          4.668
+        ],
+        [
+          4.973,
+          5.515
+        ],
+        [
+          6.008,
+          6.633
+        ],
+        [
+          7.692,
+          8.512
+        ],
+        [
+          9.841,
+          10.388
+        ],
+        [
+          11.318,
+          11.654
+        ],
+        [
+          12.168,
+          12.801
+        ],
+        [
+          15.222,
+          16.004
+        ],
+        [
+          17.424,
+          17.9
+        ]
+      ]
+    },
+    {
+      "id": 8,
+      "file": "sprints/s08.wav",
+      "category": "countries",
+      "voice": "onyx",
+      "style": "fast",
+      "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "Canada, Mexico, Germany, India, Australia, Kenya, Egypt, Italy, Spain, Argentina, Norway, Peru, Thailand, Vietnam, Portugal, Nigeria",
+      "handCount": 16,
+      "counts": {
+        "items": 16,
+        "distinctValid": 16,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "Canada",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.758,
+          "end": 1.304
+        },
+        {
+          "text": "Mexico",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.92,
+          "end": 2.668
+        },
+        {
+          "text": "Germany",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.569,
+          "end": 4.228
+        },
+        {
+          "text": "India",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.771,
+          "end": 5.315
+        },
+        {
+          "text": "Australia",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.903,
+          "end": 6.719
+        },
+        {
+          "text": "Kenya",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.126,
+          "end": 9.723
+        },
+        {
+          "text": "Egypt",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.432,
+          "end": 10.933
+        },
+        {
+          "text": "Italy",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.292,
+          "end": 11.706
+        },
+        {
+          "text": "Spain",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.747,
+          "end": 14.512
+        },
+        {
+          "text": "Argentina",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.1,
+          "end": 15.923
+        },
+        {
+          "text": "Norway",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 16.778,
+          "end": 17.46
+        },
+        {
+          "text": "Peru",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 18.216,
+          "end": 18.732
+        },
+        {
+          "text": "Thailand",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 19.047,
+          "end": 19.711
+        },
+        {
+          "text": "Vietnam",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 20.419,
+          "end": 21.162
+        },
+        {
+          "text": "Portugal",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 21.637,
+          "end": 22.243
+        },
+        {
+          "text": "Nigeria",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 23.228,
+          "end": 23.924
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.758,
+          1.304
+        ],
+        [
+          1.92,
+          2.668
+        ],
+        [
+          3.569,
+          4.228
+        ],
+        [
+          4.771,
+          5.315
+        ],
+        [
+          5.903,
+          6.719
+        ],
+        [
+          9.126,
+          9.723
+        ],
+        [
+          10.432,
+          10.933
+        ],
+        [
+          11.292,
+          11.706
+        ],
+        [
+          13.747,
+          14.512
+        ],
+        [
+          15.1,
+          15.923
+        ],
+        [
+          16.778,
+          17.46
+        ],
+        [
+          18.216,
+          18.732
+        ],
+        [
+          19.047,
+          19.711
+        ],
+        [
+          20.419,
+          21.162
+        ],
+        [
+          21.637,
+          22.243
+        ],
+        [
+          23.228,
+          23.924
+        ]
+      ]
+    },
+    {
+      "id": 9,
+      "file": "sprints/s09.wav",
+      "category": "US states",
+      "voice": "sage",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "California, Texas, Florida, um, New York, Ohio, Oregon, Texas, what else, Nevada, North Carolina",
+      "handCount": 8,
+      "counts": {
+        "items": 9,
+        "distinctValid": 8,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 2
+      },
+      "items": [
+        {
+          "text": "California",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.689,
+          "end": 1.494
+        },
+        {
+          "text": "Texas",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.77,
+          "end": 3.421
+        },
+        {
+          "text": "Florida",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.881,
+          "end": 5.472
+        },
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 7.061,
+          "end": 7.368
+        },
+        {
+          "text": "New York",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.833,
+          "end": 8.417
+        },
+        {
+          "text": "Ohio",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.943,
+          "end": 10.555
+        },
+        {
+          "text": "Oregon",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.712,
+          "end": 12.196
+        },
+        {
+          "text": "Texas",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 1,
+          "start": 14.818,
+          "end": 15.663
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 16.527,
+          "end": 17.087
+        },
+        {
+          "text": "Nevada",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 17.432,
+          "end": 17.954
+        },
+        {
+          "text": "North Carolina",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 19.527,
+          "end": 20.444
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.689,
+          1.494
+        ],
+        [
+          2.77,
+          3.421
+        ],
+        [
+          4.881,
+          5.472
+        ],
+        [
+          7.061,
+          7.368
+        ],
+        [
+          7.833,
+          8.417
+        ],
+        [
+          9.943,
+          10.555
+        ],
+        [
+          11.712,
+          12.196
+        ],
+        [
+          14.818,
+          15.663
+        ],
+        [
+          16.527,
+          17.087
+        ],
+        [
+          17.432,
+          17.954
+        ],
+        [
+          19.527,
+          20.444
+        ]
+      ]
+    },
+    {
+      "id": 10,
+      "file": "sprints/s10.wav",
+      "category": "US states",
+      "voice": "shimmer",
+      "style": "hesitant",
+      "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "uh, Arizona, hmm, Michigan, Chicago, let me think, Alaska, Hawaii, um, Colorado",
+      "handCount": 5,
+      "counts": {
+        "items": 6,
+        "distinctValid": 5,
+        "duplicates": 0,
+        "invalid": 1,
+        "fillers": 4
+      },
+      "items": [
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.518,
+          "end": 0.842
+        },
+        {
+          "text": "Arizona",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.396,
+          "end": 2.065
+        },
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 3.191,
+          "end": 3.557
+        },
+        {
+          "text": "Michigan",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.956,
+          "end": 4.474
+        },
+        {
+          "text": "Chicago",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.014,
+          "end": 6.636
+        },
+        {
+          "text": "let me think",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 7.337,
+          "end": 7.935
+        },
+        {
+          "text": "Alaska",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.209,
+          "end": 8.797
+        },
+        {
+          "text": "Hawaii",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.089,
+          "end": 11.609
+        },
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 12.583,
+          "end": 12.928
+        },
+        {
+          "text": "Colorado",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.487,
+          "end": 14.103
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.518,
+          0.842
+        ],
+        [
+          1.396,
+          2.065
+        ],
+        [
+          3.191,
+          3.557
+        ],
+        [
+          3.956,
+          4.474
+        ],
+        [
+          6.014,
+          6.636
+        ],
+        [
+          7.337,
+          7.935
+        ],
+        [
+          8.209,
+          8.797
+        ],
+        [
+          11.089,
+          11.609
+        ],
+        [
+          12.583,
+          12.928
+        ],
+        [
+          13.487,
+          14.103
+        ]
+      ]
+    },
+    {
+      "id": 11,
+      "file": "sprints/s11.wav",
+      "category": "colors",
+      "voice": "verse",
+      "style": "fast",
+      "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "red, blue, green, yellow, purple, orange, pink, brown, gray, turquoise, magenta",
+      "handCount": 11,
+      "counts": {
+        "items": 11,
+        "distinctValid": 11,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "red",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.546,
+          "end": 1.109
+        },
+        {
+          "text": "blue",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.105,
+          "end": 2.766
+        },
+        {
+          "text": "green",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.293,
+          "end": 3.961
+        },
+        {
+          "text": "yellow",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.49,
+          "end": 5.095
+        },
+        {
+          "text": "purple",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.944,
+          "end": 6.461
+        },
+        {
+          "text": "orange",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.525,
+          "end": 9.09
+        },
+        {
+          "text": "pink",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.441,
+          "end": 9.889
+        },
+        {
+          "text": "brown",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.605,
+          "end": 11.223
+        },
+        {
+          "text": "gray",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.083,
+          "end": 12.684
+        },
+        {
+          "text": "turquoise",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.22,
+          "end": 13.953
+        },
+        {
+          "text": "magenta",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 14.814,
+          "end": 15.536
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.546,
+          1.109
+        ],
+        [
+          2.105,
+          2.766
+        ],
+        [
+          3.293,
+          3.961
+        ],
+        [
+          4.49,
+          5.095
+        ],
+        [
+          5.944,
+          6.461
+        ],
+        [
+          8.525,
+          9.09
+        ],
+        [
+          9.441,
+          9.889
+        ],
+        [
+          10.605,
+          11.223
+        ],
+        [
+          12.083,
+          12.684
+        ],
+        [
+          13.22,
+          13.953
+        ],
+        [
+          14.814,
+          15.536
+        ]
+      ]
+    },
+    {
+      "id": 12,
+      "file": "sprints/s12.wav",
+      "category": "colors",
+      "voice": "marin",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": {
+        "type": "pink",
+        "snrDb": 28
+      },
+      "script": "um, teal, maroon, happy, lavender, navy blue, uh, beige, maroon, crimson",
+      "handCount": 6,
+      "counts": {
+        "items": 8,
+        "distinctValid": 6,
+        "duplicates": 1,
+        "invalid": 1,
+        "fillers": 2
+      },
+      "items": [
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.407,
+          "end": 0.863
+        },
+        {
+          "text": "teal",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.361,
+          "end": 1.847
+        },
+        {
+          "text": "maroon",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.591,
+          "end": 3.27
+        },
+        {
+          "text": "happy",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.492,
+          "end": 5.028
+        },
+        {
+          "text": "lavender",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.59,
+          "end": 7.294
+        },
+        {
+          "text": "navy blue",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.251,
+          "end": 9.138
+        },
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 10.592,
+          "end": 10.893
+        },
+        {
+          "text": "beige",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.204,
+          "end": 11.832
+        },
+        {
+          "text": "maroon",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 2,
+          "start": 13.163,
+          "end": 13.667
+        },
+        {
+          "text": "crimson",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.059,
+          "end": 15.728
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.407,
+          0.863
+        ],
+        [
+          1.361,
+          1.847
+        ],
+        [
+          2.591,
+          3.27
+        ],
+        [
+          4.492,
+          5.028
+        ],
+        [
+          6.59,
+          7.294
+        ],
+        [
+          8.251,
+          9.138
+        ],
+        [
+          10.592,
+          10.893
+        ],
+        [
+          11.204,
+          11.832
+        ],
+        [
+          13.163,
+          13.667
+        ],
+        [
+          15.059,
+          15.728
+        ]
+      ]
+    },
+    {
+      "id": 13,
+      "file": "sprints/s13.wav",
+      "category": "kitchen items",
+      "voice": "cedar",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "fork, spoon, knife, frying pan, spatula, toaster, blender, cutting board, spoon",
+      "handCount": 8,
+      "counts": {
+        "items": 9,
+        "distinctValid": 8,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "fork",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.47,
+          "end": 0.835
+        },
+        {
+          "text": "spoon",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.419,
+          "end": 2.922
+        },
+        {
+          "text": "knife",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.154,
+          "end": 5.569
+        },
+        {
+          "text": "frying pan",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.156,
+          "end": 8.854
+        },
+        {
+          "text": "spatula",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.796,
+          "end": 12.386
+        },
+        {
+          "text": "toaster",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.199,
+          "end": 15.669
+        },
+        {
+          "text": "blender",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 16.476,
+          "end": 16.881
+        },
+        {
+          "text": "cutting board",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 17.343,
+          "end": 17.83
+        },
+        {
+          "text": "spoon",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 1,
+          "start": 19.415,
+          "end": 20.009
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.47,
+          0.835
+        ],
+        [
+          2.419,
+          2.922
+        ],
+        [
+          5.154,
+          5.569
+        ],
+        [
+          8.156,
+          8.854
+        ],
+        [
+          11.796,
+          12.386
+        ],
+        [
+          15.199,
+          15.669
+        ],
+        [
+          16.476,
+          16.881
+        ],
+        [
+          17.343,
+          17.83
+        ],
+        [
+          19.415,
+          20.009
+        ]
+      ]
+    },
+    {
+      "id": 14,
+      "file": "sprints/s14.wav",
+      "category": "kitchen items",
+      "voice": "alloy",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "oven, microwave, kettle, whisk, lawnmower, ladle, colander, mixing bowl, a whisk",
+      "handCount": 7,
+      "counts": {
+        "items": 9,
+        "distinctValid": 7,
+        "duplicates": 1,
+        "invalid": 1,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "oven",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.387,
+          "end": 0.823
+        },
+        {
+          "text": "microwave",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.003,
+          "end": 2.749
+        },
+        {
+          "text": "kettle",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.892,
+          "end": 4.283
+        },
+        {
+          "text": "whisk",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.306,
+          "end": 5.747
+        },
+        {
+          "text": "lawnmower",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.618,
+          "end": 7.243
+        },
+        {
+          "text": "ladle",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.449,
+          "end": 8.873
+        },
+        {
+          "text": "colander",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.724,
+          "end": 12.236
+        },
+        {
+          "text": "mixing bowl",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.563,
+          "end": 14.215
+        },
+        {
+          "text": "a whisk",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 3,
+          "start": 15.393,
+          "end": 16.034
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.387,
+          0.823
+        ],
+        [
+          2.003,
+          2.749
+        ],
+        [
+          3.892,
+          4.283
+        ],
+        [
+          5.306,
+          5.747
+        ],
+        [
+          6.618,
+          7.243
+        ],
+        [
+          8.449,
+          8.873
+        ],
+        [
+          11.724,
+          12.236
+        ],
+        [
+          13.563,
+          14.215
+        ],
+        [
+          15.393,
+          16.034
+        ]
+      ]
+    },
+    {
+      "id": 15,
+      "file": "sprints/s15.wav",
+      "category": "sports",
+      "voice": "ash",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "soccer, basketball, tennis, baseball, golf, hockey, volleyball, rugby, swimming",
+      "handCount": 9,
+      "counts": {
+        "items": 9,
+        "distinctValid": 9,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "soccer",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.618,
+          "end": 1.204
+        },
+        {
+          "text": "basketball",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.883,
+          "end": 2.649
+        },
+        {
+          "text": "tennis",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.296,
+          "end": 5.818
+        },
+        {
+          "text": "baseball",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.678,
+          "end": 9.306
+        },
+        {
+          "text": "golf",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.756,
+          "end": 11.256
+        },
+        {
+          "text": "hockey",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.695,
+          "end": 12.167
+        },
+        {
+          "text": "volleyball",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.586,
+          "end": 13.242
+        },
+        {
+          "text": "rugby",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.857,
+          "end": 16.373
+        },
+        {
+          "text": "swimming",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 17.396,
+          "end": 18.001
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.618,
+          1.204
+        ],
+        [
+          1.883,
+          2.649
+        ],
+        [
+          5.296,
+          5.818
+        ],
+        [
+          8.678,
+          9.306
+        ],
+        [
+          10.756,
+          11.256
+        ],
+        [
+          11.695,
+          12.167
+        ],
+        [
+          12.586,
+          13.242
+        ],
+        [
+          15.857,
+          16.373
+        ],
+        [
+          17.396,
+          18.001
+        ]
+      ]
+    },
+    {
+      "id": 16,
+      "file": "sprints/s16.wav",
+      "category": "sports",
+      "voice": "ballad",
+      "style": "hesitant",
+      "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": {
+        "type": "pink",
+        "snrDb": 25
+      },
+      "script": "um, boxing, uh, skiing, pizza, let me think, cycling, hmm, table tennis",
+      "handCount": 4,
+      "counts": {
+        "items": 5,
+        "distinctValid": 4,
+        "duplicates": 0,
+        "invalid": 1,
+        "fillers": 4
+      },
+      "items": [
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.581,
+          "end": 0.967
+        },
+        {
+          "text": "boxing",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.336,
+          "end": 2.08
+        },
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 3.054,
+          "end": 3.412
+        },
+        {
+          "text": "skiing",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.853,
+          "end": 4.536
+        },
+        {
+          "text": "pizza",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.914,
+          "end": 7.465
+        },
+        {
+          "text": "let me think",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 9.609,
+          "end": 10.3
+        },
+        {
+          "text": "cycling",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.564,
+          "end": 11.328
+        },
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 12.876,
+          "end": 13.222
+        },
+        {
+          "text": "table tennis",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.572,
+          "end": 14.413
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.581,
+          0.967
+        ],
+        [
+          1.336,
+          2.08
+        ],
+        [
+          3.054,
+          3.412
+        ],
+        [
+          3.853,
+          4.536
+        ],
+        [
+          6.914,
+          7.465
+        ],
+        [
+          9.609,
+          10.3
+        ],
+        [
+          10.564,
+          11.328
+        ],
+        [
+          12.876,
+          13.222
+        ],
+        [
+          13.572,
+          14.413
+        ]
+      ]
+    },
+    {
+      "id": 17,
+      "file": "sprints/s17.wav",
+      "category": "musical instruments",
+      "voice": "coral",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "piano, guitar, violin, drums, um, trumpet, flute, French horn, what else, cello, the piano",
+      "handCount": 8,
+      "counts": {
+        "items": 9,
+        "distinctValid": 8,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 2
+      },
+      "items": [
+        {
+          "text": "piano",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.589,
+          "end": 1.257
+        },
+        {
+          "text": "guitar",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.518,
+          "end": 4.166
+        },
+        {
+          "text": "violin",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.686,
+          "end": 6.358
+        },
+        {
+          "text": "drums",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.712,
+          "end": 8.327
+        },
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 9.283,
+          "end": 9.639
+        },
+        {
+          "text": "trumpet",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.977,
+          "end": 10.41
+        },
+        {
+          "text": "flute",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.931,
+          "end": 11.392
+        },
+        {
+          "text": "French horn",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.861,
+          "end": 13.59
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 14.124,
+          "end": 14.726
+        },
+        {
+          "text": "cello",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.295,
+          "end": 15.773
+        },
+        {
+          "text": "the piano",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 0,
+          "start": 16.67,
+          "end": 17.509
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.589,
+          1.257
+        ],
+        [
+          3.518,
+          4.166
+        ],
+        [
+          5.686,
+          6.358
+        ],
+        [
+          7.712,
+          8.327
+        ],
+        [
+          9.283,
+          9.639
+        ],
+        [
+          9.977,
+          10.41
+        ],
+        [
+          10.931,
+          11.392
+        ],
+        [
+          12.861,
+          13.59
+        ],
+        [
+          14.124,
+          14.726
+        ],
+        [
+          15.295,
+          15.773
+        ],
+        [
+          16.67,
+          17.509
+        ]
+      ]
+    },
+    {
+      "id": 18,
+      "file": "sprints/s18.wav",
+      "category": "musical instruments",
+      "voice": "echo",
+      "style": "fast",
+      "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "saxophone, clarinet, harp, tuba, ukulele, banjo, carpet, trombone, oboe, harmonica, xylophone, accordion, harp",
+      "handCount": 11,
+      "counts": {
+        "items": 13,
+        "distinctValid": 11,
+        "duplicates": 1,
+        "invalid": 1,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "saxophone",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.754,
+          "end": 1.605
+        },
+        {
+          "text": "clarinet",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.274,
+          "end": 2.955
+        },
+        {
+          "text": "harp",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.506,
+          "end": 3.925
+        },
+        {
+          "text": "tuba",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.89,
+          "end": 5.306
+        },
+        {
+          "text": "ukulele",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.741,
+          "end": 6.408
+        },
+        {
+          "text": "banjo",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.815,
+          "end": 7.334
+        },
+        {
+          "text": "carpet",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.622,
+          "end": 8.089
+        },
+        {
+          "text": "trombone",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.196,
+          "end": 10.893
+        },
+        {
+          "text": "oboe",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.608,
+          "end": 12.133
+        },
+        {
+          "text": "harmonica",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.842,
+          "end": 13.549
+        },
+        {
+          "text": "xylophone",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 14.478,
+          "end": 15.242
+        },
+        {
+          "text": "accordion",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.909,
+          "end": 16.56
+        },
+        {
+          "text": "harp",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 2,
+          "start": 18.762,
+          "end": 19.125
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.754,
+          1.605
+        ],
+        [
+          2.274,
+          2.955
+        ],
+        [
+          3.506,
+          3.925
+        ],
+        [
+          4.89,
+          5.306
+        ],
+        [
+          5.741,
+          6.408
+        ],
+        [
+          6.815,
+          7.334
+        ],
+        [
+          7.622,
+          8.089
+        ],
+        [
+          10.196,
+          10.893
+        ],
+        [
+          11.608,
+          12.133
+        ],
+        [
+          12.842,
+          13.549
+        ],
+        [
+          14.478,
+          15.242
+        ],
+        [
+          15.909,
+          16.56
+        ],
+        [
+          18.762,
+          19.125
+        ]
+      ]
+    },
+    {
+      "id": 19,
+      "file": "sprints/s19.wav",
+      "category": "jobs",
+      "voice": "fable",
+      "style": "hesitant",
+      "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -26,
+      "noise": null,
+      "script": "uh, teacher, um, doctor, nurse, hmm, firefighter, what else, teachers, police officer",
+      "handCount": 5,
+      "counts": {
+        "items": 6,
+        "distinctValid": 5,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 4
+      },
+      "items": [
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.658,
+          "end": 1.433
+        },
+        {
+          "text": "teacher",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.032,
+          "end": 2.563
+        },
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 3.779,
+          "end": 4.258
+        },
+        {
+          "text": "doctor",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.568,
+          "end": 5.049
+        },
+        {
+          "text": "nurse",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.164,
+          "end": 6.747
+        },
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 9.026,
+          "end": 9.504
+        },
+        {
+          "text": "firefighter",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.887,
+          "end": 10.699
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 12.127,
+          "end": 12.651
+        },
+        {
+          "text": "teachers",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 1,
+          "start": 13.23,
+          "end": 14.143
+        },
+        {
+          "text": "police officer",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.335,
+          "end": 16.166
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.658,
+          1.433
+        ],
+        [
+          2.032,
+          2.563
+        ],
+        [
+          3.779,
+          4.258
+        ],
+        [
+          4.568,
+          5.049
+        ],
+        [
+          6.164,
+          6.747
+        ],
+        [
+          9.026,
+          9.504
+        ],
+        [
+          9.887,
+          10.699
+        ],
+        [
+          12.127,
+          12.651
+        ],
+        [
+          13.23,
+          14.143
+        ],
+        [
+          15.335,
+          16.166
+        ]
+      ]
+    },
+    {
+      "id": 20,
+      "file": "sprints/s20.wav",
+      "category": "jobs",
+      "voice": "nova",
+      "style": "fast",
+      "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "lawyer, chef, pilot, plumber, electrician, accountant, dentist, farmer, engineer, carpenter, mechanic, librarian",
+      "handCount": 12,
+      "counts": {
+        "items": 12,
+        "distinctValid": 12,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "lawyer",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.789,
+          "end": 1.325
+        },
+        {
+          "text": "chef",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.132,
+          "end": 2.601
+        },
+        {
+          "text": "pilot",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.504,
+          "end": 3.941
+        },
+        {
+          "text": "plumber",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.576,
+          "end": 5.003
+        },
+        {
+          "text": "electrician",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.295,
+          "end": 6.026
+        },
+        {
+          "text": "accountant",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.584,
+          "end": 7.159
+        },
+        {
+          "text": "dentist",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.883,
+          "end": 8.451
+        },
+        {
+          "text": "farmer",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.432,
+          "end": 9.856
+        },
+        {
+          "text": "engineer",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.271,
+          "end": 10.841
+        },
+        {
+          "text": "carpenter",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.526,
+          "end": 12.076
+        },
+        {
+          "text": "mechanic",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.581,
+          "end": 13.084
+        },
+        {
+          "text": "librarian",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.395,
+          "end": 14.043
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.789,
+          1.325
+        ],
+        [
+          2.132,
+          2.601
+        ],
+        [
+          3.504,
+          3.941
+        ],
+        [
+          4.576,
+          5.003
+        ],
+        [
+          5.295,
+          6.026
+        ],
+        [
+          6.584,
+          7.159
+        ],
+        [
+          7.883,
+          8.451
+        ],
+        [
+          9.432,
+          9.856
+        ],
+        [
+          10.271,
+          10.841
+        ],
+        [
+          11.526,
+          12.076
+        ],
+        [
+          12.581,
+          13.084
+        ],
+        [
+          13.395,
+          14.043
+        ]
+      ]
+    },
+    {
+      "id": 21,
+      "file": "sprints/s21.wav",
+      "category": "things in an office",
+      "voice": "onyx",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "desk, chair, stapler, printer, um, computer, keyboard, paper clip, what else, stapler, filing cabinet, whiteboard",
+      "handCount": 9,
+      "counts": {
+        "items": 10,
+        "distinctValid": 9,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 2
+      },
+      "items": [
+        {
+          "text": "desk",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.592,
+          "end": 1.147
+        },
+        {
+          "text": "chair",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.614,
+          "end": 3.133
+        },
+        {
+          "text": "stapler",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.286,
+          "end": 4.972
+        },
+        {
+          "text": "printer",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.747,
+          "end": 6.27
+        },
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 9.232,
+          "end": 9.582
+        },
+        {
+          "text": "computer",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.017,
+          "end": 10.567
+        },
+        {
+          "text": "keyboard",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.045,
+          "end": 11.602
+        },
+        {
+          "text": "paper clip",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.759,
+          "end": 14.459
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 15.49,
+          "end": 16.025
+        },
+        {
+          "text": "stapler",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 2,
+          "start": 16.509,
+          "end": 17.126
+        },
+        {
+          "text": "filing cabinet",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 18.347,
+          "end": 19.147
+        },
+        {
+          "text": "whiteboard",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 20.659,
+          "end": 21.256
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.592,
+          1.147
+        ],
+        [
+          2.614,
+          3.133
+        ],
+        [
+          4.286,
+          4.972
+        ],
+        [
+          5.747,
+          6.27
+        ],
+        [
+          9.232,
+          9.582
+        ],
+        [
+          10.017,
+          10.567
+        ],
+        [
+          11.045,
+          11.602
+        ],
+        [
+          13.759,
+          14.459
+        ],
+        [
+          15.49,
+          16.025
+        ],
+        [
+          16.509,
+          17.126
+        ],
+        [
+          18.347,
+          19.147
+        ],
+        [
+          20.659,
+          21.256
+        ]
+      ]
+    },
+    {
+      "id": 22,
+      "file": "sprints/s22.wav",
+      "category": "things in an office",
+      "voice": "sage",
+      "style": "hesitant",
+      "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "hmm, pen, uh, monitor, let me think, um, what else, sticky notes",
+      "handCount": 3,
+      "counts": {
+        "items": 3,
+        "distinctValid": 3,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 5
+      },
+      "items": [
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.401,
+          "end": 0.79
+        },
+        {
+          "text": "pen",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.259,
+          "end": 1.743
+        },
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 2.493,
+          "end": 2.863
+        },
+        {
+          "text": "monitor",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.194,
+          "end": 3.86
+        },
+        {
+          "text": "let me think",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 4.7,
+          "end": 5.521
+        },
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 5.936,
+          "end": 6.417
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 6.841,
+          "end": 7.451
+        },
+        {
+          "text": "sticky notes",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.729,
+          "end": 8.699
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.401,
+          0.79
+        ],
+        [
+          1.259,
+          1.743
+        ],
+        [
+          2.493,
+          2.863
+        ],
+        [
+          3.194,
+          3.86
+        ],
+        [
+          4.7,
+          5.521
+        ],
+        [
+          5.936,
+          6.417
+        ],
+        [
+          6.841,
+          7.451
+        ],
+        [
+          7.729,
+          8.699
+        ]
+      ]
+    },
+    {
+      "id": 23,
+      "file": "sprints/s23.wav",
+      "category": "car brands",
+      "voice": "shimmer",
+      "style": "fast",
+      "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -16,
+      "noise": null,
+      "script": "Toyota, Ford, Honda, BMW, Tesla, Volkswagen, Chevrolet, Audi, Nissan, Hyundai, Kia, Subaru, Mazda",
+      "handCount": 13,
+      "counts": {
+        "items": 13,
+        "distinctValid": 13,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "Toyota",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.75,
+          "end": 1.328
+        },
+        {
+          "text": "Ford",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.613,
+          "end": 2.155
+        },
+        {
+          "text": "Honda",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.988,
+          "end": 3.534
+        },
+        {
+          "text": "BMW",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.36,
+          "end": 5.152
+        },
+        {
+          "text": "Tesla",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.027,
+          "end": 6.54
+        },
+        {
+          "text": "Volkswagen",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.292,
+          "end": 8.053
+        },
+        {
+          "text": "Chevrolet",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.965,
+          "end": 9.653
+        },
+        {
+          "text": "Audi",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.929,
+          "end": 10.401
+        },
+        {
+          "text": "Nissan",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.886,
+          "end": 11.584
+        },
+        {
+          "text": "Hyundai",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.568,
+          "end": 13.108
+        },
+        {
+          "text": "Kia",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.907,
+          "end": 14.33
+        },
+        {
+          "text": "Subaru",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.157,
+          "end": 15.799
+        },
+        {
+          "text": "Mazda",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 16.409,
+          "end": 16.986
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.75,
+          1.328
+        ],
+        [
+          1.613,
+          2.155
+        ],
+        [
+          2.988,
+          3.534
+        ],
+        [
+          4.36,
+          5.152
+        ],
+        [
+          6.027,
+          6.54
+        ],
+        [
+          7.292,
+          8.053
+        ],
+        [
+          8.965,
+          9.653
+        ],
+        [
+          9.929,
+          10.401
+        ],
+        [
+          10.886,
+          11.584
+        ],
+        [
+          12.568,
+          13.108
+        ],
+        [
+          13.907,
+          14.33
+        ],
+        [
+          15.157,
+          15.799
+        ],
+        [
+          16.409,
+          16.986
+        ]
+      ]
+    },
+    {
+      "id": 24,
+      "file": "sprints/s24.wav",
+      "category": "car brands",
+      "voice": "verse",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": {
+        "type": "pink",
+        "snrDb": 30
+      },
+      "script": "um, Porsche, Ferrari, Nike, Volvo, uh, Jeep, Lexus, what else, Mercedes",
+      "handCount": 6,
+      "counts": {
+        "items": 7,
+        "distinctValid": 6,
+        "duplicates": 0,
+        "invalid": 1,
+        "fillers": 3
+      },
+      "items": [
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.617,
+          "end": 1.026
+        },
+        {
+          "text": "Porsche",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.609,
+          "end": 2.21
+        },
+        {
+          "text": "Ferrari",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.708,
+          "end": 3.524
+        },
+        {
+          "text": "Nike",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.353,
+          "end": 5.009
+        },
+        {
+          "text": "Volvo",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.155,
+          "end": 6.782
+        },
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 7.234,
+          "end": 7.632
+        },
+        {
+          "text": "Jeep",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.073,
+          "end": 8.676
+        },
+        {
+          "text": "Lexus",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.91,
+          "end": 10.567
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 12.154,
+          "end": 12.833
+        },
+        {
+          "text": "Mercedes",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.174,
+          "end": 14.059
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.617,
+          1.026
+        ],
+        [
+          1.609,
+          2.21
+        ],
+        [
+          2.708,
+          3.524
+        ],
+        [
+          4.353,
+          5.009
+        ],
+        [
+          6.155,
+          6.782
+        ],
+        [
+          7.234,
+          7.632
+        ],
+        [
+          8.073,
+          8.676
+        ],
+        [
+          9.91,
+          10.567
+        ],
+        [
+          12.154,
+          12.833
+        ],
+        [
+          13.174,
+          14.059
+        ]
+      ]
+    },
+    {
+      "id": 25,
+      "file": "sprints/s25.wav",
+      "category": "body parts",
+      "voice": "marin",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "arm, leg, elbow, knee, shoulder, fingers, ankle, finger, wrist, nose",
+      "handCount": 9,
+      "counts": {
+        "items": 10,
+        "distinctValid": 9,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "arm",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.661,
+          "end": 1.068
+        },
+        {
+          "text": "leg",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.58,
+          "end": 2.022
+        },
+        {
+          "text": "elbow",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.006,
+          "end": 3.514
+        },
+        {
+          "text": "knee",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.623,
+          "end": 5.018
+        },
+        {
+          "text": "shoulder",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.883,
+          "end": 8.473
+        },
+        {
+          "text": "fingers",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.108,
+          "end": 9.72
+        },
+        {
+          "text": "ankle",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.087,
+          "end": 11.556
+        },
+        {
+          "text": "finger",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 5,
+          "start": 13.156,
+          "end": 13.693
+        },
+        {
+          "text": "wrist",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 16.06,
+          "end": 16.512
+        },
+        {
+          "text": "nose",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 16.955,
+          "end": 17.481
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.661,
+          1.068
+        ],
+        [
+          1.58,
+          2.022
+        ],
+        [
+          3.006,
+          3.514
+        ],
+        [
+          4.623,
+          5.018
+        ],
+        [
+          7.883,
+          8.473
+        ],
+        [
+          9.108,
+          9.72
+        ],
+        [
+          11.087,
+          11.556
+        ],
+        [
+          13.156,
+          13.693
+        ],
+        [
+          16.06,
+          16.512
+        ],
+        [
+          16.955,
+          17.481
+        ]
+      ]
+    },
+    {
+      "id": 26,
+      "file": "sprints/s26.wav",
+      "category": "body parts",
+      "voice": "cedar",
+      "style": "hesitant",
+      "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "uh, ear, hmm, chin, forehead, let me think, elbow, ear",
+      "handCount": 4,
+      "counts": {
+        "items": 5,
+        "distinctValid": 4,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 3
+      },
+      "items": [
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.726,
+          "end": 1.148
+        },
+        {
+          "text": "ear",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.733,
+          "end": 2.075
+        },
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 3.651,
+          "end": 3.958
+        },
+        {
+          "text": "chin",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.343,
+          "end": 4.722
+        },
+        {
+          "text": "forehead",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.935,
+          "end": 6.387
+        },
+        {
+          "text": "let me think",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 9.207,
+          "end": 9.746
+        },
+        {
+          "text": "elbow",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.234,
+          "end": 10.675
+        },
+        {
+          "text": "ear",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 1,
+          "start": 11.656,
+          "end": 12.041
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.726,
+          1.148
+        ],
+        [
+          1.733,
+          2.075
+        ],
+        [
+          3.651,
+          3.958
+        ],
+        [
+          4.343,
+          4.722
+        ],
+        [
+          5.935,
+          6.387
+        ],
+        [
+          9.207,
+          9.746
+        ],
+        [
+          10.234,
+          10.675
+        ],
+        [
+          11.656,
+          12.041
+        ]
+      ]
+    },
+    {
+      "id": 27,
+      "file": "sprints/s27.wav",
+      "category": "clothing",
+      "voice": "alloy",
+      "style": "fast",
+      "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "shirt, pants, jacket, sweater, hat, scarf, socks, gloves, dress, skirt, jeans, hoodie, shorts, coat, blouse",
+      "handCount": 15,
+      "counts": {
+        "items": 15,
+        "distinctValid": 15,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "shirt",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.679,
+          "end": 1.138
+        },
+        {
+          "text": "pants",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.507,
+          "end": 2.025
+        },
+        {
+          "text": "jacket",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.197,
+          "end": 4.715
+        },
+        {
+          "text": "sweater",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.182,
+          "end": 5.697
+        },
+        {
+          "text": "hat",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.553,
+          "end": 6.772
+        },
+        {
+          "text": "scarf",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.525,
+          "end": 8.039
+        },
+        {
+          "text": "socks",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.77,
+          "end": 9.333
+        },
+        {
+          "text": "gloves",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.004,
+          "end": 10.518
+        },
+        {
+          "text": "dress",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.636,
+          "end": 13.213
+        },
+        {
+          "text": "skirt",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.912,
+          "end": 14.487
+        },
+        {
+          "text": "jeans",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.285,
+          "end": 15.865
+        },
+        {
+          "text": "hoodie",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 16.754,
+          "end": 17.129
+        },
+        {
+          "text": "shorts",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 17.497,
+          "end": 18.092
+        },
+        {
+          "text": "coat",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 18.424,
+          "end": 18.814
+        },
+        {
+          "text": "blouse",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 19.748,
+          "end": 20.238
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.679,
+          1.138
+        ],
+        [
+          1.507,
+          2.025
+        ],
+        [
+          4.197,
+          4.715
+        ],
+        [
+          5.182,
+          5.697
+        ],
+        [
+          6.553,
+          6.772
+        ],
+        [
+          7.525,
+          8.039
+        ],
+        [
+          8.77,
+          9.333
+        ],
+        [
+          10.004,
+          10.518
+        ],
+        [
+          12.636,
+          13.213
+        ],
+        [
+          13.912,
+          14.487
+        ],
+        [
+          15.285,
+          15.865
+        ],
+        [
+          16.754,
+          17.129
+        ],
+        [
+          17.497,
+          18.092
+        ],
+        [
+          18.424,
+          18.814
+        ],
+        [
+          19.748,
+          20.238
+        ]
+      ]
+    },
+    {
+      "id": 28,
+      "file": "sprints/s28.wav",
+      "category": "clothing",
+      "voice": "ash",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "um, a raincoat, pajamas, what else, vest, leggings, raincoat, bathrobe",
+      "handCount": 5,
+      "counts": {
+        "items": 6,
+        "distinctValid": 5,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 2
+      },
+      "items": [
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.799,
+          "end": 1.312
+        },
+        {
+          "text": "a raincoat",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.618,
+          "end": 2.528
+        },
+        {
+          "text": "pajamas",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.543,
+          "end": 4.337
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 5.181,
+          "end": 5.805
+        },
+        {
+          "text": "vest",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.1,
+          "end": 6.736
+        },
+        {
+          "text": "leggings",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.45,
+          "end": 10.181
+        },
+        {
+          "text": "raincoat",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 1,
+          "start": 11.65,
+          "end": 12.362
+        },
+        {
+          "text": "bathrobe",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.711,
+          "end": 14.564
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.799,
+          1.312
+        ],
+        [
+          1.618,
+          2.528
+        ],
+        [
+          3.543,
+          4.337
+        ],
+        [
+          5.181,
+          5.805
+        ],
+        [
+          6.1,
+          6.736
+        ],
+        [
+          9.45,
+          10.181
+        ],
+        [
+          11.65,
+          12.362
+        ],
+        [
+          13.711,
+          14.564
+        ]
+      ]
+    },
+    {
+      "id": 29,
+      "file": "sprints/s29.wav",
+      "category": "things at a beach",
+      "voice": "ballad",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "sand, waves, seashells, um, beach towel, umbrella, sunscreen, lifeguard, what else, surfboard, seagulls, sand",
+      "handCount": 9,
+      "counts": {
+        "items": 10,
+        "distinctValid": 9,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 2
+      },
+      "items": [
+        {
+          "text": "sand",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.38,
+          "end": 0.977
+        },
+        {
+          "text": "waves",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.866,
+          "end": 2.483
+        },
+        {
+          "text": "seashells",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.551,
+          "end": 4.337
+        },
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 5.6,
+          "end": 5.933
+        },
+        {
+          "text": "beach towel",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.208,
+          "end": 6.981
+        },
+        {
+          "text": "umbrella",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.522,
+          "end": 8.093
+        },
+        {
+          "text": "sunscreen",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.835,
+          "end": 11.633
+        },
+        {
+          "text": "lifeguard",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.462,
+          "end": 13.267
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 13.72,
+          "end": 14.474
+        },
+        {
+          "text": "surfboard",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 14.994,
+          "end": 15.804
+        },
+        {
+          "text": "seagulls",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 17.39,
+          "end": 18.102
+        },
+        {
+          "text": "sand",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 0,
+          "start": 19.479,
+          "end": 20.062
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.38,
+          0.977
+        ],
+        [
+          1.866,
+          2.483
+        ],
+        [
+          3.551,
+          4.337
+        ],
+        [
+          5.6,
+          5.933
+        ],
+        [
+          6.208,
+          6.981
+        ],
+        [
+          7.522,
+          8.093
+        ],
+        [
+          10.835,
+          11.633
+        ],
+        [
+          12.462,
+          13.267
+        ],
+        [
+          13.72,
+          14.474
+        ],
+        [
+          14.994,
+          15.804
+        ],
+        [
+          17.39,
+          18.102
+        ],
+        [
+          19.479,
+          20.062
+        ]
+      ]
+    },
+    {
+      "id": 30,
+      "file": "sprints/s30.wav",
+      "category": "things at a beach",
+      "voice": "coral",
+      "style": "hesitant",
+      "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -28,
+      "noise": null,
+      "script": "hmm, uh, sandcastle, let me think, um, flip-flops, hmm",
+      "handCount": 2,
+      "counts": {
+        "items": 2,
+        "distinctValid": 2,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 5
+      },
+      "items": [
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.573,
+          "end": 1.175
+        },
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 1.591,
+          "end": 1.964
+        },
+        {
+          "text": "sandcastle",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.253,
+          "end": 3.067
+        },
+        {
+          "text": "let me think",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 5.392,
+          "end": 6.006
+        },
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 6.414,
+          "end": 6.816
+        },
+        {
+          "text": "flip-flops",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.075,
+          "end": 7.805
+        },
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 10.689,
+          "end": 10.968
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.573,
+          1.175
+        ],
+        [
+          1.591,
+          1.964
+        ],
+        [
+          2.253,
+          3.067
+        ],
+        [
+          5.392,
+          6.006
+        ],
+        [
+          6.414,
+          6.816
+        ],
+        [
+          7.075,
+          7.805
+        ],
+        [
+          10.689,
+          10.968
+        ]
+      ]
+    },
+    {
+      "id": 31,
+      "file": "sprints/s31.wav",
+      "category": "programming languages",
+      "voice": "echo",
+      "style": "fast",
+      "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "Python, Java, JavaScript, C plus plus, Rust, Ruby, Swift, Kotlin, TypeScript, Linux, PHP, Python",
+      "handCount": 10,
+      "counts": {
+        "items": 12,
+        "distinctValid": 10,
+        "duplicates": 1,
+        "invalid": 1,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "Python",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.752,
+          "end": 1.385
+        },
+        {
+          "text": "Java",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.806,
+          "end": 2.395
+        },
+        {
+          "text": "JavaScript",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.957,
+          "end": 3.792
+        },
+        {
+          "text": "C plus plus",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.598,
+          "end": 5.657
+        },
+        {
+          "text": "Rust",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.066,
+          "end": 6.627
+        },
+        {
+          "text": "Ruby",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.41,
+          "end": 7.935
+        },
+        {
+          "text": "Swift",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.677,
+          "end": 9.313
+        },
+        {
+          "text": "Kotlin",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.758,
+          "end": 10.266
+        },
+        {
+          "text": "TypeScript",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.966,
+          "end": 11.635
+        },
+        {
+          "text": "Linux",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.071,
+          "end": 12.598
+        },
+        {
+          "text": "PHP",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.177,
+          "end": 13.81
+        },
+        {
+          "text": "Python",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 0,
+          "start": 14.243,
+          "end": 14.945
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.752,
+          1.385
+        ],
+        [
+          1.806,
+          2.395
+        ],
+        [
+          2.957,
+          3.792
+        ],
+        [
+          4.598,
+          5.657
+        ],
+        [
+          6.066,
+          6.627
+        ],
+        [
+          7.41,
+          7.935
+        ],
+        [
+          8.677,
+          9.313
+        ],
+        [
+          9.758,
+          10.266
+        ],
+        [
+          10.966,
+          11.635
+        ],
+        [
+          12.071,
+          12.598
+        ],
+        [
+          13.177,
+          13.81
+        ],
+        [
+          14.243,
+          14.945
+        ]
+      ]
+    },
+    {
+      "id": 32,
+      "file": "sprints/s32.wav",
+      "category": "programming languages",
+      "voice": "fable",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -21.122,
+      "noise": null,
+      "script": "um, Haskell, Perl, Scala, uh, C sharp, what else, Fortran, Haskell",
+      "handCount": 5,
+      "counts": {
+        "items": 6,
+        "distinctValid": 5,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 3
+      },
+      "items": [
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.799,
+          "end": 1.235
+        },
+        {
+          "text": "Haskell",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.703,
+          "end": 2.23
+        },
+        {
+          "text": "Perl",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.683,
+          "end": 3.115
+        },
+        {
+          "text": "Scala",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.211,
+          "end": 5.787
+        },
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 8.346,
+          "end": 8.573
+        },
+        {
+          "text": "C sharp",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.83,
+          "end": 9.635
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 10.26,
+          "end": 10.78
+        },
+        {
+          "text": "Fortran",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.105,
+          "end": 11.758
+        },
+        {
+          "text": "Haskell",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 1,
+          "start": 12.566,
+          "end": 13.063
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.799,
+          1.235
+        ],
+        [
+          1.703,
+          2.23
+        ],
+        [
+          2.683,
+          3.115
+        ],
+        [
+          5.211,
+          5.787
+        ],
+        [
+          8.346,
+          8.573
+        ],
+        [
+          8.83,
+          9.635
+        ],
+        [
+          10.26,
+          10.78
+        ],
+        [
+          11.105,
+          11.758
+        ],
+        [
+          12.566,
+          13.063
+        ]
+      ]
+    },
+    {
+      "id": 33,
+      "file": "sprints/s33.wav",
+      "category": "cities in Europe",
+      "voice": "nova",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "Paris, London, Berlin, Rome, Madrid, Barcelona, Amsterdam, Vienna, Prague, Lisbon",
+      "handCount": 10,
+      "counts": {
+        "items": 10,
+        "distinctValid": 10,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "Paris",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.515,
+          "end": 1.092
+        },
+        {
+          "text": "London",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.023,
+          "end": 2.504
+        },
+        {
+          "text": "Berlin",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.226,
+          "end": 3.692
+        },
+        {
+          "text": "Rome",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.781,
+          "end": 5.208
+        },
+        {
+          "text": "Madrid",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.372,
+          "end": 6.851
+        },
+        {
+          "text": "Barcelona",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 7.774,
+          "end": 8.45
+        },
+        {
+          "text": "Amsterdam",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.297,
+          "end": 9.916
+        },
+        {
+          "text": "Vienna",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.78,
+          "end": 11.224
+        },
+        {
+          "text": "Prague",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.992,
+          "end": 12.374
+        },
+        {
+          "text": "Lisbon",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 15.011,
+          "end": 15.454
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.515,
+          1.092
+        ],
+        [
+          2.023,
+          2.504
+        ],
+        [
+          3.226,
+          3.692
+        ],
+        [
+          4.781,
+          5.208
+        ],
+        [
+          6.372,
+          6.851
+        ],
+        [
+          7.774,
+          8.45
+        ],
+        [
+          9.297,
+          9.916
+        ],
+        [
+          10.78,
+          11.224
+        ],
+        [
+          11.992,
+          12.374
+        ],
+        [
+          15.011,
+          15.454
+        ]
+      ]
+    },
+    {
+      "id": 34,
+      "file": "sprints/s34.wav",
+      "category": "cities in Europe",
+      "voice": "onyx",
+      "style": "hesitant",
+      "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "uh, Dublin, Athens, hmm, Tokyo, Stockholm, let me think, Copenhagen, New York, Budapest",
+      "handCount": 5,
+      "counts": {
+        "items": 7,
+        "distinctValid": 5,
+        "duplicates": 0,
+        "invalid": 2,
+        "fillers": 3
+      },
+      "items": [
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.746,
+          "end": 1.237
+        },
+        {
+          "text": "Dublin",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.613,
+          "end": 2.179
+        },
+        {
+          "text": "Athens",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.728,
+          "end": 5.509
+        },
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 7.787,
+          "end": 8.245
+        },
+        {
+          "text": "Tokyo",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.549,
+          "end": 9.31
+        },
+        {
+          "text": "Stockholm",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.463,
+          "end": 12.532
+        },
+        {
+          "text": "let me think",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 13.878,
+          "end": 14.562
+        },
+        {
+          "text": "Copenhagen",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 14.893,
+          "end": 15.641
+        },
+        {
+          "text": "New York",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 17.917,
+          "end": 18.493
+        },
+        {
+          "text": "Budapest",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 21.089,
+          "end": 21.862
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.746,
+          1.237
+        ],
+        [
+          1.613,
+          2.179
+        ],
+        [
+          4.728,
+          5.509
+        ],
+        [
+          7.787,
+          8.245
+        ],
+        [
+          8.549,
+          9.31
+        ],
+        [
+          11.463,
+          12.532
+        ],
+        [
+          13.878,
+          14.562
+        ],
+        [
+          14.893,
+          15.641
+        ],
+        [
+          17.917,
+          18.493
+        ],
+        [
+          21.089,
+          21.862
+        ]
+      ]
+    },
+    {
+      "id": 35,
+      "file": "sprints/s35.wav",
+      "category": "board or card games",
+      "voice": "sage",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -25,
+      "noise": null,
+      "script": "chess, checkers, Monopoly, Scrabble, poker, Uno, solitaire, backgammon",
+      "handCount": 8,
+      "counts": {
+        "items": 8,
+        "distinctValid": 8,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "chess",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.385,
+          "end": 0.94
+        },
+        {
+          "text": "checkers",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.714,
+          "end": 4.366
+        },
+        {
+          "text": "Monopoly",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.352,
+          "end": 6.075
+        },
+        {
+          "text": "Scrabble",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.652,
+          "end": 7.295
+        },
+        {
+          "text": "poker",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.063,
+          "end": 8.527
+        },
+        {
+          "text": "Uno",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.952,
+          "end": 10.385
+        },
+        {
+          "text": "solitaire",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.811,
+          "end": 12.515
+        },
+        {
+          "text": "backgammon",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.102,
+          "end": 13.688
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.385,
+          0.94
+        ],
+        [
+          3.714,
+          4.366
+        ],
+        [
+          5.352,
+          6.075
+        ],
+        [
+          6.652,
+          7.295
+        ],
+        [
+          8.063,
+          8.527
+        ],
+        [
+          9.952,
+          10.385
+        ],
+        [
+          11.811,
+          12.515
+        ],
+        [
+          13.102,
+          13.688
+        ]
+      ]
+    },
+    {
+      "id": 36,
+      "file": "sprints/s36.wav",
+      "category": "board or card games",
+      "voice": "shimmer",
+      "style": "fast",
+      "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": {
+        "type": "pink",
+        "snrDb": 26
+      },
+      "script": "Clue, Risk, bridge, blackjack, Candy Land, Battleship, Go Fish, rummy, Trivial Pursuit, Pictionary",
+      "handCount": 10,
+      "counts": {
+        "items": 10,
+        "distinctValid": 10,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "Clue",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.459,
+          "end": 0.999
+        },
+        {
+          "text": "Risk",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.304,
+          "end": 1.846
+        },
+        {
+          "text": "bridge",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.299,
+          "end": 2.776
+        },
+        {
+          "text": "blackjack",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.206,
+          "end": 3.881
+        },
+        {
+          "text": "Candy Land",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.528,
+          "end": 5.284
+        },
+        {
+          "text": "Battleship",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.71,
+          "end": 6.346
+        },
+        {
+          "text": "Go Fish",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.783,
+          "end": 7.519
+        },
+        {
+          "text": "rummy",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.417,
+          "end": 8.861
+        },
+        {
+          "text": "Trivial Pursuit",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.733,
+          "end": 10.615
+        },
+        {
+          "text": "Pictionary",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.671,
+          "end": 13.301
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.459,
+          0.999
+        ],
+        [
+          1.304,
+          1.846
+        ],
+        [
+          2.299,
+          2.776
+        ],
+        [
+          3.206,
+          3.881
+        ],
+        [
+          4.528,
+          5.284
+        ],
+        [
+          5.71,
+          6.346
+        ],
+        [
+          6.783,
+          7.519
+        ],
+        [
+          8.417,
+          8.861
+        ],
+        [
+          9.733,
+          10.615
+        ],
+        [
+          12.671,
+          13.301
+        ]
+      ]
+    },
+    {
+      "id": 37,
+      "file": "sprints/s37.wav",
+      "category": "things that are cold",
+      "voice": "verse",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "ice, snow, ice cream, Antarctica, glacier, popsicle, icicle, snow",
+      "handCount": 7,
+      "counts": {
+        "items": 8,
+        "distinctValid": 7,
+        "duplicates": 1,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "ice",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.405,
+          "end": 0.893
+        },
+        {
+          "text": "snow",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.988,
+          "end": 2.617
+        },
+        {
+          "text": "ice cream",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.205,
+          "end": 3.893
+        },
+        {
+          "text": "Antarctica",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.468,
+          "end": 7.258
+        },
+        {
+          "text": "glacier",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.736,
+          "end": 9.368
+        },
+        {
+          "text": "popsicle",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.905,
+          "end": 10.565
+        },
+        {
+          "text": "icicle",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.84,
+          "end": 12.419
+        },
+        {
+          "text": "snow",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 1,
+          "start": 13.584,
+          "end": 14.156
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.405,
+          0.893
+        ],
+        [
+          1.988,
+          2.617
+        ],
+        [
+          3.205,
+          3.893
+        ],
+        [
+          6.468,
+          7.258
+        ],
+        [
+          8.736,
+          9.368
+        ],
+        [
+          9.905,
+          10.565
+        ],
+        [
+          11.84,
+          12.419
+        ],
+        [
+          13.584,
+          14.156
+        ]
+      ]
+    },
+    {
+      "id": 38,
+      "file": "sprints/s38.wav",
+      "category": "things that are cold",
+      "voice": "marin",
+      "style": "hesitant",
+      "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "hmm, um, frost, uh, let me think, the sun, what else",
+      "handCount": 1,
+      "counts": {
+        "items": 2,
+        "distinctValid": 1,
+        "duplicates": 0,
+        "invalid": 1,
+        "fillers": 5
+      },
+      "items": [
+        {
+          "text": "hmm",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.301,
+          "end": 0.79
+        },
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 1.34,
+          "end": 1.781
+        },
+        {
+          "text": "frost",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.083,
+          "end": 2.754
+        },
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 3.588,
+          "end": 3.987
+        },
+        {
+          "text": "let me think",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 4.408,
+          "end": 5.035
+        },
+        {
+          "text": "the sun",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.451,
+          "end": 6.038
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 7.583,
+          "end": 8.144
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.301,
+          0.79
+        ],
+        [
+          1.34,
+          1.781
+        ],
+        [
+          2.083,
+          2.754
+        ],
+        [
+          3.588,
+          3.987
+        ],
+        [
+          4.408,
+          5.035
+        ],
+        [
+          5.451,
+          6.038
+        ],
+        [
+          7.583,
+          8.144
+        ]
+      ]
+    },
+    {
+      "id": 39,
+      "file": "sprints/s39.wav",
+      "category": "verbs that describe movement",
+      "voice": "cedar",
+      "style": "fast",
+      "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": null,
+      "script": "run, jump, walk, swim, crawl, climb, skip, slide, roll, hop, gallop, sprint, march, fly",
+      "handCount": 14,
+      "counts": {
+        "items": 14,
+        "distinctValid": 14,
+        "duplicates": 0,
+        "invalid": 0,
+        "fillers": 0
+      },
+      "items": [
+        {
+          "text": "run",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 0.562,
+          "end": 0.954
+        },
+        {
+          "text": "jump",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.559,
+          "end": 1.973
+        },
+        {
+          "text": "walk",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 2.23,
+          "end": 2.613
+        },
+        {
+          "text": "swim",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.434,
+          "end": 3.907
+        },
+        {
+          "text": "crawl",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 4.277,
+          "end": 4.731
+        },
+        {
+          "text": "climb",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 5.29,
+          "end": 5.791
+        },
+        {
+          "text": "skip",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.774,
+          "end": 7.213
+        },
+        {
+          "text": "slide",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.128,
+          "end": 8.723
+        },
+        {
+          "text": "roll",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 9.166,
+          "end": 9.616
+        },
+        {
+          "text": "hop",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.298,
+          "end": 10.633
+        },
+        {
+          "text": "gallop",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 10.894,
+          "end": 11.352
+        },
+        {
+          "text": "sprint",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 11.853,
+          "end": 12.385
+        },
+        {
+          "text": "march",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 13.316,
+          "end": 13.79
+        },
+        {
+          "text": "fly",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 14.045,
+          "end": 14.505
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.562,
+          0.954
+        ],
+        [
+          1.559,
+          1.973
+        ],
+        [
+          2.23,
+          2.613
+        ],
+        [
+          3.434,
+          3.907
+        ],
+        [
+          4.277,
+          4.731
+        ],
+        [
+          5.29,
+          5.791
+        ],
+        [
+          6.774,
+          7.213
+        ],
+        [
+          8.128,
+          8.723
+        ],
+        [
+          9.166,
+          9.616
+        ],
+        [
+          10.298,
+          10.633
+        ],
+        [
+          10.894,
+          11.352
+        ],
+        [
+          11.853,
+          12.385
+        ],
+        [
+          13.316,
+          13.79
+        ],
+        [
+          14.045,
+          14.505
+        ]
+      ]
+    },
+    {
+      "id": 40,
+      "file": "sprints/s40.wav",
+      "category": "verbs that describe movement",
+      "voice": "alloy",
+      "style": "casual",
+      "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+      "levelDb": -20,
+      "noise": {
+        "type": "pink",
+        "snrDb": 28
+      },
+      "script": "um, dance, uh, remember, wander, stroll, what else, glide, banana, dash, stroll",
+      "handCount": 5,
+      "counts": {
+        "items": 8,
+        "distinctValid": 5,
+        "duplicates": 1,
+        "invalid": 2,
+        "fillers": 3
+      },
+      "items": [
+        {
+          "text": "um",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 0.333,
+          "end": 0.739
+        },
+        {
+          "text": "dance",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 1.255,
+          "end": 1.779
+        },
+        {
+          "text": "uh",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 2.934,
+          "end": 3.214
+        },
+        {
+          "text": "remember",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 3.537,
+          "end": 4.051
+        },
+        {
+          "text": "wander",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 6.089,
+          "end": 6.547
+        },
+        {
+          "text": "stroll",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 8.743,
+          "end": 9.324
+        },
+        {
+          "text": "what else",
+          "valid": false,
+          "filler": true,
+          "duplicateOf": null,
+          "start": 11.836,
+          "end": 12.361
+        },
+        {
+          "text": "glide",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 12.807,
+          "end": 13.243
+        },
+        {
+          "text": "banana",
+          "valid": false,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 14.775,
+          "end": 15.229
+        },
+        {
+          "text": "dash",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": null,
+          "start": 17.239,
+          "end": 17.739
+        },
+        {
+          "text": "stroll",
+          "valid": true,
+          "filler": false,
+          "duplicateOf": 5,
+          "start": 18.853,
+          "end": 19.491
+        }
+      ],
+      "spokenSpans": [
+        [
+          0.333,
+          0.739
+        ],
+        [
+          1.255,
+          1.779
+        ],
+        [
+          2.934,
+          3.214
+        ],
+        [
+          3.537,
+          4.051
+        ],
+        [
+          6.089,
+          6.547
+        ],
+        [
+          8.743,
+          9.324
+        ],
+        [
+          11.836,
+          12.361
+        ],
+        [
+          12.807,
+          13.243
+        ],
+        [
+          14.775,
+          15.229
+        ],
+        [
+          17.239,
+          17.739
+        ],
+        [
+          18.853,
+          19.491
+        ]
+      ]
+    }
+  ]
+}

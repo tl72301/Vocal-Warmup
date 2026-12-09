@@ -1,0 +1,134 @@
+{
+  "about": "Category-sprint recordings for the sprint accuracy test. Script entries: plain text = valid item, '!text' = invalid item, '~text' = filler. handCount is authored by hand and checked by the builder.",
+  "defaults": {
+    "model": "gpt-4o-mini-tts",
+    "fallbackVoices": ["coral", "alloy"],
+    "ttsSuffix": "Say each line exactly as written, with a short pause after each line.",
+    "maxLinesPerTake": 12,
+    "levelDb": -20,
+    "leadSilenceSec": [0.3, 0.8],
+    "afterFillerGapSec": [0.25, 0.6],
+    "endMarginSec": 0.5,
+    "styles": {
+      "casual": {
+        "instructions": "Speaking quickly off the top of your head, naming things in a list, casual.",
+        "gapSec": [0.4, 1.6],
+        "thinkChance": 0.2,
+        "thinkSec": [2.0, 3.0]
+      },
+      "hesitant": {
+        "instructions": "Hesitant, searching for words, naming things in a list, casual.",
+        "gapSec": [0.7, 1.6],
+        "thinkChance": 0.4,
+        "thinkSec": [2.0, 3.0]
+      },
+      "fast": {
+        "instructions": "Fast and confident, naming things in a list off the top of your head.",
+        "gapSec": [0.25, 1.0],
+        "thinkChance": 0.08,
+        "thinkSec": [2.0, 2.6]
+      }
+    }
+  },
+  "sprints": [
+    { "id": 1, "category": "animals", "voice": "alloy", "style": "casual", "noise": null, "handCount": 8,
+      "script": ["dog", "cat", "~um", "elephant", "giraffe", "polar bear", "dog", "lion", "~what else", "tiger", "kangaroo"] },
+    { "id": 2, "category": "animals", "voice": "ash", "style": "fast", "noise": { "type": "pink", "snrDb": 27 }, "handCount": 12,
+      "script": ["a giraffe", "zebra", "penguin", "dolphin", "!table", "monkey", "rabbit", "giraffe", "snake", "owl", "cow", "pig", "sheep", "goat"] },
+
+    { "id": 3, "category": "fruits", "voice": "ballad", "style": "casual", "noise": null, "handCount": 7,
+      "script": ["apple", "banana", "~hmm", "mango", "strawberry", "apples", "pineapple", "~let me think", "watermelon", "peach"] },
+    { "id": 4, "category": "fruits", "voice": "coral", "style": "hesitant", "noise": null, "levelDb": -27, "handCount": 4,
+      "script": ["~um", "orange", "~uh", "grapes", "!carrot", "~what else", "kiwi", "grape", "~hmm", "cherry"] },
+
+    { "id": 5, "category": "vegetables", "voice": "echo", "style": "casual", "noise": { "type": "pink", "snrDb": 29 }, "handCount": 9,
+      "script": ["carrot", "broccoli", "potato", "onion", "spinach", "lettuce", "celery", "brussels sprouts", "cauliflower"] },
+    { "id": 6, "category": "vegetables", "voice": "fable", "style": "casual", "noise": null, "handCount": 8,
+      "script": ["cabbage", "kale", "asparagus", "beets", "radish", "turnip", "leek", "artichoke", "beet"] },
+
+    { "id": 7, "category": "countries", "voice": "nova", "style": "hesitant", "noise": { "type": "pink", "snrDb": 26 }, "handCount": 5,
+      "script": ["~um", "France", "~uh", "~what else", "Japan", "South Korea", "!Paris", "~hmm", "New Zealand", "France", "Brazil"] },
+    { "id": 8, "category": "countries", "voice": "onyx", "style": "fast", "noise": null, "handCount": 16,
+      "script": ["Canada", "Mexico", "Germany", "India", "Australia", "Kenya", "Egypt", "Italy", "Spain", "Argentina", "Norway", "Peru", "Thailand", "Vietnam", "Portugal", "Nigeria"] },
+
+    { "id": 9, "category": "US states", "voice": "sage", "style": "casual", "noise": null, "handCount": 8,
+      "script": ["California", "Texas", "Florida", "~um", "New York", "Ohio", "Oregon", "Texas", "~what else", "Nevada", "North Carolina"] },
+    { "id": 10, "category": "US states", "voice": "shimmer", "style": "hesitant", "noise": null, "handCount": 5,
+      "script": ["~uh", "Arizona", "~hmm", "Michigan", "!Chicago", "~let me think", "Alaska", "Hawaii", "~um", "Colorado"] },
+
+    { "id": 11, "category": "colors", "voice": "verse", "style": "fast", "noise": null, "handCount": 11,
+      "script": ["red", "blue", "green", "yellow", "purple", "orange", "pink", "brown", "gray", "turquoise", "magenta"] },
+    { "id": 12, "category": "colors", "voice": "marin", "style": "casual", "noise": { "type": "pink", "snrDb": 28 }, "handCount": 6,
+      "script": ["~um", "teal", "maroon", "!happy", "lavender", "navy blue", "~uh", "beige", "maroon", "crimson"] },
+
+    { "id": 13, "category": "kitchen items", "voice": "cedar", "style": "casual", "noise": null, "handCount": 8,
+      "script": ["fork", "spoon", "knife", "frying pan", "spatula", "toaster", "blender", "cutting board", "spoon"] },
+    { "id": 14, "category": "kitchen items", "voice": "alloy", "style": "casual", "noise": null, "handCount": 7,
+      "script": ["oven", "microwave", "kettle", "whisk", "!lawnmower", "ladle", "colander", "mixing bowl", "a whisk"] },
+
+    { "id": 15, "category": "sports", "voice": "ash", "style": "casual", "noise": null, "handCount": 9,
+      "script": ["soccer", "basketball", "tennis", "baseball", "golf", "hockey", "volleyball", "rugby", "swimming"] },
+    { "id": 16, "category": "sports", "voice": "ballad", "style": "hesitant", "noise": { "type": "pink", "snrDb": 25 }, "handCount": 4,
+      "script": ["~um", "boxing", "~uh", "skiing", "!pizza", "~let me think", "cycling", "~hmm", "table tennis"] },
+
+    { "id": 17, "category": "musical instruments", "voice": "coral", "style": "casual", "noise": null, "handCount": 8,
+      "script": ["piano", "guitar", "violin", "drums", "~um", "trumpet", "flute", "French horn", "~what else", "cello", "the piano"] },
+    { "id": 18, "category": "musical instruments", "voice": "echo", "style": "fast", "noise": null, "handCount": 11,
+      "script": ["saxophone", "clarinet", "harp", "tuba", "ukulele", "banjo", "!carpet", "trombone", "oboe", "harmonica", "xylophone", "accordion", "harp"] },
+
+    { "id": 19, "category": "jobs", "voice": "fable", "style": "hesitant", "noise": null, "levelDb": -26, "handCount": 5,
+      "script": ["~uh", "teacher", "~um", "doctor", "nurse", "~hmm", "firefighter", "~what else", "teachers", "police officer"] },
+    { "id": 20, "category": "jobs", "voice": "nova", "style": "fast", "noise": null, "handCount": 12,
+      "script": ["lawyer", "chef", "pilot", "plumber", "electrician", "accountant", "dentist", "farmer", "engineer", "carpenter", "mechanic", "librarian"] },
+
+    { "id": 21, "category": "things in an office", "voice": "onyx", "style": "casual", "noise": null, "maxLinesPerTake": 6, "handCount": 9,
+      "script": ["desk", "chair", "stapler", "printer", "~um", "computer", "keyboard", "paper clip", "~what else", "stapler", "filing cabinet", "whiteboard"] },
+    { "id": 22, "category": "things in an office", "voice": "sage", "style": "hesitant", "noise": null, "handCount": 3,
+      "script": ["~hmm", "pen", "~uh", "monitor", "~let me think", "~um", "~what else", "sticky notes"] },
+
+    { "id": 23, "category": "car brands", "voice": "shimmer", "style": "fast", "noise": null, "levelDb": -16, "handCount": 13,
+      "script": ["Toyota", "Ford", "Honda", "BMW", "Tesla", "Volkswagen", "Chevrolet", "Audi", "Nissan", "Hyundai", "Kia", "Subaru", "Mazda"] },
+    { "id": 24, "category": "car brands", "voice": "verse", "style": "casual", "noise": { "type": "pink", "snrDb": 30 }, "handCount": 6,
+      "script": ["~um", "Porsche", "Ferrari", "!Nike", "Volvo", "~uh", "Jeep", "Lexus", "~what else", "Mercedes"] },
+
+    { "id": 25, "category": "body parts", "voice": "marin", "style": "casual", "noise": null, "handCount": 9,
+      "script": ["arm", "leg", "elbow", "knee", "shoulder", "fingers", "ankle", "finger", "wrist", "nose"] },
+    { "id": 26, "category": "body parts", "voice": "cedar", "style": "hesitant", "noise": null, "handCount": 4,
+      "script": ["~uh", "ear", "~hmm", "chin", "forehead", "~let me think", "elbow", "ear"] },
+
+    { "id": 27, "category": "clothing", "voice": "alloy", "style": "fast", "noise": null, "handCount": 15,
+      "script": ["shirt", "pants", "jacket", "sweater", "hat", "scarf", "socks", "gloves", "dress", "skirt", "jeans", "hoodie", "shorts", "coat", "blouse"] },
+    { "id": 28, "category": "clothing", "voice": "ash", "style": "casual", "noise": null, "handCount": 5,
+      "script": ["~um", "a raincoat", "pajamas", "~what else", "vest", "leggings", "raincoat", "bathrobe"] },
+
+    { "id": 29, "category": "things at a beach", "voice": "ballad", "style": "casual", "noise": null, "handCount": 9,
+      "script": ["sand", "waves", "seashells", "~um", "beach towel", "umbrella", "sunscreen", "lifeguard", "~what else", "surfboard", "seagulls", "sand"] },
+    { "id": 30, "category": "things at a beach", "voice": "coral", "style": "hesitant", "noise": null, "levelDb": -28, "handCount": 2,
+      "script": ["~hmm", "~uh", "sandcastle", "~let me think", "~um", "flip-flops", "~hmm"] },
+
+    { "id": 31, "category": "programming languages", "voice": "echo", "style": "fast", "noise": null, "handCount": 10,
+      "script": ["Python", "Java", "JavaScript", "C plus plus", "Rust", "Ruby", "Swift", "Kotlin", "TypeScript", "!Linux", "PHP", "Python"] },
+    { "id": 32, "category": "programming languages", "voice": "fable", "style": "casual", "noise": null, "handCount": 5,
+      "script": ["~um", "Haskell", "Perl", "Scala", "~uh", "C sharp", "~what else", "Fortran", "Haskell"] },
+
+    { "id": 33, "category": "cities in Europe", "voice": "nova", "style": "casual", "noise": null, "handCount": 10,
+      "script": ["Paris", "London", "Berlin", "Rome", "Madrid", "Barcelona", "Amsterdam", "Vienna", "Prague", "Lisbon"] },
+    { "id": 34, "category": "cities in Europe", "voice": "onyx", "style": "hesitant", "noise": null, "handCount": 5,
+      "script": ["~uh", "Dublin", "Athens", "~hmm", "!Tokyo", "Stockholm", "~let me think", "Copenhagen", "!New York", "Budapest"] },
+
+    { "id": 35, "category": "board or card games", "voice": "sage", "style": "casual", "noise": null, "levelDb": -25, "handCount": 8,
+      "script": ["chess", "checkers", "Monopoly", "Scrabble", "poker", "Uno", "solitaire", "backgammon"] },
+    { "id": 36, "category": "board or card games", "voice": "shimmer", "style": "fast", "noise": { "type": "pink", "snrDb": 26 }, "handCount": 10,
+      "script": ["Clue", "Risk", "bridge", "blackjack", "Candy Land", "Battleship", "Go Fish", "rummy", "Trivial Pursuit", "Pictionary"] },
+
+    { "id": 37, "category": "things that are cold", "voice": "verse", "style": "casual", "noise": null, "handCount": 7,
+      "script": ["ice", "snow", "ice cream", "Antarctica", "glacier", "popsicle", "icicle", "snow"] },
+    { "id": 38, "category": "things that are cold", "voice": "marin", "style": "hesitant", "noise": null, "handCount": 1,
+      "script": ["~hmm", "~um", "frost", "~uh", "~let me think", "!the sun", "~what else"] },
+
+    { "id": 39, "category": "verbs that describe movement", "voice": "cedar", "style": "fast", "noise": null, "handCount": 14,
+      "script": ["run", "jump", "walk", "swim", "crawl", "climb", "skip", "slide", "roll", "hop", "gallop", "sprint", "march", "fly"] },
+    { "id": 40, "category": "verbs that describe movement", "voice": "alloy", "style": "casual", "noise": { "type": "pink", "snrDb": 28 }, "handCount": 5,
+      "script": ["~um", "dance", "~uh", "!remember", "wander", "stroll", "~what else", "glide", "!banana", "dash", "stroll"] }
+  ]
+}

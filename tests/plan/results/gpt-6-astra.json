@@ -1,0 +1,148 @@
+{
+  "model": "gpt-6-astra",
+  "ms": 13610,
+  "usage": {
+    "input_tokens": 649,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 884,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 1533
+  },
+  "costUsd": 0.05069,
+  "bank": {
+    "source": "material",
+    "context": "Brightwell Health is hiring a Senior Product Designer, Patient Experience, to own booking, rescheduling and reminders across mobile and web. The role prioritizes accessible patient experiences, research-informed decisions, cross-functional delivery and mentoring.",
+    "opener": "Could you tell me a little about yourself and what draws you to this patient experience role?",
+    "questions": [
+      {
+        "difficulty": "warmup",
+        "text": "What interests you about designing how patients book care?",
+        "followUps": [
+          "Why does that matter to you?"
+        ]
+      },
+      {
+        "difficulty": "warmup",
+        "text": "Which part of the design process do you enjoy most?",
+        "followUps": [
+          "What do you enjoy about it?"
+        ]
+      },
+      {
+        "difficulty": "warmup",
+        "text": "What kind of working relationship helps you do your best design work?",
+        "followUps": [
+          "How do you help build that?"
+        ]
+      },
+      {
+        "difficulty": "easy",
+        "text": "Could you walk me through a shipped project that feels relevant to this role?",
+        "followUps": [
+          "What was your role?",
+          "What did you learn after launch?"
+        ]
+      },
+      {
+        "difficulty": "easy",
+        "text": "How do you turn research findings into a clear problem statement?",
+        "followUps": [
+          "What makes it useful to your team?"
+        ]
+      },
+      {
+        "difficulty": "easy",
+        "text": "How would you support the growth of two mid-level designers?",
+        "followUps": [
+          "How would you tailor your support?"
+        ]
+      },
+      {
+        "difficulty": "medium",
+        "text": "How would you research booking problems with patients, clinicians and front-desk staff?",
+        "followUps": [
+          "Whom would you speak with first?",
+          "How would you handle conflicting needs?"
+        ]
+      },
+      {
+        "difficulty": "medium",
+        "text": "How would you test a rescheduling prototype with older adults and screen-reader users?",
+        "followUps": [
+          "What tasks would you include?",
+          "How would you make the sessions accessible?"
+        ]
+      },
+      {
+        "difficulty": "medium",
+        "text": "How would you use a design system to support booking across iOS, Android and web?",
+        "followUps": [
+          "What should stay consistent?",
+          "Where would you allow differences?"
+        ]
+      },
+      {
+        "difficulty": "hard",
+        "text": "What would you do if patients abandoned booking at a step clinicians considered essential?",
+        "followUps": [
+          "What evidence would you gather?",
+          "How would you explain your recommendation?"
+        ]
+      },
+      {
+        "difficulty": "hard",
+        "text": "How would you handle a WCAG 2.2 AA issue discovered just before launch?",
+        "followUps": [
+          "What would guide the release decision?",
+          "How would you involve engineering?"
+        ]
+      },
+      {
+        "difficulty": "hard",
+        "text": "What would you do if a reminder needed clinical detail that patients found confusing?",
+        "followUps": [
+          "How would you simplify the language?",
+          "Who would help validate it?"
+        ]
+      },
+      {
+        "difficulty": "stretch",
+        "text": "If engineering could ship only one booking improvement, how would you choose it?",
+        "followUps": [
+          "What would you defer?",
+          "How would you explain that tradeoff to executives?"
+        ]
+      },
+      {
+        "difficulty": "stretch",
+        "text": "How would you judge an A/B test that improved booking completion but increased rescheduling?",
+        "followUps": [
+          "What else would you investigate?",
+          "What would make you stop the rollout?"
+        ]
+      },
+      {
+        "difficulty": "stretch",
+        "text": "Can you describe a time research changed a design decision you felt strongly about?",
+        "followUps": [
+          "What changed your mind?",
+          "How did you bring the team along?"
+        ]
+      }
+    ],
+    "keyPoints": [
+      "I prioritize accessible, plain-language experiences that help patients book care.",
+      "I use research and data to guide design decisions.",
+      "I value cross-functional collaboration, incremental delivery and thoughtful mentoring."
+    ]
+  }
+}

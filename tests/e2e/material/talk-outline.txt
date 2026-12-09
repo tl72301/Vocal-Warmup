@@ -1,0 +1,8 @@
+Talk outline: "Fewer meetings, better decisions" — 10-minute internal talk to the operations leadership team (fictional)
+
+1. Opening: last quarter our team spent 31% of working hours in recurring meetings; half had no written decision.
+2. The problem: status meetings repeat what dashboards already show; decisions get revisited because nobody wrote them down.
+3. The proposal: replace three weekly status meetings with a written Monday update; keep one 30-minute decision meeting with a pre-read.
+4. Pilot results: six-week pilot in the logistics team — meeting hours down 40%, on-time project milestones up from 72% to 81%.
+5. Risks: people feel less connected; written updates get skipped. Mitigation: a 15-minute Friday social call, and a simple template.
+6. Ask: approve a one-quarter rollout to two more teams, and measure the same two numbers.

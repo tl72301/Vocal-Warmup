@@ -1,0 +1,18 @@
+Senior Product Designer, Patient Experience — Brightwell Health (fictional)
+
+Brightwell builds the mobile app 2 million patients use to book visits, message their care team and see test results. We're hiring a senior product designer to own the end-to-end experience of booking and rescheduling care.
+
+What you'll do
+- Lead design for booking, rescheduling and reminders across iOS, Android and web
+- Run discovery with patients, clinicians and front-desk staff; turn research into clear problem statements
+- Prototype quickly and test with real patients, including older adults and people using screen readers
+- Partner with engineering and product on roadmap tradeoffs; ship in small increments and measure outcomes
+- Raise the bar on accessibility (WCAG 2.2 AA) and plain-language content
+- Mentor two mid-level designers
+
+What we're looking for
+- 6+ years designing digital products, with a portfolio showing shipped work and measurable impact
+- Experience in a regulated domain (health, finance) is a plus
+- Strong interaction design and systems thinking; comfortable with design systems at scale
+- Evidence of using data (funnels, A/B tests, qualitative research) to make decisions
+- Clear communicator who can explain design decisions to clinicians and executives

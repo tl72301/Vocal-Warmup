@@ -1,0 +1,1685 @@
+{
+  "s01-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "alloy",
+    "voice": "alloy",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Dog.\nCat.\nUm.\nElephant.\nGiraffe.\nPolar bear.\nLion.\nWhat else.\nTiger.\nKangaroo.",
+    "clips": [
+      "s01/c01.wav",
+      "s01/c02.wav",
+      "s01/c03.wav",
+      "s01/c04.wav",
+      "s01/c05.wav",
+      "s01/c06.wav",
+      "s01/c08.wav",
+      "s01/c09.wav",
+      "s01/c10.wav",
+      "s01/c11.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 9.55,
+    "lineBreaksMs": [
+      330,
+      380,
+      390,
+      410,
+      420,
+      470,
+      510,
+      660,
+      740
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s01-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "alloy",
+    "voice": "alloy",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Dog.",
+    "clips": [
+      "s01/c07.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.3,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s02-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ash",
+    "voice": "ash",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "A giraffe.\nZebra.\nPenguin.\nDolphin.\nTable.\nMonkey.\nRabbit.",
+    "clips": [
+      "s02/c01.wav",
+      "s02/c02.wav",
+      "s02/c03.wav",
+      "s02/c04.wav",
+      "s02/c05.wav",
+      "s02/c06.wav",
+      "s02/c07.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 7.05,
+    "lineBreaksMs": [
+      330,
+      370,
+      370,
+      380,
+      480,
+      540
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s02-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ash",
+    "voice": "ash",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Giraffe.\nSnake.\nOwl.\nCow.\nPig.\nSheep.\nGoat.",
+    "clips": [
+      "s02/c08.wav",
+      "s02/c09.wav",
+      "s02/c10.wav",
+      "s02/c11.wav",
+      "s02/c12.wav",
+      "s02/c13.wav",
+      "s02/c14.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 6.95,
+    "lineBreaksMs": [
+      400,
+      400,
+      490,
+      520,
+      550,
+      560
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s03-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ballad",
+    "voice": "ballad",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Apple.\nBanana.\nHmm.\nMango.\nStrawberry.\nPineapple.\nLet me think.\nWatermelon.\nPeach.",
+    "clips": [
+      "s03/c01.wav",
+      "s03/c02.wav",
+      "s03/c03.wav",
+      "s03/c04.wav",
+      "s03/c05.wav",
+      "s03/c07.wav",
+      "s03/c08.wav",
+      "s03/c09.wav",
+      "s03/c10.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 9.45,
+    "lineBreaksMs": [
+      340,
+      360,
+      360,
+      370,
+      420,
+      450,
+      530,
+      570
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s03-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ballad",
+    "voice": "ballad",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Apples.",
+    "clips": [
+      "s03/c06.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s04-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "coral",
+    "voice": "coral",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Um.\nOrange.\nUh.\nGrapes.\nCarrot.\nWhat else.\nKiwi.\nHmm.\nCherry.",
+    "clips": [
+      "s04/c01.wav",
+      "s04/c02.wav",
+      "s04/c03.wav",
+      "s04/c04.wav",
+      "s04/c05.wav",
+      "s04/c06.wav",
+      "s04/c07.wav",
+      "s04/c09.wav",
+      "s04/c10.wav"
+    ],
+    "attempts": 2,
+    "takeSec": 9.75,
+    "lineBreaksMs": [
+      410,
+      510,
+      530,
+      610,
+      630,
+      640,
+      650,
+      670
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s04-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "coral",
+    "voice": "coral",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Grape.",
+    "clips": [
+      "s04/c08.wav"
+    ],
+    "attempts": 2,
+    "takeSec": 1.75,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s05-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "echo",
+    "voice": "echo",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Carrot.\nBroccoli.\nPotato.\nOnion.\nSpinach.\nLettuce.\nCelery.\nBrussels sprouts.\nCauliflower.",
+    "clips": [
+      "s05/c01.wav",
+      "s05/c02.wav",
+      "s05/c03.wav",
+      "s05/c04.wav",
+      "s05/c05.wav",
+      "s05/c06.wav",
+      "s05/c07.wav",
+      "s05/c08.wav",
+      "s05/c09.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 8.9,
+    "lineBreaksMs": [
+      210,
+      280,
+      300,
+      390,
+      420,
+      490,
+      530,
+      820
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s06-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "fable",
+    "voice": "fable",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Cabbage.\nKale.\nAsparagus.\nBeets.\nRadish.\nTurnip.\nLeek.\nArtichoke.",
+    "clips": [
+      "s06/c01.wav",
+      "s06/c02.wav",
+      "s06/c03.wav",
+      "s06/c04.wav",
+      "s06/c05.wav",
+      "s06/c06.wav",
+      "s06/c07.wav",
+      "s06/c08.wav"
+    ],
+    "attempts": 2,
+    "takeSec": 9.5,
+    "lineBreaksMs": [
+      380,
+      420,
+      490,
+      660,
+      710,
+      860,
+      920
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s06-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "fable",
+    "voice": "fable",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Beet.",
+    "clips": [
+      "s06/c09.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.8,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s07-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "nova",
+    "voice": "nova",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Um.\nFrance.\nUh.\nWhat else.\nJapan.\nSouth Korea.\nParis.\nHmm.\nNew Zealand.\nBrazil.",
+    "clips": [
+      "s07/c01.wav",
+      "s07/c02.wav",
+      "s07/c03.wav",
+      "s07/c04.wav",
+      "s07/c05.wav",
+      "s07/c06.wav",
+      "s07/c07.wav",
+      "s07/c08.wav",
+      "s07/c09.wav",
+      "s07/c11.wav"
+    ],
+    "attempts": 2,
+    "takeSec": 9.35,
+    "lineBreaksMs": [
+      270,
+      280,
+      310,
+      330,
+      410,
+      420,
+      490,
+      490,
+      490
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s07-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "nova",
+    "voice": "nova",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "France.",
+    "clips": [
+      "s07/c10.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.35,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s08-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "onyx",
+    "voice": "onyx",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Canada.\nMexico.\nGermany.\nIndia.\nAustralia.\nKenya.\nEgypt.\nItaly.",
+    "clips": [
+      "s08/c01.wav",
+      "s08/c02.wav",
+      "s08/c03.wav",
+      "s08/c04.wav",
+      "s08/c05.wav",
+      "s08/c06.wav",
+      "s08/c07.wav",
+      "s08/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 7.25,
+    "lineBreaksMs": [
+      230,
+      270,
+      280,
+      280,
+      310,
+      380,
+      460
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s08-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "onyx",
+    "voice": "onyx",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Spain.\nArgentina.\nNorway.\nPeru.\nThailand.\nVietnam.\nPortugal.\nNigeria.",
+    "clips": [
+      "s08/c09.wav",
+      "s08/c10.wav",
+      "s08/c11.wav",
+      "s08/c12.wav",
+      "s08/c13.wav",
+      "s08/c14.wav",
+      "s08/c15.wav",
+      "s08/c16.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 8.8,
+    "lineBreaksMs": [
+      290,
+      370,
+      390,
+      410,
+      420,
+      460,
+      480
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s09-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "sage",
+    "voice": "sage",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "California.\nTexas.\nFlorida.\nUm.\nNew York.\nOhio.\nOregon.\nWhat else.\nNevada.\nNorth Carolina.",
+    "clips": [
+      "s09/c01.wav",
+      "s09/c02.wav",
+      "s09/c03.wav",
+      "s09/c04.wav",
+      "s09/c05.wav",
+      "s09/c06.wav",
+      "s09/c07.wav",
+      "s09/c09.wav",
+      "s09/c10.wav",
+      "s09/c11.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 10.35,
+    "lineBreaksMs": [
+      290,
+      360,
+      400,
+      410,
+      430,
+      460,
+      490,
+      620,
+      670
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s09-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "sage",
+    "voice": "sage",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Texas.",
+    "clips": [
+      "s09/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 2.2,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s10-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "shimmer",
+    "voice": "shimmer",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Uh.\nArizona.\nHmm.\nMichigan.\nChicago.\nLet me think.\nAlaska.\nHawaii.\nUm.\nColorado.",
+    "clips": [
+      "s10/c01.wav",
+      "s10/c02.wav",
+      "s10/c03.wav",
+      "s10/c04.wav",
+      "s10/c05.wav",
+      "s10/c06.wav",
+      "s10/c07.wav",
+      "s10/c08.wav",
+      "s10/c09.wav",
+      "s10/c10.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 10.4,
+    "lineBreaksMs": [
+      340,
+      360,
+      450,
+      520,
+      530,
+      550,
+      580,
+      630,
+      660
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s11-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "verse",
+    "voice": "verse",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Red.\nBlue.\nGreen.\nYellow.\nPurple.\nOrange.\nPink.\nBrown.\nGray.\nTurquoise.\nMagenta.",
+    "clips": [
+      "s11/c01.wav",
+      "s11/c02.wav",
+      "s11/c03.wav",
+      "s11/c04.wav",
+      "s11/c05.wav",
+      "s11/c06.wav",
+      "s11/c07.wav",
+      "s11/c08.wav",
+      "s11/c09.wav",
+      "s11/c10.wav",
+      "s11/c11.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 10.4,
+    "lineBreaksMs": [
+      230,
+      240,
+      250,
+      320,
+      370,
+      370,
+      380,
+      410,
+      430,
+      430
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s12-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Um.\nTeal.\nMaroon.\nHappy.\nLavender.\nNavy blue.\nUh.\nBeige.\nCrimson.",
+    "clips": [
+      "s12/c01.wav",
+      "s12/c02.wav",
+      "s12/c03.wav",
+      "s12/c04.wav",
+      "s12/c05.wav",
+      "s12/c06.wav",
+      "s12/c07.wav",
+      "s12/c08.wav",
+      "s12/c10.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 9,
+    "lineBreaksMs": [
+      240,
+      300,
+      400,
+      430,
+      450,
+      450,
+      460,
+      490
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s12-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Maroon.",
+    "clips": [
+      "s12/c09.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.15,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s13-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "cedar",
+    "voice": "cedar",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Fork.\nSpoon.\nKnife.\nFrying pan.\nSpatula.\nToaster.\nBlender.\nCutting board.",
+    "clips": [
+      "s13/c01.wav",
+      "s13/c02.wav",
+      "s13/c03.wav",
+      "s13/c04.wav",
+      "s13/c05.wav",
+      "s13/c06.wav",
+      "s13/c07.wav",
+      "s13/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 6.75,
+    "lineBreaksMs": [
+      250,
+      280,
+      320,
+      320,
+      400,
+      400,
+      500
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s13-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "cedar",
+    "voice": "cedar",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Spoon.",
+    "clips": [
+      "s13/c09.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 2.05,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s14-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "alloy",
+    "voice": "alloy",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Oven.\nMicrowave.\nKettle.\nWhisk.\nLawnmower.\nLadle.\nColander.\nMixing bowl.",
+    "clips": [
+      "s14/c01.wav",
+      "s14/c02.wav",
+      "s14/c03.wav",
+      "s14/c04.wav",
+      "s14/c05.wav",
+      "s14/c06.wav",
+      "s14/c07.wav",
+      "s14/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 7.3,
+    "lineBreaksMs": [
+      330,
+      360,
+      370,
+      390,
+      440,
+      440,
+      470
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s14-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "alloy",
+    "voice": "alloy",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "A whisk.",
+    "clips": [
+      "s14/c09.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.1,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s15-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ash",
+    "voice": "ash",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Soccer.\nBasketball.\nTennis.\nBaseball.\nGolf.\nHockey.\nVolleyball.\nRugby.\nSwimming.",
+    "clips": [
+      "s15/c01.wav",
+      "s15/c02.wav",
+      "s15/c03.wav",
+      "s15/c04.wav",
+      "s15/c05.wav",
+      "s15/c06.wav",
+      "s15/c07.wav",
+      "s15/c08.wav",
+      "s15/c09.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 8.25,
+    "lineBreaksMs": [
+      280,
+      280,
+      330,
+      340,
+      370,
+      390,
+      410,
+      480
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s16-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ballad",
+    "voice": "ballad",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Um.\nBoxing.\nUh.\nSkiing.\nPizza.\nLet me think.\nCycling.\nHmm.\nTable tennis.",
+    "clips": [
+      "s16/c01.wav",
+      "s16/c02.wav",
+      "s16/c03.wav",
+      "s16/c04.wav",
+      "s16/c05.wav",
+      "s16/c06.wav",
+      "s16/c07.wav",
+      "s16/c08.wav",
+      "s16/c09.wav"
+    ],
+    "attempts": 2,
+    "takeSec": 9.75,
+    "lineBreaksMs": [
+      230,
+      420,
+      440,
+      470,
+      480,
+      560,
+      570,
+      600
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s17-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "coral",
+    "voice": "coral",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Piano.\nGuitar.\nViolin.\nDrums.\nUm.\nTrumpet.\nFlute.\nFrench horn.\nWhat else.\nCello.",
+    "clips": [
+      "s17/c01.wav",
+      "s17/c02.wav",
+      "s17/c03.wav",
+      "s17/c04.wav",
+      "s17/c05.wav",
+      "s17/c06.wav",
+      "s17/c07.wav",
+      "s17/c08.wav",
+      "s17/c09.wav",
+      "s17/c10.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 10.45,
+    "lineBreaksMs": [
+      370,
+      380,
+      410,
+      430,
+      480,
+      520,
+      540,
+      570,
+      640
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s17-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "coral",
+    "voice": "coral",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "The piano.",
+    "clips": [
+      "s17/c11.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.6,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s18-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "echo",
+    "voice": "echo",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Saxophone.\nClarinet.\nHarp.\nTuba.\nUkulele.\nBanjo.\nCarpet.",
+    "clips": [
+      "s18/c01.wav",
+      "s18/c02.wav",
+      "s18/c03.wav",
+      "s18/c04.wav",
+      "s18/c05.wav",
+      "s18/c06.wav",
+      "s18/c07.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 8.4,
+    "lineBreaksMs": [
+      630,
+      650,
+      700,
+      710,
+      720,
+      840
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s18-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "echo",
+    "voice": "echo",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Trombone.\nOboe.\nHarmonica.\nXylophone.\nAccordion.\nHarp.",
+    "clips": [
+      "s18/c08.wav",
+      "s18/c09.wav",
+      "s18/c10.wav",
+      "s18/c11.wav",
+      "s18/c12.wav",
+      "s18/c13.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 5.45,
+    "lineBreaksMs": [
+      230,
+      240,
+      290,
+      290,
+      380
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s19-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "fable",
+    "voice": "fable",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Uh.\nTeacher.\nUm.\nDoctor.\nNurse.\nHmm.\nFirefighter.\nWhat else.\nPolice officer.",
+    "clips": [
+      "s19/c01.wav",
+      "s19/c02.wav",
+      "s19/c03.wav",
+      "s19/c04.wav",
+      "s19/c05.wav",
+      "s19/c06.wav",
+      "s19/c07.wav",
+      "s19/c08.wav",
+      "s19/c10.wav"
+    ],
+    "attempts": 2,
+    "takeSec": 9.7,
+    "lineBreaksMs": [
+      250,
+      360,
+      420,
+      430,
+      480,
+      500,
+      590,
+      590
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s19-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "fable",
+    "voice": "fable",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Teachers.",
+    "clips": [
+      "s19/c09.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.45,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s20-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "nova",
+    "voice": "nova",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Lawyer.\nChef.\nPilot.\nPlumber.\nElectrician.\nAccountant.\nDentist.\nFarmer.\nEngineer.\nCarpenter.\nMechanic.\nLibrarian.",
+    "clips": [
+      "s20/c01.wav",
+      "s20/c02.wav",
+      "s20/c03.wav",
+      "s20/c04.wav",
+      "s20/c05.wav",
+      "s20/c06.wav",
+      "s20/c07.wav",
+      "s20/c08.wav",
+      "s20/c09.wav",
+      "s20/c10.wav",
+      "s20/c11.wav",
+      "s20/c12.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 11.1,
+    "lineBreaksMs": [
+      280,
+      320,
+      320,
+      330,
+      360,
+      450,
+      470,
+      480,
+      480,
+      490,
+      570
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s21-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "onyx",
+    "voice": "onyx",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Desk.\nChair.\nStapler.\nPrinter.\nUm.\nComputer.",
+    "clips": [
+      "s21/c01.wav",
+      "s21/c02.wav",
+      "s21/c03.wav",
+      "s21/c04.wav",
+      "s21/c05.wav",
+      "s21/c06.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 5.4,
+    "lineBreaksMs": [
+      360,
+      410,
+      430,
+      440,
+      450
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s21-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "onyx",
+    "voice": "onyx",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Keyboard.\nPaper clip.\nWhat else.\nStapler.\nFiling cabinet.\nWhiteboard.",
+    "clips": [
+      "s21/c07.wav",
+      "s21/c08.wav",
+      "s21/c09.wav",
+      "s21/c10.wav",
+      "s21/c11.wav",
+      "s21/c12.wav"
+    ],
+    "attempts": 2,
+    "takeSec": 6.35,
+    "lineBreaksMs": [
+      440,
+      460,
+      460,
+      460,
+      620
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s22-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "sage",
+    "voice": "sage",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Hmm.\nPen.\nUh.\nMonitor.\nLet me think.\nUm.\nWhat else.\nSticky notes.",
+    "clips": [
+      "s22/c01.wav",
+      "s22/c02.wav",
+      "s22/c03.wav",
+      "s22/c04.wav",
+      "s22/c05.wav",
+      "s22/c06.wav",
+      "s22/c07.wav",
+      "s22/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 9.45,
+    "lineBreaksMs": [
+      410,
+      560,
+      640,
+      640,
+      680,
+      740,
+      760
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s23-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "shimmer",
+    "voice": "shimmer",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Toyota.\nFord.\nHonda.\nBMW.\nTesla.\nVolkswagen.\nChevrolet.",
+    "clips": [
+      "s23/c01.wav",
+      "s23/c02.wav",
+      "s23/c03.wav",
+      "s23/c04.wav",
+      "s23/c05.wav",
+      "s23/c06.wav",
+      "s23/c07.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 7.75,
+    "lineBreaksMs": [
+      340,
+      380,
+      460,
+      620,
+      680,
+      730
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s23-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "shimmer",
+    "voice": "shimmer",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Audi.\nNissan.\nHyundai.\nKia.\nSubaru.\nMazda.",
+    "clips": [
+      "s23/c08.wav",
+      "s23/c09.wav",
+      "s23/c10.wav",
+      "s23/c11.wav",
+      "s23/c12.wav",
+      "s23/c13.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 6.4,
+    "lineBreaksMs": [
+      420,
+      460,
+      460,
+      470,
+      580
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s24-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "verse",
+    "voice": "verse",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Um.\nPorsche.\nFerrari.\nNike.\nVolvo.\nUh.\nJeep.\nLexus.\nWhat else.\nMercedes.",
+    "clips": [
+      "s24/c01.wav",
+      "s24/c02.wav",
+      "s24/c03.wav",
+      "s24/c04.wav",
+      "s24/c05.wav",
+      "s24/c06.wav",
+      "s24/c07.wav",
+      "s24/c08.wav",
+      "s24/c09.wav",
+      "s24/c10.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 11.05,
+    "lineBreaksMs": [
+      320,
+      450,
+      450,
+      530,
+      540,
+      540,
+      570,
+      600,
+      620
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s25-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Arm.\nLeg.\nElbow.\nKnee.\nShoulder.\nFingers.\nAnkle.\nWrist.\nNose.",
+    "clips": [
+      "s25/c01.wav",
+      "s25/c02.wav",
+      "s25/c03.wav",
+      "s25/c04.wav",
+      "s25/c05.wav",
+      "s25/c06.wav",
+      "s25/c07.wav",
+      "s25/c09.wav",
+      "s25/c10.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 7.8,
+    "lineBreaksMs": [
+      280,
+      310,
+      320,
+      320,
+      390,
+      470,
+      530,
+      580
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s25-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Finger.",
+    "clips": [
+      "s25/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.4,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s26-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "cedar",
+    "voice": "cedar",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Uh.\nEar.\nHmm.\nChin.\nForehead.\nLet me think.\nElbow.",
+    "clips": [
+      "s26/c01.wav",
+      "s26/c02.wav",
+      "s26/c03.wav",
+      "s26/c04.wav",
+      "s26/c05.wav",
+      "s26/c06.wav",
+      "s26/c07.wav"
+    ],
+    "attempts": 2,
+    "takeSec": 6.5,
+    "lineBreaksMs": [
+      330,
+      480,
+      560,
+      650,
+      650,
+      690
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s26-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "cedar",
+    "voice": "cedar",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Ear.",
+    "clips": [
+      "s26/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 2.05,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s27-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "alloy",
+    "voice": "alloy",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Shirt.\nPants.\nJacket.\nSweater.\nHat.\nScarf.\nSocks.\nGloves.",
+    "clips": [
+      "s27/c01.wav",
+      "s27/c02.wav",
+      "s27/c03.wav",
+      "s27/c04.wav",
+      "s27/c05.wav",
+      "s27/c06.wav",
+      "s27/c07.wav",
+      "s27/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 6.4,
+    "lineBreaksMs": [
+      280,
+      310,
+      310,
+      310,
+      360,
+      360,
+      510
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s27-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "alloy",
+    "voice": "alloy",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Dress.\nSkirt.\nJeans.\nHoodie.\nShorts.\nCoat.\nBlouse.",
+    "clips": [
+      "s27/c09.wav",
+      "s27/c10.wav",
+      "s27/c11.wav",
+      "s27/c12.wav",
+      "s27/c13.wav",
+      "s27/c14.wav",
+      "s27/c15.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 6.65,
+    "lineBreaksMs": [
+      350,
+      360,
+      380,
+      420,
+      590,
+      730
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s28-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ash",
+    "voice": "ash",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Um.\nA raincoat.\nPajamas.\nWhat else.\nVest.\nLeggings.\nBathrobe.",
+    "clips": [
+      "s28/c01.wav",
+      "s28/c02.wav",
+      "s28/c03.wav",
+      "s28/c04.wav",
+      "s28/c05.wav",
+      "s28/c06.wav",
+      "s28/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 8.1,
+    "lineBreaksMs": [
+      330,
+      410,
+      430,
+      460,
+      490,
+      550
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s28-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ash",
+    "voice": "ash",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Raincoat.",
+    "clips": [
+      "s28/c07.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.15,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s29-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ballad",
+    "voice": "ballad",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Sand.\nWaves.\nSeashells.\nUm.\nBeach towel.\nUmbrella.\nSunscreen.\nLifeguard.\nWhat else.\nSurfboard.\nSeagulls.",
+    "clips": [
+      "s29/c01.wav",
+      "s29/c02.wav",
+      "s29/c03.wav",
+      "s29/c04.wav",
+      "s29/c05.wav",
+      "s29/c06.wav",
+      "s29/c07.wav",
+      "s29/c08.wav",
+      "s29/c09.wav",
+      "s29/c10.wav",
+      "s29/c11.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 11.15,
+    "lineBreaksMs": [
+      230,
+      250,
+      300,
+      300,
+      310,
+      340,
+      390,
+      410,
+      490,
+      520
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s29-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ballad",
+    "voice": "ballad",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Sand.",
+    "clips": [
+      "s29/c12.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.9,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s30-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "coral",
+    "voice": "coral",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Hmm.\nUh.\nSandcastle.\nLet me think.\nUm.\nFlip-flops.",
+    "clips": [
+      "s30/c01.wav",
+      "s30/c02.wav",
+      "s30/c03.wav",
+      "s30/c04.wav",
+      "s30/c05.wav",
+      "s30/c06.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 6.7,
+    "lineBreaksMs": [
+      370,
+      450,
+      460,
+      500,
+      520
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s30-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "coral",
+    "voice": "coral",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Hmm.",
+    "clips": [
+      "s30/c07.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.65,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s31-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "echo",
+    "voice": "echo",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Python.\nJava.\nJavaScript.\nC plus plus.\nRust.\nRuby.\nSwift.\nKotlin.\nTypeScript.\nLinux.\nPHP.",
+    "clips": [
+      "s31/c01.wav",
+      "s31/c02.wav",
+      "s31/c03.wav",
+      "s31/c04.wav",
+      "s31/c05.wav",
+      "s31/c06.wav",
+      "s31/c07.wav",
+      "s31/c08.wav",
+      "s31/c09.wav",
+      "s31/c10.wav",
+      "s31/c11.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 10.3,
+    "lineBreaksMs": [
+      230,
+      230,
+      240,
+      240,
+      260,
+      300,
+      310,
+      320,
+      360,
+      440
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s31-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "echo",
+    "voice": "echo",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Python.",
+    "clips": [
+      "s31/c12.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.2,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s32-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "fable",
+    "voice": "fable",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Um.\nHaskell.\nPerl.\nScala.\nUh.\nC sharp.\nWhat else.\nFortran.",
+    "clips": [
+      "s32/c01.wav",
+      "s32/c02.wav",
+      "s32/c03.wav",
+      "s32/c04.wav",
+      "s32/c05.wav",
+      "s32/c06.wav",
+      "s32/c07.wav",
+      "s32/c08.wav"
+    ],
+    "attempts": 2,
+    "takeSec": 8.05,
+    "lineBreaksMs": [
+      310,
+      430,
+      460,
+      470,
+      500,
+      610,
+      640
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s32-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "fable",
+    "voice": "fable",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Haskell.",
+    "clips": [
+      "s32/c09.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 0.9,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s33-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "nova",
+    "voice": "nova",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Paris.\nLondon.\nBerlin.\nRome.\nMadrid.\nBarcelona.\nAmsterdam.\nVienna.\nPrague.\nLisbon.",
+    "clips": [
+      "s33/c01.wav",
+      "s33/c02.wav",
+      "s33/c03.wav",
+      "s33/c04.wav",
+      "s33/c05.wav",
+      "s33/c06.wav",
+      "s33/c07.wav",
+      "s33/c08.wav",
+      "s33/c09.wav",
+      "s33/c10.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 8.3,
+    "lineBreaksMs": [
+      240,
+      250,
+      260,
+      260,
+      330,
+      360,
+      370,
+      430,
+      460
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s34-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "onyx",
+    "voice": "onyx",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Uh.\nDublin.\nAthens.\nHmm.\nTokyo.\nStockholm.\nLet me think.\nCopenhagen.\nNew York.\nBudapest.",
+    "clips": [
+      "s34/c01.wav",
+      "s34/c02.wav",
+      "s34/c03.wav",
+      "s34/c04.wav",
+      "s34/c05.wav",
+      "s34/c06.wav",
+      "s34/c07.wav",
+      "s34/c08.wav",
+      "s34/c09.wav",
+      "s34/c10.wav"
+    ],
+    "attempts": 2,
+    "takeSec": 11.3,
+    "lineBreaksMs": [
+      230,
+      230,
+      350,
+      380,
+      400,
+      490,
+      690,
+      710,
+      810
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s35-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "sage",
+    "voice": "sage",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Chess.\nCheckers.\nMonopoly.\nScrabble.\nPoker.\nUno.\nSolitaire.\nBackgammon.",
+    "clips": [
+      "s35/c01.wav",
+      "s35/c02.wav",
+      "s35/c03.wav",
+      "s35/c04.wav",
+      "s35/c05.wav",
+      "s35/c06.wav",
+      "s35/c07.wav",
+      "s35/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 7.55,
+    "lineBreaksMs": [
+      250,
+      260,
+      320,
+      360,
+      380,
+      400,
+      520
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s36-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "shimmer",
+    "voice": "shimmer",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Clue.\nRisk.\nBridge.\nBlackjack.\nCandy Land.\nBattleship.\nGo Fish.\nRummy.\nTrivial Pursuit.\nPictionary.",
+    "clips": [
+      "s36/c01.wav",
+      "s36/c02.wav",
+      "s36/c03.wav",
+      "s36/c04.wav",
+      "s36/c05.wav",
+      "s36/c06.wav",
+      "s36/c07.wav",
+      "s36/c08.wav",
+      "s36/c09.wav",
+      "s36/c10.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 11,
+    "lineBreaksMs": [
+      250,
+      460,
+      500,
+      510,
+      550,
+      560,
+      570,
+      590,
+      660
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s37-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "verse",
+    "voice": "verse",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Ice.\nSnow.\nIce cream.\nAntarctica.\nGlacier.\nPopsicle.\nIcicle.",
+    "clips": [
+      "s37/c01.wav",
+      "s37/c02.wav",
+      "s37/c03.wav",
+      "s37/c04.wav",
+      "s37/c05.wav",
+      "s37/c06.wav",
+      "s37/c07.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 7.15,
+    "lineBreaksMs": [
+      360,
+      390,
+      390,
+      410,
+      480,
+      530
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s37-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "verse",
+    "voice": "verse",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Snow.",
+    "clips": [
+      "s37/c08.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 1.05,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  },
+  "s38-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "instructions": "Hesitant, searching for words, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Hmm.\nUm.\nFrost.\nUh.\nLet me think.\nThe sun.\nWhat else.",
+    "clips": [
+      "s38/c01.wav",
+      "s38/c02.wav",
+      "s38/c03.wav",
+      "s38/c04.wav",
+      "s38/c05.wav",
+      "s38/c06.wav",
+      "s38/c07.wav"
+    ],
+    "attempts": 3,
+    "takeSec": 6.85,
+    "lineBreaksMs": [
+      290,
+      350,
+      370,
+      410,
+      500,
+      510
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s39-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "cedar",
+    "voice": "cedar",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Run.\nJump.\nWalk.\nSwim.\nCrawl.\nClimb.\nSkip.",
+    "clips": [
+      "s39/c01.wav",
+      "s39/c02.wav",
+      "s39/c03.wav",
+      "s39/c04.wav",
+      "s39/c05.wav",
+      "s39/c06.wav",
+      "s39/c07.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 5.25,
+    "lineBreaksMs": [
+      280,
+      320,
+      330,
+      340,
+      390,
+      420
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s39-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "cedar",
+    "voice": "cedar",
+    "instructions": "Fast and confident, naming things in a list off the top of your head. Say each line exactly as written, with a short pause after each line.",
+    "input": "Slide.\nRoll.\nHop.\nGallop.\nSprint.\nMarch.\nFly.",
+    "clips": [
+      "s39/c08.wav",
+      "s39/c09.wav",
+      "s39/c10.wav",
+      "s39/c11.wav",
+      "s39/c12.wav",
+      "s39/c13.wav",
+      "s39/c14.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 5.8,
+    "lineBreaksMs": [
+      290,
+      360,
+      380,
+      410,
+      450,
+      460
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s40-t1": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "alloy",
+    "voice": "alloy",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Um.\nDance.\nUh.\nRemember.\nWander.\nStroll.\nWhat else.\nGlide.\nBanana.\nDash.",
+    "clips": [
+      "s40/c01.wav",
+      "s40/c02.wav",
+      "s40/c03.wav",
+      "s40/c04.wav",
+      "s40/c05.wav",
+      "s40/c06.wav",
+      "s40/c07.wav",
+      "s40/c08.wav",
+      "s40/c09.wav",
+      "s40/c10.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 9.5,
+    "lineBreaksMs": [
+      370,
+      400,
+      400,
+      450,
+      450,
+      470,
+      490,
+      590,
+      610
+    ],
+    "maxInLinePauseMs": 0
+  },
+  "s40-t2": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "alloy",
+    "voice": "alloy",
+    "instructions": "Speaking quickly off the top of your head, naming things in a list, casual. Say each line exactly as written, with a short pause after each line.",
+    "input": "Stroll.",
+    "clips": [
+      "s40/c11.wav"
+    ],
+    "attempts": 1,
+    "takeSec": 2.05,
+    "lineBreaksMs": [],
+    "maxInLinePauseMs": 0
+  }
+}

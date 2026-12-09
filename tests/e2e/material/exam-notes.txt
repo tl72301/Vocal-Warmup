@@ -1,0 +1,9 @@
+Biology 201 midterm — my notes (fictional course)
+
+Cell structure: prokaryotes vs eukaryotes; nucleus, mitochondria (ATP via cellular respiration), chloroplasts (photosynthesis), ribosomes (protein synthesis), endoplasmic reticulum, Golgi apparatus.
+Membranes: phospholipid bilayer, selective permeability, diffusion vs osmosis vs active transport (sodium-potassium pump).
+Cellular respiration: glycolysis (cytoplasm), Krebs cycle and electron transport chain (mitochondria); about 30-32 ATP per glucose; anaerobic fermentation.
+Photosynthesis: light reactions (thylakoid, water split, oxygen released) and Calvin cycle (stroma, carbon fixation by RuBisCO).
+Genetics: DNA structure, replication (semi-conservative), transcription and translation, codons, mutations (point, frameshift).
+Mendelian inheritance: dominant/recessive alleles, Punnett squares, independent assortment, incomplete dominance.
+Evolution: natural selection, genetic drift, gene flow, speciation; evidence from fossils and homologous structures.

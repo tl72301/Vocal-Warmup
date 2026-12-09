@@ -1,0 +1,138 @@
+{
+  "model": "gpt-6-luna",
+  "ms": 5622,
+  "usage": {
+    "input_tokens": 616,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 622,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 1238
+  },
+  "costUsd": 0.0003726,
+  "bank": {
+    "source": "material",
+    "context": "This is a Senior Product Designer role at Brightwell Health, focused on the end-to-end experience of booking and rescheduling care across mobile and web. The role calls for strong research, accessible interaction design, data-informed decisions, cross-functional partnership, and mentoring.",
+    "opener": "Thanks for joining me. To get started, could you tell me a little about yourself and what brings you to this patient experience role?",
+    "questions": [
+      {
+        "difficulty": "warmup",
+        "text": "What first drew you to product design?",
+        "followUps": [
+          "What keeps you interested in it?"
+        ]
+      },
+      {
+        "difficulty": "warmup",
+        "text": "What kind of design work do you most enjoy?",
+        "followUps": [
+          "What makes it a good fit for you?"
+        ]
+      },
+      {
+        "difficulty": "warmup",
+        "text": "What would you like your next role to offer?",
+        "followUps": [
+          "Why is that important now?"
+        ]
+      },
+      {
+        "difficulty": "easy",
+        "text": "Can you walk me through a product you helped ship?",
+        "followUps": [
+          "What was your part in it?"
+        ]
+      },
+      {
+        "difficulty": "easy",
+        "text": "How do you usually start learning about a user problem?",
+        "followUps": [
+          "Who do you try to hear from?"
+        ]
+      },
+      {
+        "difficulty": "easy",
+        "text": "How do you make your designs work well with a design system?",
+        "followUps": [
+          "Can you give me an example?"
+        ]
+      },
+      {
+        "difficulty": "medium",
+        "text": "Tell me about research that changed your understanding of a problem.",
+        "followUps": [
+          "What changed in the design?"
+        ]
+      },
+      {
+        "difficulty": "medium",
+        "text": "How have you made a product more accessible for different users?",
+        "followUps": [
+          "What did you learn from testing?"
+        ]
+      },
+      {
+        "difficulty": "medium",
+        "text": "How do you use product data alongside user research?",
+        "followUps": [
+          "Can you share a decision it informed?"
+        ]
+      },
+      {
+        "difficulty": "hard",
+        "text": "Suppose patients struggle to reschedule visits across app, web, and phone; how would you investigate?",
+        "followUps": [
+          "Who would you involve first?"
+        ]
+      },
+      {
+        "difficulty": "hard",
+        "text": "How would you balance a faster booking flow with accessibility and clear language?",
+        "followUps": [
+          "What would you test early?"
+        ]
+      },
+      {
+        "difficulty": "hard",
+        "text": "Tell me about a time you and engineering or product had to make a difficult roadmap tradeoff.",
+        "followUps": [
+          "How did you reach a decision?"
+        ]
+      },
+      {
+        "difficulty": "stretch",
+        "text": "If you had to improve one part of booking first, what would you choose and what evidence would guide you?",
+        "followUps": [
+          "What might you defer?"
+        ]
+      },
+      {
+        "difficulty": "stretch",
+        "text": "How would you measure whether a redesigned booking flow improved patient experience without overlooking accessibility?",
+        "followUps": [
+          "Which signals would you pair?"
+        ]
+      },
+      {
+        "difficulty": "stretch",
+        "text": "How would you divide your time between leading a major design effort and mentoring two designers?",
+        "followUps": [
+          "What would you delegate?"
+        ]
+      }
+    ],
+    "keyPoints": [
+      "I turn patient and staff research into clear, usable experiences.",
+      "I design accessible flows and learn through testing and data.",
+      "I partner across disciplines and help designers grow."
+    ]
+  }
+}

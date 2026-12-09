@@ -1,0 +1,74 @@
+[
+  {
+    "said": "937",
+    "heard": "937",
+    "text": "Nine three seven.",
+    "readRight": true,
+    "scoredCorrect": true,
+    "shouldBeCorrect": true
+  },
+  {
+    "said": "8204",
+    "heard": "8204",
+    "text": "8, 2, 0, 4.",
+    "readRight": true,
+    "scoredCorrect": true,
+    "shouldBeCorrect": true
+  },
+  {
+    "said": "53916",
+    "heard": "53916",
+    "text": "5, 3, 9, 1, 6.",
+    "readRight": true,
+    "scoredCorrect": true,
+    "shouldBeCorrect": true
+  },
+  {
+    "said": "507482",
+    "heard": "507482",
+    "text": "507482.",
+    "readRight": true,
+    "scoredCorrect": true,
+    "shouldBeCorrect": true
+  },
+  {
+    "said": "1830629",
+    "heard": "1830629",
+    "text": "1 8 3 0 6 2 9.",
+    "readRight": true,
+    "scoredCorrect": true,
+    "shouldBeCorrect": true
+  },
+  {
+    "said": "153",
+    "heard": "153",
+    "text": "One, five, three.",
+    "readRight": true,
+    "scoredCorrect": true,
+    "shouldBeCorrect": true
+  },
+  {
+    "said": "2608",
+    "heard": "2608",
+    "text": "2, 6, 0, 8.",
+    "readRight": true,
+    "scoredCorrect": true,
+    "shouldBeCorrect": true
+  },
+  {
+    "said": "5274",
+    "heard": "5274",
+    "text": "Five two seven four.",
+    "readRight": true,
+    "scoredCorrect": false,
+    "shouldBeCorrect": false
+  },
+  {
+    "said": "36481",
+    "heard": "36481",
+    "text": "Three, six, four, eight, one.",
+    "readRight": true,
+    "scoredCorrect": false,
+    "shouldBeCorrect": false
+  }
+]

@@ -1,0 +1,429 @@
+{
+  "mode": "direct",
+  "sampleRate": 44100,
+  "syncAt": 2.0624263038548754,
+  "loopbackDelayMs": null,
+  "latencies": {
+    "output": 0.03,
+    "base": 0.01,
+    "input": 0.01
+  },
+  "cases": [
+    {
+      "id": 1,
+      "noise": "clean",
+      "gap": 0.8,
+      "trueOnset": 32.06242630385488,
+      "trueAiEnd": 31.262426303854873,
+      "trueResponse": 0.8000000000000043,
+      "detectedOnset": 32.06204081632653,
+      "detectedAiEnd": 31.262040816326532,
+      "detectedResponse": 0.7999999999999972,
+      "onsetErrorMs": 0,
+      "aiEndErrorMs": 0,
+      "responseErrorMs": 0,
+      "pass": true
+    },
+    {
+      "id": 2,
+      "noise": "clean",
+      "gap": 1.2,
+      "trueOnset": 41.911426303854874,
+      "trueAiEnd": 40.71142630385488,
+      "trueResponse": 1.1999999999999957,
+      "detectedOnset": 41.92204081632653,
+      "detectedAiEnd": 40.64204081632653,
+      "detectedResponse": 1.2800000000000011,
+      "onsetErrorMs": 11,
+      "aiEndErrorMs": -69,
+      "responseErrorMs": 80,
+      "pass": true
+    },
+    {
+      "id": 3,
+      "noise": "clean",
+      "gap": 2.1,
+      "trueOnset": 50.758426303854876,
+      "trueAiEnd": 48.658426303854874,
+      "trueResponse": 2.1000000000000014,
+      "detectedOnset": 50.77204081632653,
+      "detectedAiEnd": 48.66204081632653,
+      "detectedResponse": 2.1099999999999994,
+      "onsetErrorMs": 14,
+      "aiEndErrorMs": 4,
+      "responseErrorMs": 10,
+      "pass": true
+    },
+    {
+      "id": 4,
+      "noise": "clean",
+      "gap": 0.45,
+      "trueOnset": 59.24842630385488,
+      "trueAiEnd": 58.798426303854875,
+      "trueResponse": 0.45000000000000284,
+      "detectedOnset": 59.26204081632653,
+      "detectedAiEnd": 58.80204081632653,
+      "detectedResponse": 0.46000000000000085,
+      "onsetErrorMs": 14,
+      "aiEndErrorMs": 4,
+      "responseErrorMs": 10,
+      "pass": true
+    },
+    {
+      "id": 5,
+      "noise": "clean",
+      "gap": 3.4,
+      "trueOnset": 69.93442630385488,
+      "trueAiEnd": 66.53442630385487,
+      "trueResponse": 3.4000000000000057,
+      "detectedOnset": 69.92204081632653,
+      "detectedAiEnd": 66.53204081632654,
+      "detectedResponse": 3.3899999999999864,
+      "onsetErrorMs": -12,
+      "aiEndErrorMs": -2,
+      "responseErrorMs": -10,
+      "pass": true
+    },
+    {
+      "id": 6,
+      "noise": "clean",
+      "gap": 0.3,
+      "trueOnset": 77.57642630385487,
+      "trueAiEnd": 77.27642630385488,
+      "trueResponse": 0.29999999999999716,
+      "detectedOnset": 77.59204081632653,
+      "detectedAiEnd": 77.27204081632654,
+      "detectedResponse": 0.3199999999999932,
+      "onsetErrorMs": 16,
+      "aiEndErrorMs": -4,
+      "responseErrorMs": 20,
+      "pass": true
+    },
+    {
+      "id": 7,
+      "noise": "clean",
+      "gap": 1.6,
+      "trueOnset": 84.61242630385487,
+      "trueAiEnd": 83.01242630385488,
+      "trueResponse": 1.5999999999999943,
+      "detectedOnset": 84.63204081632654,
+      "detectedAiEnd": 83.01204081632653,
+      "detectedResponse": 1.6200000000000045,
+      "onsetErrorMs": 20,
+      "aiEndErrorMs": 0,
+      "responseErrorMs": 20,
+      "pass": true
+    },
+    {
+      "id": 8,
+      "noise": "clean",
+      "gap": 1,
+      "trueOnset": 93.32542630385488,
+      "trueAiEnd": 92.32542630385488,
+      "trueResponse": 1,
+      "detectedOnset": 93.35204081632654,
+      "detectedAiEnd": 92.33204081632654,
+      "detectedResponse": 1.019999999999996,
+      "onsetErrorMs": 27,
+      "aiEndErrorMs": 7,
+      "responseErrorMs": 20,
+      "pass": true
+    },
+    {
+      "id": 9,
+      "noise": "clean",
+      "gap": 0.6,
+      "trueOnset": 101.16642630385488,
+      "trueAiEnd": 100.56642630385488,
+      "trueResponse": 0.5999999999999943,
+      "detectedOnset": 101.18204081632653,
+      "detectedAiEnd": 100.57204081632653,
+      "detectedResponse": 0.6099999999999994,
+      "onsetErrorMs": 16,
+      "aiEndErrorMs": 6,
+      "responseErrorMs": 10,
+      "pass": true
+    },
+    {
+      "id": 10,
+      "noise": "clean",
+      "gap": 2.7,
+      "trueOnset": 113.78142630385487,
+      "trueAiEnd": 111.08142630385488,
+      "trueResponse": 2.6999999999999886,
+      "detectedOnset": 113.79204081632653,
+      "detectedAiEnd": 111.08204081632654,
+      "detectedResponse": 2.7099999999999937,
+      "onsetErrorMs": 11,
+      "aiEndErrorMs": 1,
+      "responseErrorMs": 10,
+      "pass": true
+    },
+    {
+      "id": 11,
+      "noise": "pink 20 dB",
+      "gap": 0.9,
+      "trueOnset": 122.65642630385487,
+      "trueAiEnd": 121.75642630385488,
+      "trueResponse": 0.8999999999999915,
+      "detectedOnset": 122.77204081632654,
+      "detectedAiEnd": 121.76204081632653,
+      "detectedResponse": 1.0100000000000051,
+      "onsetErrorMs": 116,
+      "aiEndErrorMs": 6,
+      "responseErrorMs": 110,
+      "pass": true
+    },
+    {
+      "id": 12,
+      "noise": "pink 15 dB",
+      "gap": 1.4,
+      "trueOnset": 128.69142630385488,
+      "trueAiEnd": 127.29142630385488,
+      "trueResponse": 1.4000000000000057,
+      "detectedOnset": 128.72204081632654,
+      "detectedAiEnd": 127.28204081632654,
+      "detectedResponse": 1.4399999999999977,
+      "onsetErrorMs": 31,
+      "aiEndErrorMs": -9,
+      "responseErrorMs": 40,
+      "pass": true
+    },
+    {
+      "id": 13,
+      "noise": "babble 18 dB",
+      "gap": 0.7,
+      "trueOnset": 135.65642630385486,
+      "trueAiEnd": 134.95642630385487,
+      "trueResponse": 0.6999999999999886,
+      "detectedOnset": 135.64204081632653,
+      "detectedAiEnd": 134.9420408163265,
+      "detectedResponse": 0.700000000000017,
+      "onsetErrorMs": -14,
+      "aiEndErrorMs": -14,
+      "responseErrorMs": 0,
+      "pass": true
+    },
+    {
+      "id": 14,
+      "noise": "babble 15 dB",
+      "gap": 2.3,
+      "trueOnset": 145.87342630385487,
+      "trueAiEnd": 143.57342630385486,
+      "trueResponse": 2.3000000000000114,
+      "detectedOnset": 145.89204081632653,
+      "detectedAiEnd": 143.57204081632653,
+      "detectedResponse": 2.319999999999993,
+      "onsetErrorMs": 19,
+      "aiEndErrorMs": -1,
+      "responseErrorMs": 20,
+      "pass": true
+    },
+    {
+      "id": 15,
+      "noise": "pink 20 dB",
+      "gap": 0.5,
+      "trueOnset": 153.27242630385487,
+      "trueAiEnd": 152.77242630385487,
+      "trueResponse": 0.5,
+      "detectedOnset": 153.30204081632652,
+      "detectedAiEnd": 152.77204081632652,
+      "detectedResponse": 0.5300000000000011,
+      "onsetErrorMs": 30,
+      "aiEndErrorMs": 0,
+      "responseErrorMs": 30,
+      "pass": true
+    },
+    {
+      "id": 16,
+      "noise": "clean",
+      "gap": 1.8,
+      "trueOnset": 160.68442630385488,
+      "trueAiEnd": 158.88442630385487,
+      "trueResponse": 1.8000000000000114,
+      "detectedOnset": 160.70204081632653,
+      "detectedAiEnd": 158.89204081632653,
+      "detectedResponse": 1.8100000000000023,
+      "onsetErrorMs": 18,
+      "aiEndErrorMs": 8,
+      "responseErrorMs": 10,
+      "pass": true
+    },
+    {
+      "id": 17,
+      "noise": "clean",
+      "gap": 0.35,
+      "trueOnset": 168.06442630385487,
+      "trueAiEnd": 167.71442630385485,
+      "trueResponse": 0.35000000000002274,
+      "detectedOnset": 168.06204081632654,
+      "detectedAiEnd": 167.71204081632652,
+      "detectedResponse": 0.35000000000002274,
+      "onsetErrorMs": -2,
+      "aiEndErrorMs": -2,
+      "responseErrorMs": 0,
+      "pass": true
+    },
+    {
+      "id": 18,
+      "noise": "babble 20 dB",
+      "gap": 3.1,
+      "trueOnset": 178.34942630385487,
+      "trueAiEnd": 175.24942630385488,
+      "trueResponse": 3.0999999999999943,
+      "detectedOnset": 178.39204081632653,
+      "detectedAiEnd": 175.24204081632652,
+      "detectedResponse": 3.1500000000000057,
+      "onsetErrorMs": 43,
+      "aiEndErrorMs": -7,
+      "responseErrorMs": 50,
+      "pass": true
+    },
+    {
+      "id": 19,
+      "noise": "clean",
+      "gap": 1.1,
+      "trueOnset": 185.94642630385485,
+      "trueAiEnd": 184.84642630385486,
+      "trueResponse": 1.0999999999999943,
+      "detectedOnset": 185.98204081632653,
+      "detectedAiEnd": 184.84204081632652,
+      "detectedResponse": 1.1400000000000148,
+      "onsetErrorMs": 36,
+      "aiEndErrorMs": -4,
+      "responseErrorMs": 40,
+      "pass": true
+    },
+    {
+      "id": 20,
+      "noise": "pink 15 dB",
+      "gap": 2,
+      "trueOnset": 195.77342630385488,
+      "trueAiEnd": 193.77342630385488,
+      "trueResponse": 2,
+      "detectedOnset": 195.82204081632653,
+      "detectedAiEnd": 193.73204081632653,
+      "detectedResponse": 2.0900000000000034,
+      "onsetErrorMs": 49,
+      "aiEndErrorMs": -41,
+      "responseErrorMs": 90,
+      "pass": true
+    }
+  ],
+  "extraMeasurements": [
+    {
+      "kind": "first_sound",
+      "userEnd": 36.37204081632653,
+      "aiStart": 38.87204081632653,
+      "seconds": 2.5
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 44.16204081632653,
+      "aiStart": 46.65204081632653,
+      "seconds": 2.490000000000002
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 54.05204081632653,
+      "aiStart": 56.51204081632653,
+      "seconds": 2.460000000000001
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 61.57204081632653,
+      "aiStart": 64.03204081632653,
+      "seconds": 2.460000000000001
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 72.74204081632654,
+      "aiStart": 76.19204081632653,
+      "seconds": 3.4499999999999886
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 78.59204081632653,
+      "aiStart": 80.99204081632654,
+      "seconds": 2.4000000000000057
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 87.50204081632654,
+      "aiStart": 90.14204081632653,
+      "seconds": 2.6399999999999864
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 95.32204081632653,
+      "aiStart": 97.80204081632652,
+      "seconds": 2.4799999999999898
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 105.44204081632654,
+      "aiStart": 108.31204081632653,
+      "seconds": 2.8699999999999903
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 116.28204081632654,
+      "aiStart": 118.80204081632652,
+      "seconds": 2.519999999999982
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 123.63204081632654,
+      "aiStart": 126.13204081632654,
+      "seconds": 2.5
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 130.7220408163265,
+      "aiStart": 133.24204081632652,
+      "seconds": 2.5200000000000102
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 139.55204081632652,
+      "aiStart": 142.20204081632653,
+      "seconds": 2.6500000000000057
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 147.46204081632652,
+      "aiStart": 150.10204081632654,
+      "seconds": 2.640000000000015
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 154.83204081632653,
+      "aiStart": 157.34204081632652,
+      "seconds": 2.509999999999991
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 163.64204081632653,
+      "aiStart": 166.40204081632652,
+      "seconds": 2.759999999999991
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 172.48204081632653,
+      "aiStart": 173.46204081632652,
+      "seconds": 0.9799999999999898
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 180.30204081632652,
+      "aiStart": 182.88204081632654,
+      "seconds": 2.5800000000000125
+    },
+    {
+      "kind": "first_sound",
+      "userEnd": 188.92204081632653,
+      "aiStart": 191.70204081632653,
+      "seconds": 2.780000000000001
+    }
+  ]
+}

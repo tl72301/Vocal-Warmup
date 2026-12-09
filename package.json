@@ -1,0 +1,38 @@
+{
+  "name": "vocal-warmup",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A 5-15 minute voice warm-up that ends just before your talk, pitch, exam or interview.",
+  "homepage": "https://vocalwarmuptest.vercel.app",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "test:timing": "node tests/timing/run-timing.mjs",
+    "postinstall": "node scripts/copy-assets.mjs",
+    "prebuild": "node scripts/copy-assets.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@ricky0123/vad-web": "^0.0.31",
+    "dexie": "^4.4.7",
+    "geist": "^1.9.2",
+    "next": "^16.4.6",
+    "onnxruntime-web": "^1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

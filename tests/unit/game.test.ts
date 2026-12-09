@@ -1,0 +1,538 @@
+import { describe, expect, it } from "vitest";
+import { builtinBank } from "@/content/game";
+import { OpenerTimer } from "@/lib/drills/opener";
+import { ANSWER_WINDOW_SEC, CUT_IN_AFTER_SEC, FREEZE_SEC, GameSpeed, OPENER_GRACE_SEC, HARD_LEVEL, LAND_MAX_LEVEL, START_LEVEL, fastSec, type GameStep } from "@/lib/game/game-speed";
+import { levelOf } from "@/lib/plan/types";
+import { DEFAULT_THRESHOLDS } from "@/lib/scoring/score";
+
+/** The scale these tests were written against (fast = 1.5 s, very slow = 3 s): they test the mechanism, not the defaults. */
+const T = { ...DEFAULT_THRESHOLDS, tFast: 0.5, tSlow: 3.0 };
+const make = (over: Partial<ConstructorParameters<typeof GameSpeed>[0]> = {}) =>
+  new GameSpeed({ mode: "interview", bank: builtinBank("interview"), thresholds: T, sharpSec: null, openerWindow: [60, 90], ...over });
+const tick = (g: GameSpeed, now: number, o: Partial<{ userSpeaking: boolean; aiSpeaking: boolean; aiLastEnd: number | null; progress: number; roundProgress: number }> = {}) =>
+  g.tick({ now, userSpeaking: false, aiSpeaking: false, aiLastEnd: null, progress: 0.5, ...o });
+const types = (s: GameStep[]) => s.map((x) => x.type);
+
+describe("Game speed builds up, then lands", () => {
+  const queued = (s: GameStep[]) => s.filter((x) => x.type === "queue").map((x) => (x as Extract<GameStep, { type: "queue" }>).prompt);
+  /** Answer quickly until the engine is asking hard questions. */
+  function climb(g: GameSpeed) {
+    g.start(0);
+    let t = 10;
+    for (let i = 0; i < 12 && g.level < 5; i++) g.onResponse(0.8, (t += 20));
+    return t;
+  }
+
+  it("follows every hard question with an easier one", () => {
+    const g = make();
+    let t = climb(g);
+    let hardThenEasier = 0;
+    let last = g.onResponse(0.8, (t += 20));
+    for (let i = 0; i < 10; i++) {
+      const before = queued(last)[0];
+      last = g.onResponse(0.8, (t += 20));
+      const after = queued(last)[0];
+      if (before && after && before.kind !== "follow_up" && before.level >= HARD_LEVEL) {
+        expect(after.level).toBeLessThan(before.level);
+        hardThenEasier++;
+      }
+    }
+    expect(hardThenEasier).toBeGreaterThan(0);
+  });
+
+  it("from two thirds of the round: back to familiar ground, nothing harder, no follow-ups", () => {
+    const g = make();
+    let t = climb(g);
+    expect(g.level).toBe(5);
+    const land = tick(g, (t += 1), { roundProgress: 0.7 });
+    expect(land).toContainEqual({ type: "level", from: 5, to: LAND_MAX_LEVEL, why: "land" });
+    for (let i = 0; i < 8; i++) {
+      const s = g.onResponse(0.6, (t += 20));
+      expect(s.some((x) => x.type === "level" && x.why === "fast")).toBe(false);
+      for (const p of queued(s)) {
+        expect(p.kind).toBe("question");
+        expect(p.level).toBeLessThanOrEqual(LAND_MAX_LEVEL);
+      }
+    }
+    expect(g.level).toBeLessThanOrEqual(LAND_MAX_LEVEL);
+  });
+
+  it("lands on the level they answered quickly at, not above it", () => {
+    const g = make();
+    g.start(0);
+    // Quick only at level 2, slow after.
+    g.onResponse(0.8, 10);
+    g.onResponse(0.8, 30); // → 3
+    g.onResponse(2.0, 50);
+    tick(g, 51, { roundProgress: 0.8 });
+    expect(g.level).toBeLessThanOrEqual(3);
+    const next = queued(g.onResponse(2.0, 70))[0];
+    expect(next.level).toBeLessThanOrEqual(3);
+  });
+
+  it("never repeats a question while new ones are left", () => {
+    for (const speeds of [[0.8], [3.2], [0.8, 2.0, 3.4, 1.2], [1.0, 1.0, 4.0]]) {
+      const g = make({ mode: "presentation", bank: builtinBank("presentation") });
+      g.start(0);
+      let t = 10;
+      for (let i = 0; i < 18; i++) {
+        tick(g, (t += 1), { roundProgress: i / 18 });
+        g.onResponse(speeds[i % speeds.length], (t += 20));
+      }
+      const texts = g.asked.map((p) => p.text);
+      expect(new Set(texts).size).toBe(texts.length);
+    }
+  });
+
+  it("a fast session on the small Quick bank still lands on easy ground", () => {
+    for (const speeds of [[0.6], [0.8, 1.0], [1.2, 3.4]]) {
+      const g = make({ mode: "quick", bank: builtinBank("quick"), openerWindow: null });
+      g.start(0);
+      let t = 10;
+      const late: number[] = [];
+      for (let i = 0; i < 14; i++) {
+        const rp = i / 14;
+        tick(g, (t += 1), { roundProgress: rp });
+        const s = g.onResponse(speeds[i % speeds.length], (t += 8));
+        if (rp >= 2 / 3) for (const x of s) if (x.type === "queue") late.push(x.prompt.level);
+      }
+      expect(late.length).toBeGreaterThan(0);
+      for (const l of late) expect(l).toBeLessThanOrEqual(LAND_MAX_LEVEL);
+    }
+  });
+
+  it("swaps a hard question already handed to the voice when the landing begins", () => {
+    const g = make();
+    let t = climb(g);
+    // The last response queued a prompt; make sure a hard one is waiting.
+    let waiting = queued(g.onResponse(0.8, (t += 20)))[0];
+    for (let i = 0; i < 6 && waiting.level <= LAND_MAX_LEVEL; i++) waiting = queued(g.onResponse(0.8, (t += 20)))[0];
+    expect(waiting.level).toBeGreaterThan(LAND_MAX_LEVEL);
+    const land = tick(g, (t += 1), { roundProgress: 0.7 });
+    const swap = land.find((x) => x.type === "queue") as Extract<GameStep, { type: "queue" }> | undefined;
+    expect(swap?.replace).toBe(true);
+    expect(swap!.prompt.level).toBeLessThanOrEqual(LAND_MAX_LEVEL);
+    expect(swap!.prompt.text).not.toBe(waiting.text);
+  });
+
+  it("doesn't call it a freeze right after a pause: only once the voice has spoken again", () => {
+    const g = make();
+    g.start(0);
+    // The voice last stopped at 10 s; the user paused the session for a minute.
+    expect(types(g.resume(70))).toEqual(["ask"]);
+    expect(tick(g, 70.2, { aiLastEnd: 10 })).toEqual([]);
+    expect(tick(g, 80, { aiLastEnd: 10 })).toEqual([]);
+    // The welcome-back question ends at 74 s; five quiet seconds after that is a freeze.
+    expect(types(tick(g, 79.5, { aiLastEnd: 74 }))).toContain("nudge");
+  });
+
+  it("with no quick answers at all, lands no higher than where it started", () => {
+    const g = make();
+    g.start(0);
+    g.onResponse(2.0, 10);
+    tick(g, 11, { roundProgress: 0.9 });
+    expect(g.level).toBeLessThanOrEqual(START_LEVEL);
+  });
+});
+
+describe("Game speed", () => {
+  it("opens with the bank's opener at level 2", () => {
+    const g = make();
+    const s = g.start(0);
+    expect(s).toHaveLength(1);
+    expect(s[0]).toMatchObject({ type: "ask", prompt: { kind: "opener", text: builtinBank("interview").opener } });
+    expect(g.level).toBe(START_LEVEL);
+  });
+
+  it("fast means a start that would score 60+ on Speed (1.5 s on a 0.5–3 s scale, 2.2 s on the default 1–4 s)", () => {
+    expect(fastSec(T)).toBeCloseTo(1.5, 5);
+    expect(fastSec(DEFAULT_THRESHOLDS)).toBeCloseTo(2.2, 5);
+  });
+
+  it("two fast answers in a row raise the level; one alone does not", () => {
+    const g = make();
+    g.start(0);
+    expect(types(g.onResponse(1.0, 10))).toEqual(["queue"]);
+    expect(g.level).toBe(2);
+    const s = g.onResponse(0.8, 40);
+    expect(s[0]).toEqual({ type: "level", from: 2, to: 3, why: "fast" });
+    expect(g.level).toBe(3);
+  });
+
+  it("a medium answer breaks the fast streak", () => {
+    const g = make();
+    g.start(0);
+    g.onResponse(1.0, 10);
+    g.onResponse(2.0, 20);
+    g.onResponse(1.0, 30);
+    expect(g.level).toBe(2);
+  });
+
+  it("one very slow answer lowers the level", () => {
+    const g = make();
+    g.start(0);
+    const s = g.onResponse(3.2, 10);
+    expect(s[0]).toEqual({ type: "level", from: 2, to: 1, why: "slow" });
+    expect(g.level).toBe(1);
+    // Never below 1.
+    g.onResponse(4, 20);
+    expect(g.level).toBe(1);
+  });
+
+  it("never goes above 5", () => {
+    const g = make();
+    g.start(0);
+    for (let i = 0; i < 20; i++) g.onResponse(0.4, 10 + i * 10);
+    expect(g.level).toBe(5);
+  });
+
+  it("queues the next prompt at the new level, without repeats", () => {
+    const g = make();
+    g.start(0);
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      const s = g.onResponse(1.0, 10 + i * 10);
+      const q = s.find((x) => x.type === "queue");
+      expect(q).toBeTruthy();
+      if (q?.type === "queue" && q.prompt.kind === "question") {
+        expect(seen.has(q.prompt.text)).toBe(false);
+        seen.add(q.prompt.text);
+      }
+    }
+  });
+
+  it("queued questions match the level when the bank has them", () => {
+    const bank = builtinBank("exam");
+    const g = make({ mode: "exam", bank, openerWindow: null });
+    g.start(0);
+    const s = g.onResponse(3.5, 10); // slow → level 1
+    const q = s.find((x) => x.type === "queue");
+    expect(q?.type === "queue" && bank.questions.find((b) => b.text === q.prompt.text)?.difficulty).toBe("warmup");
+  });
+
+  it("follows every second main question with its pre-planned follow-up", () => {
+    const g = make();
+    g.start(0);
+    const kinds: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      const q = g.onResponse(2.0, 10 + i * 30).find((x) => x.type === "queue");
+      kinds.push(q?.type === "queue" ? q.prompt.kind : "?");
+    }
+    // Answer to the opener → Q, answer to Q1 → Q, answer to Q2 → follow-up, …
+    expect(kinds).toEqual(["question", "question", "follow_up", "question", "question", "follow_up", "question"]);
+  });
+
+  it("skips the follow-up after a very slow answer and goes easier", () => {
+    const g = make();
+    g.start(0);
+    g.onResponse(2.0, 10); // opener answered → Q1 queued
+    g.onResponse(2.0, 40); // Q1 answered → Q2 queued
+    const s = g.onResponse(3.5, 70); // Q2 answered slowly: no follow-up
+    const q = s.find((x) => x.type === "queue");
+    expect(q?.type === "queue" && q.prompt.kind).toBe("question");
+  });
+
+  it("nudges once after 5 s of silence, lowers the level and offers an easier prompt", () => {
+    const g = make();
+    g.start(0);
+    g.onResponse(1.0, 10);
+    g.onResponse(1.0, 30); // level 3
+    expect(g.level).toBe(3);
+    // The voice asks the next question and stops at t=60.
+    expect(tick(g, 60 + FREEZE_SEC - 0.1, { aiLastEnd: 60 })).toEqual([]);
+    const s = tick(g, 60 + FREEZE_SEC, { aiLastEnd: 60 });
+    expect(types(s)).toEqual(["level", "nudge"]);
+    expect(g.level).toBe(2);
+    const n = s[1];
+    expect(n.type === "nudge" && n.prompt && levelOf(builtinBank("interview").questions.find((q) => q.text === n.prompt!.text)!.difficulty)).toBeLessThanOrEqual(2);
+    // Only once for this silence.
+    expect(tick(g, 70, { aiLastEnd: 60 })).toEqual([]);
+  });
+
+  it("no nudge when the user spoke after the voice stopped", () => {
+    const g = make();
+    g.start(0);
+    tick(g, 61, { aiLastEnd: 60, userSpeaking: true });
+    expect(tick(g, 67, { aiLastEnd: 60 })).toEqual([]);
+  });
+
+  it("no nudge for voice audio from before the round", () => {
+    const g = make();
+    g.start(100);
+    expect(tick(g, 106, { aiLastEnd: 98 })).toEqual([]);
+  });
+
+  it("moves on at the next pause when an answer runs past its window, then cuts in if they keep going", () => {
+    const g = make();
+    g.start(0);
+    g.onResponse(2.0, 10); // answering the opener now? No: the queued Q1 becomes current on the next response.
+    const w = ANSWER_WINDOW_SEC.interview[g.level - 1];
+    g.onResponse(2.0, 100); // now answering Q1
+    expect(tick(g, 100 + w - 1, { userSpeaking: true })).toEqual([]);
+    expect(tick(g, 100 + w, { userSpeaking: true })).toEqual([{ type: "move_on", cutIn: false }]);
+    expect(tick(g, 100 + w + CUT_IN_AFTER_SEC - 1, { userSpeaking: true })).toEqual([]);
+    // No pause came: the voice steps in now.
+    expect(tick(g, 100 + w + CUT_IN_AFTER_SEC, { userSpeaking: true })).toEqual([{ type: "move_on", cutIn: true }]);
+    // Once per answer.
+    expect(tick(g, 100 + w + CUT_IN_AFTER_SEC + 20, { userSpeaking: true })).toEqual([]);
+    // The next answer gets its own window.
+    g.onResponse(1.0, 200);
+    expect(tick(g, 200 + ANSWER_WINDOW_SEC.interview[g.level - 1], { userSpeaking: true })).toEqual([{ type: "move_on", cutIn: false }]);
+  });
+
+  it("no cut-in once the voice has taken the floor at a pause, or they've stopped", () => {
+    const g = make();
+    g.start(0);
+    g.onResponse(2.0, 10);
+    g.onResponse(2.0, 100);
+    const w = ANSWER_WINDOW_SEC.interview[g.level - 1];
+    expect(types(tick(g, 100 + w, { userSpeaking: true }))).toEqual(["move_on"]);
+    // The voice moved on at their pause and is talking (they say a word over it).
+    expect(tick(g, 100 + w + CUT_IN_AFTER_SEC, { userSpeaking: true, aiSpeaking: true })).toEqual([]);
+    // They stopped: nothing to cut into.
+    expect(tick(g, 100 + w + CUT_IN_AFTER_SEC + 5, {})).toEqual([]);
+  });
+
+  it("the opening is never cut into: only one far past its window gets a move-on at a pause", () => {
+    for (const mode of ["presentation", "interview"] as const) {
+      const g = make({ mode, bank: builtinBank(mode), openerWindow: mode === "presentation" ? [51, 69] : [60, 90] });
+      const top = mode === "presentation" ? 69 : 90;
+      g.start(0);
+      expect(g.answeringOpener).toBe(true);
+      // The first response is the answer to the opener (nothing was queued yet).
+      g.onResponse(1.2, 5);
+      const steps: { t: number; cutIn: boolean }[] = [];
+      for (let t = 5; t <= 5 + top + OPENER_GRACE_SEC + 60; t += 0.5) for (const x of tick(g, t, { userSpeaking: true })) if (x.type === "move_on") steps.push({ t: t - 5, cutIn: x.cutIn });
+      // Past the window, and then some, before anything; and then only the gentle move-on at a pause.
+      expect(steps).toEqual([{ t: top + OPENER_GRACE_SEC, cutIn: false }]);
+      g.onResponse(1.0, 300);
+      expect(g.answeringOpener).toBe(false);
+    }
+  });
+
+  it("two real openings: a 30-second target, 36–37 seconds spoken, nothing cuts in", () => {
+    // The second opened at 141.4 s and was cut into at 174.8 s (33.4 s in) by the old rule, 80% of the way through.
+    for (const onset of [151.7, 141.4]) {
+      const g = make({ mode: "presentation", bank: builtinBank("presentation"), openerWindow: [26, 35] });
+      g.start(onset - 10);
+      g.onResponse(1.8, onset);
+      const moves: number[] = [];
+      for (let t = onset; t <= onset + 40; t += 0.1) if (tick(g, t, { userSpeaking: true }).some((x) => x.type === "move_on")) moves.push(t - onset);
+      expect(moves).toEqual([]);
+    }
+  });
+
+  it("a long answer to a question (not the opening) is moved on, then cut into, well before the old 50 s window", () => {
+    const g = make({ mode: "presentation", bank: builtinBank("presentation"), openerWindow: [26, 35] });
+    g.start(139.3);
+    g.onResponse(2.07, 151.7);
+    tick(g, 188, { userSpeaking: false });
+    // An answer at the starting level that keeps going without a pause.
+    g.onResponse(2.2, 198.7);
+    const steps: { t: number; cutIn: boolean }[] = [];
+    for (let t = 199; t <= 250; t += 0.1) for (const x of tick(g, t, { userSpeaking: true })) if (x.type === "move_on") steps.push({ t: t - 198.7, cutIn: x.cutIn });
+    expect(steps.map((x) => x.cutIn)).toEqual([false, true]);
+    expect(steps[1].t).toBeLessThan(40);
+  });
+
+  it("answer windows are short enough for game speed and never grow with the level", () => {
+    for (const [mode, w] of Object.entries(ANSWER_WINDOW_SEC)) {
+      expect(w).toHaveLength(5);
+      for (let i = 1; i < w.length; i++) expect(w[i]).toBeLessThanOrEqual(w[i - 1]);
+      // The starting level: short answers, with a little more room for interview answers.
+      expect(w[START_LEVEL - 1]).toBeLessThanOrEqual(mode === "interview" ? 45 : 30);
+    }
+  });
+
+  it("no move-on while the user is quiet (the voice has the floor)", () => {
+    const g = make();
+    g.start(0);
+    g.onResponse(2.0, 10);
+    g.onResponse(2.0, 20);
+    expect(tick(g, 200, { userSpeaking: false })).toEqual([]);
+  });
+
+  it("offers to end early only with a baseline, two sharp answers and 70% elapsed", () => {
+    const noBaseline = make();
+    noBaseline.start(0);
+    noBaseline.onResponse(0.5, 10);
+    noBaseline.onResponse(0.5, 20);
+    expect(types(tick(noBaseline, 21, { progress: 0.9 }))).not.toContain("offer_end");
+
+    const g = make({ sharpSec: 0.9 });
+    g.start(0);
+    g.onResponse(0.8, 10);
+    g.onResponse(0.7, 20);
+    expect(types(tick(g, 21, { progress: 0.69 }))).not.toContain("offer_end");
+    expect(types(tick(g, 22, { progress: 0.7 }))).toContain("offer_end");
+    expect(g.offeredEnd).toBe(true);
+    expect(types(tick(g, 23, { progress: 0.8 }))).not.toContain("offer_end");
+  });
+
+  it("a slower answer resets the sharp streak", () => {
+    const g = make({ sharpSec: 0.9 });
+    g.start(0);
+    g.onResponse(0.8, 10);
+    g.onResponse(1.5, 20);
+    g.onResponse(0.8, 30);
+    expect(types(tick(g, 31, { progress: 0.9 }))).not.toContain("offer_end");
+  });
+
+  it("resume asks a fresh question at the current level", () => {
+    const g = make();
+    g.start(0);
+    const s = g.resume(50);
+    expect(s[0]).toMatchObject({ type: "ask", resumed: true, prompt: { kind: "question" } });
+  });
+
+  it("recycles the bank instead of running dry", () => {
+    const g = make({ mode: "quick", bank: builtinBank("quick"), openerWindow: null });
+    g.start(0);
+    for (let i = 0; i < 40; i++) {
+      const q = g.onResponse(2.0, i * 10).find((x) => x.type === "queue");
+      expect(q?.type === "queue" && q.prompt.text.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("is deterministic", () => {
+    const run = () => {
+      const g = make();
+      const out: GameStep[] = [...g.start(0)];
+      [1, 0.9, 3.5, 1.2, 0.6, 0.7, 2.5].forEach((s, i) => out.push(...g.onResponse(s, 10 + i * 20)));
+      out.push(...tick(g, 200, { aiLastEnd: 190 }));
+      return JSON.stringify(out);
+    };
+    expect(run()).toBe(run());
+  });
+});
+
+describe("opener timer", () => {
+  it("measures from the first speech after the prompt to the AI's next real turn", () => {
+    const t = new OpenerTimer();
+    t.arm();
+    expect(t.onEvent("ai_audio_start", 10)).toBeNull();
+    expect(t.onEvent("ai_audio_end", 13)).toBeNull(); // prompt ends
+    t.onEvent("speech_start", 14);
+    t.onEvent("speech_end", 40);
+    t.onEvent("ai_audio_start", 41); // a backchannel
+    expect(t.onEvent("ai_audio_end", 41.4)).toBeNull();
+    t.onEvent("speech_start", 41.5);
+    t.onEvent("speech_end", 85);
+    t.onEvent("ai_audio_start", 86);
+    expect(t.onEvent("ai_audio_end", 90)).toBeCloseTo(71, 5);
+  });
+
+  it("ends at a long pause", () => {
+    const t = new OpenerTimer();
+    t.arm();
+    t.onEvent("ai_audio_start", 0);
+    t.onEvent("ai_audio_end", 2);
+    t.onEvent("speech_start", 3);
+    t.onEvent("speech_end", 30);
+    t.onEvent("speech_start", 40); // 10 s later: a new thought
+    t.onEvent("speech_end", 50);
+    t.onEvent("ai_audio_start", 51);
+    expect(t.onEvent("ai_audio_end", 53)).toBeCloseTo(27, 5);
+  });
+
+  it("flushes at the round end while the user is still talking", () => {
+    const t = new OpenerTimer();
+    t.arm();
+    t.onEvent("ai_audio_start", 0);
+    t.onEvent("ai_audio_end", 2);
+    t.onEvent("speech_start", 3);
+    expect(t.flush(50)).toBeCloseTo(47, 5);
+    expect(t.flush(60)).toBeNull();
+  });
+
+  it("counts speech that starts over the prompt's tail from the prompt's end", () => {
+    const t = new OpenerTimer();
+    t.arm();
+    t.onEvent("ai_audio_start", 0);
+    t.onEvent("speech_start", 4.5);
+    t.onEvent("ai_audio_end", 5);
+    t.onEvent("speech_end", 70);
+    t.onEvent("ai_audio_start", 72);
+    expect(t.onEvent("ai_audio_end", 75)).toBeCloseTo(65, 5);
+  });
+
+  it("a voice turn before the user begins becomes the prompt (no lost opener)", () => {
+    const t = new OpenerTimer();
+    t.arm();
+    t.onEvent("ai_audio_start", 0);
+    t.onEvent("ai_audio_end", 3);
+    // Nothing from the user; the voice nudges.
+    t.onEvent("ai_audio_start", 9);
+    expect(t.onEvent("ai_audio_end", 12)).toBeNull();
+    t.onEvent("speech_start", 13);
+    t.onEvent("speech_end", 80);
+    t.onEvent("ai_audio_start", 81);
+    expect(t.onEvent("ai_audio_end", 84)).toBeCloseTo(67, 5);
+  });
+
+  it("speech that begins during the voice's next turn waits for the turn after", () => {
+    const t = new OpenerTimer();
+    t.arm();
+    t.onEvent("ai_audio_start", 0);
+    t.onEvent("ai_audio_end", 3);
+    t.onEvent("ai_audio_start", 5);
+    t.onEvent("speech_start", 6); // starts over the voice
+    expect(t.onEvent("ai_audio_end", 8)).toBeNull();
+    t.onEvent("speech_end", 60);
+    t.onEvent("ai_audio_start", 61);
+    expect(t.onEvent("ai_audio_end", 64)).toBeCloseTo(52, 5);
+  });
+
+  it("doesn't lock on a question back or a false start: the opening is what comes after", () => {
+    const t = new OpenerTimer();
+    t.arm();
+    t.onEvent("ai_audio_start", 0);
+    t.onEvent("ai_audio_end", 3);
+    t.onEvent("speech_start", 4); // "Professionally, or in general?"
+    t.onEvent("speech_end", 5.5);
+    t.onEvent("ai_audio_start", 6);
+    expect(t.onEvent("ai_audio_end", 8)).toBeNull(); // the voice replies: still no opening
+    t.onEvent("speech_start", 9);
+    t.onEvent("speech_end", 70);
+    t.onEvent("ai_audio_start", 71);
+    expect(t.onEvent("ai_audio_end", 74)).toBeCloseTo(61, 5);
+    expect(t.span).toEqual({ start: 9, end: 70 });
+  });
+
+  it("leaves a too-short opening unmeasured at the round's end, rather than report a fragment", () => {
+    const t = new OpenerTimer();
+    t.arm();
+    t.onEvent("ai_audio_start", 0);
+    t.onEvent("ai_audio_end", 2);
+    t.onEvent("speech_start", 3);
+    t.onEvent("speech_end", 6);
+    expect(t.flush(20)).toBeNull();
+  });
+
+  it("does nothing until armed", () => {
+    const t = new OpenerTimer();
+    expect(t.onEvent("ai_audio_end", 2)).toBeNull();
+    expect(t.flush(10)).toBeNull();
+  });
+});
+
+describe("lock-in transcript", () => {
+  it("joins GPT-Live deltas after the last Lock in start, and nothing before", async () => {
+    const { lockInTranscript } = await import("@/lib/scoring/from-log");
+    const log = [
+      { t: 1, type: "user_transcript" as const, data: { text: "earlier talk" } },
+      { t: 2, type: "note" as const, data: { round: "lockin", index: 3 } },
+      { t: 3, type: "user_transcript" as const, data: { text: " I put" } },
+      { t: 4, type: "user_transcript" as const, data: { text: " patients first" } },
+      { t: 5, type: "user_transcript" as const, data: { text: "," } },
+      { t: 6, type: "user_transcript" as const, data: { text: " always." } },
+    ];
+    expect(lockInTranscript(log)).toBe("I put patients first, always.");
+  });
+
+  it("joins turn transcripts with spaces, and is empty without Lock in", async () => {
+    const { lockInTranscript } = await import("@/lib/scoring/from-log");
+    expect(lockInTranscript([{ t: 1, type: "note", data: { round: "lockin" } }, { t: 2, type: "user_transcript", data: { text: "One." } }, { t: 3, type: "user_transcript", data: { text: "Two." } }])).toBe("One. Two.");
+    expect(lockInTranscript([{ t: 1, type: "user_transcript", data: { text: "hi" } }])).toBe("");
+  });
+});

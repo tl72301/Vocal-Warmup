@@ -1,0 +1,777 @@
+{
+  "sampleRate": 48000,
+  "syncBurstTime": 1,
+  "syncBurst": {
+    "freqHz": 1000,
+    "durationSec": 0.06,
+    "amplitude": 0.5,
+    "fadeOutSec": 0.003,
+    "phase": "sine from 0 at syncBurstTime, no fade-in"
+  },
+  "micFile": "build/mic.wav",
+  "durationSec": 201.476,
+  "durationSamples": 9670848,
+  "labeling": {
+    "windowMs": 2,
+    "hopMs": 1,
+    "floorDb": -55,
+    "relDb": 35,
+    "percentile": 0.95,
+    "minRunMs": 20,
+    "mostly": 0.75,
+    "tailGapMs": 50,
+    "clipSampleRate": 24000
+  },
+  "layout": {
+    "firstOnsetAfterBurstSec": 30,
+    "rule": "answerOnsetTime_k = prevAnswerSpeechEndTime + max(questionSpan_k + gap_k + 2.5, 4.5); prev for case 1 = sync burst end",
+    "noiseLead": "starts noiseLeadAfterPrevAnswerSec after the previous answer ends",
+    "noiseLeadAfterPrevAnswerSec": 0.5,
+    "noiseTailSec": 1,
+    "noiseFadeSec": 0.2,
+    "snrReference": "active-speech RMS of the answer after gain"
+  },
+  "cases": [
+    {
+      "id": 1,
+      "question": {
+        "file": "clips/q01.wav",
+        "voice": "marin",
+        "text": "So, tell me a little about yourself.",
+        "ending": "falling, soft fricative (f)",
+        "duration": 2.75,
+        "speechStart": 0.301,
+        "speechEnd": 2.471,
+        "thresholdDb": -51.2
+      },
+      "answer": {
+        "file": "clips/a01.wav",
+        "voice": "ash",
+        "text": "Sure. I'm a product designer, mostly working on health apps.",
+        "onsetType": "sibilant (Sh)",
+        "duration": 5.19,
+        "onset": 0.463,
+        "speechEnd": 4.778,
+        "gainDb": 0,
+        "thresholdDb": -51.2
+      },
+      "gap": 0.8,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 31,
+      "answerOnsetSample": 1488000,
+      "questionEndTime": 30.2,
+      "questionEndSample": 1449600,
+      "questionClipStartTime": 27.729,
+      "answerClipStartTime": 30.537,
+      "answerSpeechEndTime": 35.315
+    },
+    {
+      "id": 2,
+      "question": {
+        "file": "clips/q02.wav",
+        "voice": "marin",
+        "text": "What drew you to this role?",
+        "ending": "question, soft liquid (l)",
+        "duration": 2.346,
+        "speechStart": 0.015,
+        "speechEnd": 1.849,
+        "thresholdDb": -51.7
+      },
+      "answer": {
+        "file": "clips/a02.wav",
+        "voice": "ballad",
+        "text": "Hearing about the team, honestly.",
+        "onsetType": "soft fricative (H)",
+        "duration": 3.194,
+        "onset": 0.25,
+        "speechEnd": 2.483,
+        "gainDb": 0,
+        "thresholdDb": -52.7
+      },
+      "gap": 1.2,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 40.849,
+      "answerOnsetSample": 1960752,
+      "questionEndTime": 39.649,
+      "questionEndSample": 1903152,
+      "questionClipStartTime": 37.8,
+      "answerClipStartTime": 40.599,
+      "answerSpeechEndTime": 43.082
+    },
+    {
+      "id": 3,
+      "question": {
+        "file": "clips/q03.wav",
+        "voice": "marin",
+        "text": "How do you handle a tight deadline?",
+        "ending": "question, nasal (n)",
+        "duration": 2.755,
+        "speechStart": 0.313,
+        "speechEnd": 2.327,
+        "thresholdDb": -52
+      },
+      "answer": {
+        "file": "clips/a03.wav",
+        "voice": "coral",
+        "text": "Um, I usually start by cutting scope.",
+        "onsetType": "hesitant um",
+        "duration": 3.922,
+        "onset": 0.303,
+        "speechEnd": 3.56,
+        "gainDb": 0,
+        "thresholdDb": -55
+      },
+      "gap": 2.1,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 49.696,
+      "answerOnsetSample": 2385408,
+      "questionEndTime": 47.596,
+      "questionEndSample": 2284608,
+      "questionClipStartTime": 45.269,
+      "answerClipStartTime": 49.393,
+      "answerSpeechEndTime": 52.953
+    },
+    {
+      "id": 4,
+      "question": {
+        "file": "clips/q04.wav",
+        "voice": "marin",
+        "text": "Name a project you were proud to finish.",
+        "ending": "falling, trailing fricative (sh)",
+        "duration": 2.65,
+        "speechStart": 0.015,
+        "speechEnd": 2.298,
+        "thresholdDb": -51.5
+      },
+      "answer": {
+        "file": "clips/a04.wav",
+        "voice": "echo",
+        "text": "The checkout redesign last spring.",
+        "onsetType": "dental fricative (Th)",
+        "duration": 2.965,
+        "onset": 0.016,
+        "speechEnd": 2.299,
+        "gainDb": 0,
+        "thresholdDb": -51.4
+      },
+      "gap": 0.45,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 58.186,
+      "answerOnsetSample": 2792928,
+      "questionEndTime": 57.736,
+      "questionEndSample": 2771328,
+      "questionClipStartTime": 55.438,
+      "answerClipStartTime": 58.17,
+      "answerSpeechEndTime": 60.469
+    },
+    {
+      "id": 5,
+      "question": {
+        "file": "clips/q05.wav",
+        "voice": "marin",
+        "text": "What's the hardest feedback you've gotten?",
+        "ending": "question, nasal (n)",
+        "duration": 2.7,
+        "speechStart": 0.016,
+        "speechEnd": 2.519,
+        "thresholdDb": -51.3
+      },
+      "answer": {
+        "file": "clips/a05.wav",
+        "voice": "fable",
+        "text": "Hmm. That I talk too fast.",
+        "onsetType": "nasal hmm",
+        "duration": 3.55,
+        "onset": 0.313,
+        "speechEnd": 3.455,
+        "gainDb": 0,
+        "thresholdDb": -55
+      },
+      "gap": 3.4,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 68.872,
+      "answerOnsetSample": 3305856,
+      "questionEndTime": 65.472,
+      "questionEndSample": 3142656,
+      "questionClipStartTime": 62.953,
+      "answerClipStartTime": 68.559,
+      "answerSpeechEndTime": 72.014
+    },
+    {
+      "id": 6,
+      "question": {
+        "file": "clips/q06.wav",
+        "voice": "marin",
+        "text": "Why should we pick you?",
+        "ending": "rising, open vowel",
+        "duration": 1.45,
+        "speechStart": 0.015,
+        "speechEnd": 1.1,
+        "thresholdDb": -51.1
+      },
+      "answer": {
+        "file": "clips/a06.wav",
+        "voice": "nova",
+        "text": "Because I ship.",
+        "onsetType": "plosive (B), very short",
+        "duration": 1.5,
+        "onset": 0.224,
+        "speechEnd": 1.138,
+        "gainDb": 0,
+        "thresholdDb": -47.1
+      },
+      "gap": 0.3,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 76.514,
+      "answerOnsetSample": 3672672,
+      "questionEndTime": 76.214,
+      "questionEndSample": 3658272,
+      "questionClipStartTime": 75.114,
+      "answerClipStartTime": 76.29,
+      "answerSpeechEndTime": 77.428
+    },
+    {
+      "id": 7,
+      "question": {
+        "file": "clips/q07.wav",
+        "voice": "marin",
+        "text": "Walk me through your process.",
+        "ending": "falling, trailing fricative (s)",
+        "duration": 2.15,
+        "speechStart": 0.032,
+        "speechEnd": 2.054,
+        "thresholdDb": -51
+      },
+      "answer": {
+        "file": "clips/a07.wav",
+        "voice": "onyx",
+        "text": "So first I listen, then I sketch.",
+        "onsetType": "sibilant (S)",
+        "duration": 4.15,
+        "onset": 0.23,
+        "speechEnd": 3.262,
+        "gainDb": 0,
+        "thresholdDb": -53.4
+      },
+      "gap": 1.6,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 83.55,
+      "answerOnsetSample": 4010400,
+      "questionEndTime": 81.95,
+      "questionEndSample": 3933600,
+      "questionClipStartTime": 79.896,
+      "answerClipStartTime": 83.32,
+      "answerSpeechEndTime": 86.582
+    },
+    {
+      "id": 8,
+      "question": {
+        "file": "clips/q08.wav",
+        "voice": "marin",
+        "text": "What does a great week look like for you?",
+        "ending": "rising, soft word (you)",
+        "duration": 2.85,
+        "speechStart": 0.018,
+        "speechEnd": 2.199,
+        "thresholdDb": -51.4
+      },
+      "answer": {
+        "file": "clips/a08.wav",
+        "voice": "sage",
+        "text": "Lots of time with users.",
+        "onsetType": "liquid (L), quiet speaker",
+        "duration": 2.963,
+        "onset": 0.023,
+        "speechEnd": 2.003,
+        "gainDb": -14,
+        "thresholdDb": -55
+      },
+      "gap": 1,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 92.263,
+      "answerOnsetSample": 4428624,
+      "questionEndTime": 91.263,
+      "questionEndSample": 4380624,
+      "questionClipStartTime": 89.064,
+      "answerClipStartTime": 92.24,
+      "answerSpeechEndTime": 94.243
+    },
+    {
+      "id": 9,
+      "question": {
+        "file": "clips/q09.wav",
+        "voice": "marin",
+        "text": "Could you explain photosynthesis in twenty seconds?",
+        "ending": "falling, trailing fricative (z/s)",
+        "duration": 3.1,
+        "speechStart": 0.085,
+        "speechEnd": 2.846,
+        "thresholdDb": -52.6
+      },
+      "answer": {
+        "file": "clips/a09.wav",
+        "voice": "shimmer",
+        "text": "Plants turn light, water and carbon dioxide into sugar and oxygen.",
+        "onsetType": "plosive (P), long answer",
+        "duration": 5.316,
+        "onset": 0.008,
+        "speechEnd": 4.654,
+        "gainDb": 0,
+        "thresholdDb": -50.2
+      },
+      "gap": 0.6,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 100.104,
+      "answerOnsetSample": 4804992,
+      "questionEndTime": 99.504,
+      "questionEndSample": 4776192,
+      "questionClipStartTime": 96.658,
+      "answerClipStartTime": 100.096,
+      "answerSpeechEndTime": 104.75
+    },
+    {
+      "id": 10,
+      "question": {
+        "file": "clips/q10.wav",
+        "voice": "marin",
+        "text": "Give me a number: how big was that team?",
+        "ending": "question, nasal (m)",
+        "duration": 3.21,
+        "speechStart": 0.016,
+        "speechEnd": 2.785,
+        "thresholdDb": -50.2
+      },
+      "answer": {
+        "file": "clips/a10.wav",
+        "voice": "verse",
+        "text": "Six people, then twelve.",
+        "onsetType": "sibilant (S)",
+        "duration": 3.25,
+        "onset": 0.013,
+        "speechEnd": 2.53,
+        "gainDb": 0,
+        "thresholdDb": -53.3
+      },
+      "gap": 2.7,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 112.719,
+      "answerOnsetSample": 5410512,
+      "questionEndTime": 110.019,
+      "questionEndSample": 5280912,
+      "questionClipStartTime": 107.234,
+      "answerClipStartTime": 112.706,
+      "answerSpeechEndTime": 115.236
+    },
+    {
+      "id": 11,
+      "question": {
+        "file": "clips/q11.wav",
+        "voice": "marin",
+        "text": "What's one thing you'd change about your last job?",
+        "ending": "question, plosive (b)",
+        "duration": 3.409,
+        "speechStart": 0.012,
+        "speechEnd": 2.97,
+        "thresholdDb": -52.5
+      },
+      "answer": {
+        "file": "clips/a11.wav",
+        "voice": "cedar",
+        "text": "Fewer meetings.",
+        "onsetType": "soft fricative (F)",
+        "duration": 1.75,
+        "onset": 0.34,
+        "speechEnd": 1.324,
+        "gainDb": 0,
+        "thresholdDb": -51.2
+      },
+      "gap": 0.9,
+      "noise": {
+        "type": "pink",
+        "snrDb": 20,
+        "startTime": 115.736,
+        "endTime": 123.578,
+        "seed": 13767971
+      },
+      "answerOnsetTime": 121.594,
+      "answerOnsetSample": 5836512,
+      "questionEndTime": 120.694,
+      "questionEndSample": 5793312,
+      "questionClipStartTime": 117.724,
+      "answerClipStartTime": 121.254,
+      "answerSpeechEndTime": 122.578
+    },
+    {
+      "id": 12,
+      "question": {
+        "file": "clips/q12.wav",
+        "voice": "marin",
+        "text": "How do you prioritize?",
+        "ending": "rising, trailing fricative (z)",
+        "duration": 1.6,
+        "speechStart": 0.004,
+        "speechEnd": 1.155,
+        "thresholdDb": -50.3
+      },
+      "answer": {
+        "file": "clips/a12.wav",
+        "voice": "ash",
+        "text": "Impact first, then effort.",
+        "onsetType": "vowel (I)",
+        "duration": 2.25,
+        "onset": 0.011,
+        "speechEnd": 2.068,
+        "gainDb": 0,
+        "thresholdDb": -51.4
+      },
+      "gap": 1.4,
+      "noise": {
+        "type": "pink",
+        "snrDb": 15,
+        "startTime": 123.078,
+        "endTime": 130.686,
+        "seed": 13775890
+      },
+      "answerOnsetTime": 127.629,
+      "answerOnsetSample": 6126192,
+      "questionEndTime": 126.229,
+      "questionEndSample": 6058992,
+      "questionClipStartTime": 125.074,
+      "answerClipStartTime": 127.618,
+      "answerSpeechEndTime": 129.686
+    },
+    {
+      "id": 13,
+      "question": {
+        "file": "clips/q13.wav",
+        "voice": "marin",
+        "text": "Tell me about a conflict at work.",
+        "ending": "falling, plosive (k)",
+        "duration": 2.7,
+        "speechStart": 0.262,
+        "speechEnd": 1.97,
+        "thresholdDb": -53.5
+      },
+      "answer": {
+        "file": "clips/a13.wav",
+        "voice": "ballad",
+        "text": "Well, there was a launch where design and engineering disagreed.",
+        "onsetType": "glide (W)",
+        "duration": 4.5,
+        "onset": 0.192,
+        "speechEnd": 4.243,
+        "gainDb": 0,
+        "thresholdDb": -54.2
+      },
+      "gap": 0.7,
+      "noise": {
+        "type": "babble",
+        "snrDb": 18,
+        "startTime": 130.186,
+        "endTime": 139.645,
+        "seed": 13783809
+      },
+      "answerOnsetTime": 134.594,
+      "answerOnsetSample": 6460512,
+      "questionEndTime": 133.894,
+      "questionEndSample": 6426912,
+      "questionClipStartTime": 131.924,
+      "answerClipStartTime": 134.402,
+      "answerSpeechEndTime": 138.645
+    },
+    {
+      "id": 14,
+      "question": {
+        "file": "clips/q14.wav",
+        "voice": "marin",
+        "text": "What are you reading lately?",
+        "ending": "rising, open vowel",
+        "duration": 1.6,
+        "speechStart": 0.029,
+        "speechEnd": 1.395,
+        "thresholdDb": -52.3
+      },
+      "answer": {
+        "file": "clips/a14.wav",
+        "voice": "coral",
+        "text": "A book about negotiation.",
+        "onsetType": "vowel (A)",
+        "duration": 2.407,
+        "onset": 0.25,
+        "speechEnd": 1.981,
+        "gainDb": 0,
+        "thresholdDb": -55
+      },
+      "gap": 2.3,
+      "noise": {
+        "type": "babble",
+        "snrDb": 15,
+        "startTime": 139.145,
+        "endTime": 147.542,
+        "seed": 13791728
+      },
+      "answerOnsetTime": 144.811,
+      "answerOnsetSample": 6950928,
+      "questionEndTime": 142.511,
+      "questionEndSample": 6840528,
+      "questionClipStartTime": 141.116,
+      "answerClipStartTime": 144.561,
+      "answerSpeechEndTime": 146.542
+    },
+    {
+      "id": 15,
+      "question": {
+        "file": "clips/q15.wav",
+        "voice": "marin",
+        "text": "Where do you see yourself in three years?",
+        "ending": "question, trailing fricative (z)",
+        "duration": 3,
+        "speechStart": 0.027,
+        "speechEnd": 2.695,
+        "thresholdDb": -52.2
+      },
+      "answer": {
+        "file": "clips/a15.wav",
+        "voice": "echo",
+        "text": "Leading a small team.",
+        "onsetType": "liquid (L), quiet speaker",
+        "duration": 1.8,
+        "onset": 0.017,
+        "speechEnd": 1.586,
+        "gainDb": -8,
+        "thresholdDb": -49.4
+      },
+      "gap": 0.5,
+      "noise": {
+        "type": "pink",
+        "snrDb": 20,
+        "startTime": 147.042,
+        "endTime": 154.779,
+        "seed": 13799647
+      },
+      "answerOnsetTime": 152.21,
+      "answerOnsetSample": 7306080,
+      "questionEndTime": 151.71,
+      "questionEndSample": 7282080,
+      "questionClipStartTime": 149.015,
+      "answerClipStartTime": 152.193,
+      "answerSpeechEndTime": 153.779
+    },
+    {
+      "id": 16,
+      "question": {
+        "file": "clips/q16.wav",
+        "voice": "marin",
+        "text": "What's your biggest strength?",
+        "ending": "falling, soft fricative (th)",
+        "duration": 1.7,
+        "speechStart": 0,
+        "speechEnd": 1.543,
+        "thresholdDb": -51.7
+      },
+      "answer": {
+        "file": "clips/a16.wav",
+        "voice": "fable",
+        "text": "Clear communication, especially under pressure.",
+        "onsetType": "plosive (C), fast delivery",
+        "duration": 3.717,
+        "onset": 0.25,
+        "speechEnd": 3.13,
+        "gainDb": 0,
+        "thresholdDb": -50.3
+      },
+      "gap": 1.8,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 159.622,
+      "answerOnsetSample": 7661856,
+      "questionEndTime": 157.822,
+      "questionEndSample": 7575456,
+      "questionClipStartTime": 156.279,
+      "answerClipStartTime": 159.372,
+      "answerSpeechEndTime": 162.502
+    },
+    {
+      "id": 17,
+      "question": {
+        "file": "clips/q17.wav",
+        "voice": "marin",
+        "text": "Any questions for us?",
+        "ending": "rising, trailing fricative (s)",
+        "duration": 2.026,
+        "speechStart": 0.301,
+        "speechEnd": 1.616,
+        "thresholdDb": -55
+      },
+      "answer": {
+        "file": "clips/a17.wav",
+        "voice": "nova",
+        "text": "Yes, what does success look like in six months?",
+        "onsetType": "glide (Y)",
+        "duration": 3.234,
+        "onset": 0.215,
+        "speechEnd": 3.119,
+        "gainDb": 0,
+        "thresholdDb": -49.3
+      },
+      "gap": 0.35,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 167.002,
+      "answerOnsetSample": 8016096,
+      "questionEndTime": 166.652,
+      "questionEndSample": 7999296,
+      "questionClipStartTime": 165.036,
+      "answerClipStartTime": 166.787,
+      "answerSpeechEndTime": 169.906
+    },
+    {
+      "id": 18,
+      "question": {
+        "file": "clips/q18.wav",
+        "voice": "marin",
+        "text": "Describe your ideal manager.",
+        "ending": "falling, soft word (manager)",
+        "duration": 2,
+        "speechStart": 0.061,
+        "speechEnd": 1.842,
+        "thresholdDb": -51.7
+      },
+      "answer": {
+        "file": "clips/a18.wav",
+        "voice": "onyx",
+        "text": "Someone direct and kind.",
+        "onsetType": "sibilant (S)",
+        "duration": 2.55,
+        "onset": 0.017,
+        "speechEnd": 2.05,
+        "gainDb": 0,
+        "thresholdDb": -51
+      },
+      "gap": 3.1,
+      "noise": {
+        "type": "babble",
+        "snrDb": 20,
+        "startTime": 170.406,
+        "endTime": 180.32,
+        "seed": 13823404
+      },
+      "answerOnsetTime": 177.287,
+      "answerOnsetSample": 8509776,
+      "questionEndTime": 174.187,
+      "questionEndSample": 8360976,
+      "questionClipStartTime": 172.345,
+      "answerClipStartTime": 177.27,
+      "answerSpeechEndTime": 179.32
+    },
+    {
+      "id": 19,
+      "question": {
+        "file": "clips/q19.wav",
+        "voice": "marin",
+        "text": "How would a colleague describe you?",
+        "ending": "rising, soft word (you)",
+        "duration": 2.389,
+        "speechStart": 0.004,
+        "speechEnd": 1.968,
+        "thresholdDb": -52
+      },
+      "answer": {
+        "file": "clips/a19.wav",
+        "voice": "sage",
+        "text": "Calm. Maybe a little too calm.",
+        "onsetType": "plosive (C), whisper-soft delivery",
+        "duration": 3.9,
+        "onset": 0.134,
+        "speechEnd": 3.392,
+        "gainDb": 0,
+        "thresholdDb": -55
+      },
+      "gap": 1.1,
+      "noise": {
+        "type": "none",
+        "snrDb": null
+      },
+      "answerOnsetTime": 184.884,
+      "answerOnsetSample": 8874432,
+      "questionEndTime": 183.784,
+      "questionEndSample": 8821632,
+      "questionClipStartTime": 181.816,
+      "answerClipStartTime": 184.75,
+      "answerSpeechEndTime": 188.142
+    },
+    {
+      "id": 20,
+      "question": {
+        "file": "clips/q20.wav",
+        "voice": "marin",
+        "text": "Last one: what are you excited about?",
+        "ending": "question, plosive (t)",
+        "duration": 2.3,
+        "speechStart": 0.192,
+        "speechEnd": 2.261,
+        "thresholdDb": -50.9
+      },
+      "answer": {
+        "file": "clips/a20.wav",
+        "voice": "shimmer",
+        "text": "Getting back to building things.",
+        "onsetType": "plosive (G)",
+        "duration": 2.25,
+        "onset": 0.01,
+        "speechEnd": 1.775,
+        "gainDb": 0,
+        "thresholdDb": -47.4
+      },
+      "gap": 2,
+      "noise": {
+        "type": "pink",
+        "snrDb": 15,
+        "startTime": 188.642,
+        "endTime": 197.476,
+        "seed": 13839242
+      },
+      "answerOnsetTime": 194.711,
+      "answerOnsetSample": 9346128,
+      "questionEndTime": 192.711,
+      "questionEndSample": 9250128,
+      "questionClipStartTime": 190.45,
+      "answerClipStartTime": 194.701,
+      "answerSpeechEndTime": 196.476
+    }
+  ]
+}

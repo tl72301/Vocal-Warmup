@@ -1,0 +1,408 @@
+{
+  "a01.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ash",
+    "voice": "ash",
+    "text": "Sure. I'm a product designer, mostly working on health apps.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 10
+  },
+  "a02.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ballad",
+    "voice": "ballad",
+    "text": "Hearing about the team, honestly.",
+    "leadIn": "Okay.",
+    "leadInCutMs": 906,
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a03.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "coral",
+    "voice": "coral",
+    "text": "Um, I usually start by cutting scope.",
+    "instructions": "Relaxed and natural. Begin with a soft, hesitant 'um', then answer.",
+    "trimmedLeadMs": 28,
+    "trimmedTailMs": 0
+  },
+  "a04.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "echo",
+    "voice": "echo",
+    "text": "The checkout redesign last spring.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 335
+  },
+  "a05.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "fable",
+    "voice": "fable",
+    "text": "Hmm. That I talk too fast.",
+    "instructions": "Thoughtful. Begin with a soft, closed-mouth 'hmm' while thinking, then answer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a06.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "nova",
+    "voice": "nova",
+    "text": "Because I ship.",
+    "leadIn": "Okay.",
+    "leadInCutMs": 650,
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a07.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "onyx",
+    "voice": "onyx",
+    "text": "So first I listen, then I sketch.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a08.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "sage",
+    "voice": "sage",
+    "text": "Lots of time with users.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 287
+  },
+  "a09.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "shimmer",
+    "voice": "shimmer",
+    "text": "Plants turn light, water and carbon dioxide into sugar and oxygen.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 184
+  },
+  "a10.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "verse",
+    "voice": "verse",
+    "text": "Six people, then twelve.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a11.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "cedar",
+    "voice": "cedar",
+    "text": "Fewer meetings.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a12.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ash",
+    "voice": "ash",
+    "text": "Impact first, then effort.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a13.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "ballad",
+    "voice": "ballad",
+    "text": "Well, there was a launch where design and engineering disagreed.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a14.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "coral",
+    "voice": "coral",
+    "text": "A book about negotiation.",
+    "leadIn": "Okay.",
+    "leadInCutMs": 664,
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 79
+  },
+  "a15.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "echo",
+    "voice": "echo",
+    "text": "Leading a small team.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a16.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "fable",
+    "voice": "fable",
+    "text": "Clear communication, especially under pressure.",
+    "leadIn": "Okay.",
+    "leadInCutMs": 1133,
+    "instructions": "Confident and energetic. Speak quickly, at a rapid pace, with no pauses.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a17.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "nova",
+    "voice": "nova",
+    "text": "Yes, what does success look like in six months?",
+    "leadIn": "Okay.",
+    "leadInCutMs": 1066,
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a18.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "onyx",
+    "voice": "onyx",
+    "text": "Someone direct and kind.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a19.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "sage",
+    "voice": "sage",
+    "text": "Calm. Maybe a little too calm.",
+    "instructions": "Speak softly, almost under your breath. Calm and quiet.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "a20.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "shimmer",
+    "voice": "shimmer",
+    "text": "Getting back to building things.",
+    "instructions": "Relaxed, natural conversational delivery, like answering a friendly interviewer.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "babble1.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "alloy",
+    "voice": "alloy",
+    "text": "Did you see the game last night? I could not believe they came back in the fourth quarter, the whole place went wild.",
+    "instructions": "Casual background chatter, relaxed and conversational, like talking to a coworker in a busy cafe.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "babble2.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "verse",
+    "voice": "verse",
+    "text": "I think we should order more coffee for the office, we ran out again on Tuesday and nobody restocked it.",
+    "instructions": "Casual background chatter, relaxed and conversational, like talking to a coworker in a busy cafe.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "babble3.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "cedar",
+    "voice": "cedar",
+    "text": "My sister just moved to Denver, and she says the weather changes three times a day, which honestly sounds exhausting.",
+    "instructions": "Casual background chatter, relaxed and conversational, like talking to a coworker in a busy cafe.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "babble4.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "nova",
+    "voice": "nova",
+    "text": "Okay, so the printer on the second floor is jammed again. Can someone call the help desk before lunch?",
+    "instructions": "Casual background chatter, relaxed and conversational, like talking to a coworker in a busy cafe.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q01.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "So, tell me a little about yourself.",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q02.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "What drew you to this role?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 4
+  },
+  "q03.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "How do you handle a tight deadline?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 323,
+    "trimmedTailMs": 22
+  },
+  "q04.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "Name a project you were proud to finish.",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q05.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "What's the hardest feedback you've gotten?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q06.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "Why should we pick you?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q07.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "Walk me through your process.",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q08.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "What does a great week look like for you?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q09.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "Could you explain photosynthesis in twenty seconds?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace. You are asking the candidate this question: say only the given line, do not answer it.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q10.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "Give me a number: how big was that team?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 440
+  },
+  "q11.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "What's one thing you'd change about your last job?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 141
+  },
+  "q12.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "How do you prioritize?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q13.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "Tell me about a conflict at work.",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q14.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "What are you reading lately?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q15.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "Where do you see yourself in three years?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q16.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "What's your biggest strength?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q17.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "Any questions for us?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 74,
+    "trimmedTailMs": 100
+  },
+  "q18.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "Describe your ideal manager.",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  },
+  "q19.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "How would a colleague describe you?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 1511
+  },
+  "q20.wav": {
+    "model": "gpt-4o-mini-tts",
+    "requestedVoice": "marin",
+    "voice": "marin",
+    "text": "Last one: what are you excited about?",
+    "instructions": "Warm, friendly interviewer. Natural conversational pace.",
+    "trimmedLeadMs": 0,
+    "trimmedTailMs": 0
+  }
+}

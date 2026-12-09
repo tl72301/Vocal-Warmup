@@ -1,0 +1,756 @@
+{
+  "matched": 40,
+  "total": 40,
+  "rows": [
+    {
+      "id": 1,
+      "category": "animals",
+      "hand": 8,
+      "counted": 8,
+      "match": true,
+      "transcript": "Dog. Cat. Um, elephant. Giraffe. Polar bear. Dog. Lion. What else? Tiger. Kangaroo.",
+      "items": [
+        "Dog",
+        "Cat",
+        "elephant",
+        "Giraffe",
+        "Polar bear",
+        "Dog",
+        "Lion",
+        "Tiger",
+        "Kangaroo"
+      ]
+    },
+    {
+      "id": 2,
+      "category": "animals",
+      "hand": 12,
+      "counted": 12,
+      "match": true,
+      "transcript": "A giraffe, zebra, penguin, dolphin, table, monkey, rabbit, giraffe, snake, owl, cow, pig, sheep, goat.",
+      "items": [
+        "giraffe",
+        "zebra",
+        "penguin",
+        "dolphin",
+        "table",
+        "monkey",
+        "rabbit",
+        "giraffe",
+        "snake",
+        "owl",
+        "cow",
+        "pig",
+        "sheep",
+        "goat"
+      ]
+    },
+    {
+      "id": 3,
+      "category": "fruits",
+      "hand": 7,
+      "counted": 7,
+      "match": true,
+      "transcript": "Apple. Banana. Hmm, mango. Strawberry. Apples. Pineapple. Let me think. Watermelon. Peach.",
+      "items": [
+        "Apple",
+        "Banana",
+        "mango",
+        "Strawberry",
+        "Apples",
+        "Pineapple",
+        "Watermelon",
+        "Peach"
+      ]
+    },
+    {
+      "id": 4,
+      "category": "fruits",
+      "hand": 4,
+      "counted": 4,
+      "match": true,
+      "transcript": "Um, orange. Uh, grapes. Carrot. What else? Kiwi. Grape. Hmm, cherry.",
+      "items": [
+        "orange",
+        "grapes",
+        "Carrot",
+        "Kiwi",
+        "Grape",
+        "cherry"
+      ]
+    },
+    {
+      "id": 5,
+      "category": "vegetables",
+      "hand": 9,
+      "counted": 9,
+      "match": true,
+      "transcript": "Carrot. Broccoli. Potato. Onion. Spinach. Lettuce. Celery. Brussels sprouts. Cauliflower.",
+      "items": [
+        "Carrot",
+        "Broccoli",
+        "Potato",
+        "Onion",
+        "Spinach",
+        "Lettuce",
+        "Celery",
+        "Brussels sprouts",
+        "Cauliflower"
+      ]
+    },
+    {
+      "id": 6,
+      "category": "vegetables",
+      "hand": 8,
+      "counted": 8,
+      "match": true,
+      "transcript": "Cabbage. Kale. Asparagus. Beets. Radish. Turnip. Leek. Artichoke. Beet.",
+      "items": [
+        "Cabbage",
+        "Kale",
+        "Asparagus",
+        "Beets",
+        "Radish",
+        "Turnip",
+        "Leek",
+        "Artichoke",
+        "Beet"
+      ]
+    },
+    {
+      "id": 7,
+      "category": "countries",
+      "hand": 5,
+      "counted": 5,
+      "match": true,
+      "transcript": "Um, France. Uh, what else? Japan. South Korea. Paris. Hmm. New Zealand. France. Brazil.",
+      "items": [
+        "France",
+        "Japan",
+        "South Korea",
+        "Paris",
+        "New Zealand",
+        "France",
+        "Brazil"
+      ]
+    },
+    {
+      "id": 8,
+      "category": "countries",
+      "hand": 16,
+      "counted": 16,
+      "match": true,
+      "transcript": "Canada. Mexico. Germany. India. Australia. Kenya. Egypt. Italy. Spain. Argentina. Norway. Peru. Thailand. Vietnam. Portugal. Nigeria.",
+      "items": [
+        "Canada",
+        "Mexico",
+        "Germany",
+        "India",
+        "Australia",
+        "Kenya",
+        "Egypt",
+        "Italy",
+        "Spain",
+        "Argentina",
+        "Norway",
+        "Peru",
+        "Thailand",
+        "Vietnam",
+        "Portugal",
+        "Nigeria"
+      ]
+    },
+    {
+      "id": 9,
+      "category": "US states",
+      "hand": 8,
+      "counted": 8,
+      "match": true,
+      "transcript": "California. Texas. Florida. Um, New York. Ohio. Oregon. Texas. What else? Nevada. North Carolina.",
+      "items": [
+        "California",
+        "Texas",
+        "Florida",
+        "New York",
+        "Ohio",
+        "Oregon",
+        "Texas",
+        "Nevada",
+        "North Carolina"
+      ]
+    },
+    {
+      "id": 10,
+      "category": "US states",
+      "hand": 5,
+      "counted": 5,
+      "match": true,
+      "transcript": "Uh, Arizona. Hmm, Michigan. Chicago. Let me think. Alaska. Hawaii. Um, Colorado.",
+      "items": [
+        "Arizona",
+        "Michigan",
+        "Chicago",
+        "Alaska",
+        "Hawaii",
+        "Colorado"
+      ]
+    },
+    {
+      "id": 11,
+      "category": "colors",
+      "hand": 11,
+      "counted": 11,
+      "match": true,
+      "transcript": "Red, blue, green, yellow, purple, orange, pink, brown, gray, turquoise, magenta.",
+      "items": [
+        "Red",
+        "blue",
+        "green",
+        "yellow",
+        "purple",
+        "orange",
+        "pink",
+        "brown",
+        "gray",
+        "turquoise",
+        "magenta"
+      ]
+    },
+    {
+      "id": 12,
+      "category": "colors",
+      "hand": 6,
+      "counted": 6,
+      "match": true,
+      "transcript": "Um, teal, maroon, happy, lavender, navy blue, uh, beige, maroon, crimson.",
+      "items": [
+        "teal",
+        "maroon",
+        "happy",
+        "lavender",
+        "navy blue",
+        "beige",
+        "maroon",
+        "crimson"
+      ]
+    },
+    {
+      "id": 13,
+      "category": "kitchen items",
+      "hand": 8,
+      "counted": 8,
+      "match": true,
+      "transcript": "Fork. Spoon. Knife. Frying pan. Spatula. Toaster. Blender. Cutting board. Spoon.",
+      "items": [
+        "Fork",
+        "Spoon",
+        "Knife",
+        "Frying pan",
+        "Spatula",
+        "Toaster",
+        "Blender",
+        "Cutting board",
+        "Spoon"
+      ]
+    },
+    {
+      "id": 14,
+      "category": "kitchen items",
+      "hand": 7,
+      "counted": 7,
+      "match": true,
+      "transcript": "Oven. Microwave. Kettle. Whisk. Lawn mower. Ladle. Colander. Mixing bowl. A whisk.",
+      "items": [
+        "Oven",
+        "Microwave",
+        "Kettle",
+        "Whisk",
+        "Lawn mower",
+        "Ladle",
+        "Colander",
+        "Mixing bowl",
+        "whisk"
+      ]
+    },
+    {
+      "id": 15,
+      "category": "sports",
+      "hand": 9,
+      "counted": 9,
+      "match": true,
+      "transcript": "Soccer. Basketball. Tennis. Baseball. Golf. Hockey. Volleyball. Rugby. Swimming.",
+      "items": [
+        "Soccer",
+        "Basketball",
+        "Tennis",
+        "Baseball",
+        "Golf",
+        "Hockey",
+        "Volleyball",
+        "Rugby",
+        "Swimming"
+      ]
+    },
+    {
+      "id": 16,
+      "category": "sports",
+      "hand": 4,
+      "counted": 4,
+      "match": true,
+      "transcript": "Um, boxing. Uh, skiing. Pizza. Let me think. Cycling. Hmm, table tennis.",
+      "items": [
+        "boxing",
+        "skiing",
+        "Pizza",
+        "Cycling",
+        "table tennis"
+      ]
+    },
+    {
+      "id": 17,
+      "category": "musical instruments",
+      "hand": 8,
+      "counted": 8,
+      "match": true,
+      "transcript": "Piano. Guitar. Violin. Drums. Um, trumpet. Flute. French horn. What else? Cello. The piano.",
+      "items": [
+        "Piano",
+        "Guitar",
+        "Violin",
+        "Drums",
+        "trumpet",
+        "Flute",
+        "French horn",
+        "Cello",
+        "piano"
+      ]
+    },
+    {
+      "id": 18,
+      "category": "musical instruments",
+      "hand": 11,
+      "counted": 11,
+      "match": true,
+      "transcript": "Saxophone. Clarinet. Harp. Tuba. Ukulele. Banjo. Carpet. Trombone. Oboe. Harmonica. Xylophone. Accordion. Harp.",
+      "items": [
+        "Saxophone",
+        "Clarinet",
+        "Harp",
+        "Tuba",
+        "Ukulele",
+        "Banjo",
+        "Carpet",
+        "Trombone",
+        "Oboe",
+        "Harmonica",
+        "Xylophone",
+        "Accordion",
+        "Harp"
+      ]
+    },
+    {
+      "id": 19,
+      "category": "jobs",
+      "hand": 5,
+      "counted": 5,
+      "match": true,
+      "transcript": "Uh, teacher. Um, doctor. Nurse. Hmm, firefighter. What else? Teachers. Police officer.",
+      "items": [
+        "teacher",
+        "doctor",
+        "Nurse",
+        "firefighter",
+        "Teachers",
+        "Police officer"
+      ]
+    },
+    {
+      "id": 20,
+      "category": "jobs",
+      "hand": 12,
+      "counted": 12,
+      "match": true,
+      "transcript": "Lawyer. Chef. Pilot. Plumber. Electrician. Accountant. Dentist. Farmer. Engineer. Carpenter. Mechanic. Librarian.",
+      "items": [
+        "Lawyer",
+        "Chef",
+        "Pilot",
+        "Plumber",
+        "Electrician",
+        "Accountant",
+        "Dentist",
+        "Farmer",
+        "Engineer",
+        "Carpenter",
+        "Mechanic",
+        "Librarian"
+      ]
+    },
+    {
+      "id": 21,
+      "category": "things in an office",
+      "hand": 9,
+      "counted": 9,
+      "match": true,
+      "transcript": "Desk. Chair. Stapler. Printer. Um, computer. Keyboard. Paperclip. What else? Stapler. Filing cabinet. Whiteboard.",
+      "items": [
+        "Desk",
+        "Chair",
+        "Stapler",
+        "Printer",
+        "computer",
+        "Keyboard",
+        "Paperclip",
+        "Stapler",
+        "Filing cabinet",
+        "Whiteboard"
+      ]
+    },
+    {
+      "id": 22,
+      "category": "things in an office",
+      "hand": 3,
+      "counted": 3,
+      "match": true,
+      "transcript": "Hmm. Pen. Uh, monitor. Let me think. Um, what else? Sticky notes.",
+      "items": [
+        "Pen",
+        "monitor",
+        "Sticky notes"
+      ]
+    },
+    {
+      "id": 23,
+      "category": "car brands",
+      "hand": 13,
+      "counted": 13,
+      "match": true,
+      "transcript": "Toyota, Ford, Honda, BMW, Tesla, Volkswagen, Chevrolet, Audi, Nissan, Hyundai, Kia, Subaru, Mazda.",
+      "items": [
+        "Toyota",
+        "Ford",
+        "Honda",
+        "BMW",
+        "Tesla",
+        "Volkswagen",
+        "Chevrolet",
+        "Audi",
+        "Nissan",
+        "Hyundai",
+        "Kia",
+        "Subaru",
+        "Mazda"
+      ]
+    },
+    {
+      "id": 24,
+      "category": "car brands",
+      "hand": 6,
+      "counted": 6,
+      "match": true,
+      "transcript": "Um, Porsche, Ferrari, Nike, Volvo, uh, Jeep, Lexus, what else? Mercedes.",
+      "items": [
+        "Porsche",
+        "Ferrari",
+        "Nike",
+        "Volvo",
+        "Jeep",
+        "Lexus",
+        "Mercedes"
+      ]
+    },
+    {
+      "id": 25,
+      "category": "body parts",
+      "hand": 9,
+      "counted": 9,
+      "match": true,
+      "transcript": "Arm, leg, elbow, knee, shoulder, fingers, ankle, finger, wrist, nose.",
+      "items": [
+        "Arm",
+        "leg",
+        "elbow",
+        "knee",
+        "shoulder",
+        "fingers",
+        "ankle",
+        "finger",
+        "wrist",
+        "nose"
+      ]
+    },
+    {
+      "id": 26,
+      "category": "body parts",
+      "hand": 4,
+      "counted": 4,
+      "match": true,
+      "transcript": "Uh, ear. Hmm. Chin. Forehead. Let me think. Elbow. Ear.",
+      "items": [
+        "ear",
+        "Chin",
+        "Forehead",
+        "Elbow",
+        "Ear"
+      ]
+    },
+    {
+      "id": 27,
+      "category": "clothing",
+      "hand": 15,
+      "counted": 15,
+      "match": true,
+      "transcript": "Shirt, pants. Jacket, sweater. Hat, scarf, socks, gloves. Dress, skirt, jeans, hoodie, shorts, coat, blouse.",
+      "items": [
+        "Shirt",
+        "pants",
+        "Jacket",
+        "sweater",
+        "Hat",
+        "scarf",
+        "socks",
+        "gloves",
+        "Dress",
+        "skirt",
+        "jeans",
+        "hoodie",
+        "shorts",
+        "coat",
+        "blouse"
+      ]
+    },
+    {
+      "id": 28,
+      "category": "clothing",
+      "hand": 5,
+      "counted": 5,
+      "match": true,
+      "transcript": "Um, a raincoat, pajamas. What else? Vest, leggings, raincoat, bathrobe.",
+      "items": [
+        "raincoat",
+        "pajamas",
+        "Vest",
+        "leggings",
+        "raincoat",
+        "bathrobe"
+      ]
+    },
+    {
+      "id": 29,
+      "category": "things at a beach",
+      "hand": 9,
+      "counted": 9,
+      "match": true,
+      "transcript": "Sand. Waves. Seashells. Um, beach towel. Umbrella. Sunscreen. Lifeguard. What else? Surfboard. Seagulls. Sand.",
+      "items": [
+        "Sand",
+        "Waves",
+        "Seashells",
+        "beach towel",
+        "Umbrella",
+        "Sunscreen",
+        "Lifeguard",
+        "Surfboard",
+        "Seagulls",
+        "Sand"
+      ]
+    },
+    {
+      "id": 30,
+      "category": "things at a beach",
+      "hand": 2,
+      "counted": 2,
+      "match": true,
+      "transcript": "Hmm. Uh, sandcastle. Let me think. Um, flip-flops. Hmm.",
+      "items": [
+        "sandcastle",
+        "flip-flops"
+      ]
+    },
+    {
+      "id": 31,
+      "category": "programming languages",
+      "hand": 10,
+      "counted": 10,
+      "match": true,
+      "transcript": "Python, Java, JavaScript, C++, Rust, Ruby, Swift, Kotlin, TypeScript, Linux, PHP, Python.",
+      "items": [
+        "Python",
+        "Java",
+        "JavaScript",
+        "C++",
+        "Rust",
+        "Ruby",
+        "Swift",
+        "Kotlin",
+        "TypeScript",
+        "Linux",
+        "PHP",
+        "Python"
+      ]
+    },
+    {
+      "id": 32,
+      "category": "programming languages",
+      "hand": 5,
+      "counted": 5,
+      "match": true,
+      "transcript": "Um, Haskell, Perl, Scala. Uh, C-sharp. What else? Fortran, Haskell.",
+      "items": [
+        "Haskell",
+        "Perl",
+        "Scala",
+        "C-sharp",
+        "Fortran",
+        "Haskell"
+      ]
+    },
+    {
+      "id": 33,
+      "category": "cities in Europe",
+      "hand": 10,
+      "counted": 10,
+      "match": true,
+      "transcript": "Paris. London. Berlin. Rome. Madrid. Barcelona. Amsterdam. Vienna. Prague. Lisbon.",
+      "items": [
+        "Paris",
+        "London",
+        "Berlin",
+        "Rome",
+        "Madrid",
+        "Barcelona",
+        "Amsterdam",
+        "Vienna",
+        "Prague",
+        "Lisbon"
+      ]
+    },
+    {
+      "id": 34,
+      "category": "cities in Europe",
+      "hand": 5,
+      "counted": 5,
+      "match": true,
+      "transcript": "Uh, Dublin. Athens. Hmm, Tokyo. Stockholm. Let me think. Copenhagen. New York. Budapest.",
+      "items": [
+        "Dublin",
+        "Athens",
+        "Tokyo",
+        "Stockholm",
+        "Copenhagen",
+        "New York",
+        "Budapest"
+      ]
+    },
+    {
+      "id": 35,
+      "category": "board or card games",
+      "hand": 8,
+      "counted": 8,
+      "match": true,
+      "transcript": "Chess. Checkers. Monopoly. Scrabble. Poker. Uno. Solitaire. Backgammon.",
+      "items": [
+        "Chess",
+        "Checkers",
+        "Monopoly",
+        "Scrabble",
+        "Poker",
+        "Uno",
+        "Solitaire",
+        "Backgammon"
+      ]
+    },
+    {
+      "id": 36,
+      "category": "board or card games",
+      "hand": 10,
+      "counted": 10,
+      "match": true,
+      "transcript": "Clue, Risk, Bridge, Blackjack, Candyland, Battleship, Go Fish, Rummy, Trivial Pursuit, Pictionary.",
+      "items": [
+        "Clue",
+        "Risk",
+        "Bridge",
+        "Blackjack",
+        "Candyland",
+        "Battleship",
+        "Go Fish",
+        "Rummy",
+        "Trivial Pursuit",
+        "Pictionary"
+      ]
+    },
+    {
+      "id": 37,
+      "category": "things that are cold",
+      "hand": 7,
+      "counted": 7,
+      "match": true,
+      "transcript": "Ice. Snow. Ice cream. Antarctica. Glacier. Popsicle. Icicle. Snow.",
+      "items": [
+        "Ice",
+        "Snow",
+        "Ice cream",
+        "Antarctica",
+        "Glacier",
+        "Popsicle",
+        "Icicle",
+        "Snow"
+      ]
+    },
+    {
+      "id": 38,
+      "category": "things that are cold",
+      "hand": 1,
+      "counted": 1,
+      "match": true,
+      "transcript": "Hmm. Um, frost. Uh, let me think. The sun. What else?",
+      "items": [
+        "frost",
+        "sun"
+      ]
+    },
+    {
+      "id": 39,
+      "category": "verbs that describe movement",
+      "hand": 14,
+      "counted": 14,
+      "match": true,
+      "transcript": "Run. Jump. Walk. Swim. Crawl. Climb. Skip. Slide. Roll. Hop. Gallop. Sprint. March. Fly.",
+      "items": [
+        "Run",
+        "Jump",
+        "Walk",
+        "Swim",
+        "Crawl",
+        "Climb",
+        "Skip",
+        "Slide",
+        "Roll",
+        "Hop",
+        "Gallop",
+        "Sprint",
+        "March",
+        "Fly"
+      ]
+    },
+    {
+      "id": 40,
+      "category": "verbs that describe movement",
+      "hand": 5,
+      "counted": 5,
+      "match": true,
+      "transcript": "Um, dance. Uh, remember. Wander. Stroll. What else? Glide. Banana. Dash. Stroll.",
+      "items": [
+        "dance",
+        "remember",
+        "Wander",
+        "Stroll",
+        "Glide",
+        "Banana",
+        "Dash",
+        "Stroll"
+      ]
+    }
+  ]
+}
