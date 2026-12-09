@@ -48,8 +48,10 @@ export class TurnTracker {
       } else if (s.lastEnd !== null && s.lastEnd > this.lastUserEnd && s.lastEnd > this.lastMeasuredAiEnd) {
         // The AI spoke after the user's previous turn and has now gone quiet. It
         // counts as a question only if the AI's turn held real speech, not just a
-        // backchannel ("mm-hm") while the user paused.
-        const turnStart = this.ai.firstStartAfter(this.lastUserEnd)?.start ?? s.lastStart ?? s.lastEnd;
+        // backchannel ("mm-hm") while the user paused. A turn the user made a short
+        // sound over, which the AI talked through, began before that sound: otherwise
+        // only its last words would count, and a question could pass for an "mm-hm".
+        const turnStart = this.ai.firstSoundingAfter(this.lastUserEnd)?.start ?? s.lastStart ?? s.lastEnd;
         if (s.lastEnd - turnStart >= MIN_QUESTION_SEC) {
           this.lastMeasuredAiEnd = s.lastEnd;
           out.push({ kind: "response", onset: e.at, aiEnd: s.lastEnd, aiStart: turnStart, seconds: e.at - s.lastEnd });

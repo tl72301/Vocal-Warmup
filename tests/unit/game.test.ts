@@ -390,6 +390,26 @@ describe("Game speed", () => {
     expect(h.answeringOpener).toBe(true);
   });
 
+  it("a real round: a 32-second opening, then a 39-second answer is moved on and cut into before the round winds down", () => {
+    // Speech as measured in a real session (seconds); the round ran 171.1–276.1 and wound down at 264.2.
+    const g = make({ mode: "quick", bank: builtinBank("quick"), openerWindow: null });
+    const progress = (t: number) => (t - 171.1) / 105;
+    const speaking = (spans: [number, number][], t: number) => spans.some(([a, b]) => t >= a && t < b);
+    g.start(171.1);
+    g.onResponse(2.3, 180.0, 172.8); // the opening, after the voice asked for it
+    const opening: [number, number][] = [[180.0, 182.9], [183.2, 190.8], [191.6, 198.4], [199.4, 206.2], [206.6, 209.7], [210.3, 212.0]];
+    for (let t = 180; t < 213.8; t += 0.1) expect(tick(g, t, { userSpeaking: speaking(opening, t), roundProgress: progress(t) })).toEqual([]);
+    for (let t = 213.8; t < 223.4; t += 0.1) tick(g, t, { aiSpeaking: true, roundProgress: progress(t) });
+    g.onResponse(1.1, 224.5, 213.8); // the voice's question came 34 s after the opening began: a fair run
+    expect(g.answeringOpener).toBe(false);
+    const answer: [number, number][] = [[224.5, 227.0], [227.2, 231.4], [231.5, 254.1], [254.7, 263.2]];
+    const steps: { t: number; cutIn: boolean }[] = [];
+    for (let t = 224.5; t < 264.2; t += 0.1)
+      for (const x of tick(g, t, { userSpeaking: speaking(answer, t), roundProgress: progress(t) })) if (x.type === "move_on") steps.push({ t, cutIn: x.cutIn });
+    expect(steps.map((x) => x.cutIn)).toEqual([false, true]);
+    expect(steps[0].t - 224.5).toBeCloseTo(ANSWER_WINDOW_SEC.quick[g.level - 1], 0);
+  });
+
   it("a long answer to a question (not the opening) is moved on, then cut into, well before the old 50 s window", () => {
     const g = make({ mode: "presentation", bank: builtinBank("presentation"), openerWindow: [26, 35] });
     g.start(139.3);

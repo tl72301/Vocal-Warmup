@@ -145,6 +145,13 @@ export class AiSpeechTracker {
     return null;
   }
 
+  /** First confirmed AI segment still sounding at t or starting after it: where the AI's turn after t began. */
+  firstSoundingAfter(t: number): AiSegment | null {
+    for (const s of this.segments) if (s.end > t) return s;
+    if (this.open?.confirmed && this.open.lastActive > t) return { start: this.open.start, end: this.open.lastActive };
+    return null;
+  }
+
   get now(): number {
     return this.lastFrameEnd;
   }

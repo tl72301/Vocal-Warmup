@@ -152,6 +152,28 @@ describe("TurnTracker", () => {
     expect(measurements.some((m) => m.kind === "interruption")).toBe(true);
   });
 
+  it("a short sound over the voice's question doesn't turn the question into an 'mm-hm'", () => {
+    // The voice asks for 3.5 s and the user makes a short sound over it (a breath, an "mm"); the voice
+    // talks through it and ends with a short tail of its own. The answer after that is a response to the whole turn.
+    const aiDb = (t: number) => ((t >= 1 && t < 4.5) || (t >= 5.1 && t < 5.6) ? -22 : QUIET);
+    const micDb = (t: number) => ((t >= 2 && t < 2.7) || (t >= 7 && t < 9) ? -25 : QUIET);
+    const prob = (t: number) => ((t >= 2.02 && t < 2.7) || (t >= 7.02 && t < 9) ? 0.9 : 0.02);
+    const { measurements } = run(frames(0, 10, micDb, aiDb), prob);
+    expect(measurements.some((m) => m.kind === "interruption")).toBe(true);
+    const r = measurements.find((m) => m.kind === "response");
+    if (r?.kind !== "response") throw new Error("the answer was not measured");
+    expect(r.seconds).toBeCloseTo(1.4, 1);
+    expect(r.aiStart).toBeCloseTo(1, 1);
+  });
+
+  it("a short 'mm-hm' after the user stops is still not a question", () => {
+    const aiDb = (t: number) => (t >= 3.4 && t < 3.8 ? -22 : QUIET);
+    const micDb = (t: number) => ((t >= 1 && t < 3) || (t >= 4.5 && t < 6) ? -25 : QUIET);
+    const prob = (t: number) => ((t >= 1.02 && t < 3) || (t >= 4.52 && t < 6) ? 0.9 : 0.02);
+    const { measurements } = run(frames(0, 7, micDb, aiDb), prob);
+    expect(measurements.some((m) => m.kind === "response")).toBe(false);
+  });
+
   it("separates the first sound ('mm') from the first real words", () => {
     const micDb = (t: number) => (t >= 1 && t < 2 ? -25 : QUIET);
     const prob = (t: number) => (t >= 1.02 && t < 2 ? 0.9 : 0.02);
