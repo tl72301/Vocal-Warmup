@@ -37,6 +37,7 @@ describe("round content", () => {
       ...MODES.flatMap((m) => [gameStart(m, long, { resumed: false }), gameStart(m, long, { resumed: true })]),
       gameNext(long),
       gameNext({ ...long, kind: "follow_up" }),
+      gameNext(long, false, { afterOpening: true }),
       gameNudge(long),
       gameNudge(null),
       gameMoveOn(true),
@@ -52,6 +53,16 @@ describe("round content", () => {
   it("Game speed lines that make the voice speak tell it never to grade", () => {
     const p = { kind: "question" as const, text: "Tell me about a project.", level: 2 };
     for (const t of [gameStart("interview", p, { resumed: false }), gameNudge(p), gameMoveOn(false), gameMoveOn(true), GAME_OFFER_END]) expect(t).toMatch(/Never grade, rate or count/);
+  });
+
+  it("the question after an opening waits for all of it, not the first pause", () => {
+    const p = { kind: "question" as const, text: "Who maintains it in five years?", level: 2 };
+    const t = gameNext(p, false, { afterOpening: true });
+    expect(t).toMatch(/whole opening/);
+    expect(t).toMatch(/pause of a few seconds.*is not the end/);
+    expect(t).toContain(p.text);
+    // An ordinary answer keeps the usual wording.
+    expect(gameNext(p)).not.toMatch(/opening/);
   });
 
   it("a cut-in speaks over the end of their sentence and doesn't stop for them", () => {

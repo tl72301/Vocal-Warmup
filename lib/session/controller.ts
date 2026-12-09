@@ -595,7 +595,7 @@ export class SessionController {
         case "queue":
           // The round is about to end: no new question, so it ends on a finished answer.
           if (this.windingDown) break;
-          this.voice?.addContext(gameNext(st.prompt, !!st.replace));
+          this.voice?.addContext(gameNext(st.prompt, !!st.replace, { afterOpening: this.game?.answeringOpener ?? false }));
           this.captionNext = st.prompt;
           this.log?.add("game", { step: "queue", kind: st.prompt.kind, level: st.prompt.level, text: st.prompt.text, replace: !!st.replace });
           break;
@@ -935,7 +935,9 @@ export class SessionController {
       }
       if (backchannel) this.log?.add("note", { backchannel: true });
       // Before the voice has asked anything this round (a late answer to the last drill, say), there is nothing to answer yet.
-      if (this.game && !this.paused && !backchannel && this.gameAskHeard) this.runGame(this.game.onResponse(seconds, mono()));
+      // When the voice turn they're answering began, in session time (to tell an opening cut short).
+      const voiceFrom = aiStart !== null && this.engine ? mono() - (real(this.engine.now()) - real(aiStart)) : undefined;
+      if (this.game && !this.paused && !backchannel && this.gameAskHeard) this.runGame(this.game.onResponse(seconds, mono(), voiceFrom));
     }
     if (m.kind === "interruption") {
       this.log?.add("interruption", undefined, m.onset);

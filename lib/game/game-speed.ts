@@ -19,7 +19,9 @@ import type { Thresholds } from "@/lib/scoring/score";
  *   gentle move-on at the next pause; if they're still going a few seconds
  *   later, the voice cuts in politely.
  * - The opening is theirs. It is never cut into: only an opening running well
- *   past its window gets a move-on, at a clear pause.
+ *   past its window gets a move-on, at a clear pause. If the voice takes a turn
+ *   before the opening has had a fair run (in a pause mid-opening, say), what
+ *   they say next is likely the rest of it, so it keeps the same protection.
  * - Early end: with a baseline, two answers in a row at the user's sharp level
  *   (their own fastest typical start) after 70% of the session → offer to stop.
  * - Build up, then land: it should leave you confident.
@@ -63,6 +65,12 @@ export const ANSWER_WINDOW_SEC: Record<Mode, readonly number[]> = {
 export const CUT_IN_AFTER_SEC = 8;
 /** An opening is left alone until this long past the top of its window; then a move-on at a clear pause, never a cut-in. */
 export const OPENER_GRACE_SEC = 30;
+/**
+ * A fair run for an opening without a target length. If the voice takes a turn sooner (or, with a
+ * target, before its lower bound), the opening may have been cut short, so the next answer is
+ * treated as the rest of it.
+ */
+export const OPENER_MIN_SEC = 20;
 
 export type PromptKind = "opener" | "question" | "follow_up";
 
@@ -128,6 +136,8 @@ export class GameSpeed {
   private movedOnAt: number | null = null;
   /** The voice has been told to cut in on this answer. */
   private cutIn = false;
+  /** The voice took a turn before the opening had a fair run: when the opening began, so this answer still counts as it. */
+  private openingFrom: number | null = null;
   private lastUserSpeech = -Infinity;
   private nudgedFor: number | null = null;
   /** The last third of the round: no harder questions, familiar ground. */
@@ -143,9 +153,9 @@ export class GameSpeed {
     return this.offered;
   }
 
-  /** The user is answering the opener (for the move-on's wording). */
+  /** The user is giving their opening, or carrying it on after the voice spoke too soon (for the voice's wording). */
   get answeringOpener(): boolean {
-    return this.current?.prompt.kind === "opener";
+    return this.current?.prompt.kind === "opener" || this.openingFrom !== null;
   }
 
   /** Round start: the first prompt is the opener (Interview, Presentation) or a first question. */
@@ -164,14 +174,22 @@ export class GameSpeed {
     // What the voice said before the pause is old news: no freeze until it has spoken again.
     this.freezeAfter = now;
     this.answerStart = null;
+    this.openingFrom = null;
     this.queued = null;
     return [this.ask(this.next(false), true)];
   }
 
-  /** The user started answering after the voice stopped, `seconds` after it stopped. */
-  onResponse(seconds: number, now: number): GameStep[] {
+  /**
+   * The user started answering after the voice stopped, `seconds` after it stopped.
+   * `voiceFrom`: when that voice turn began, if known (else its end is used).
+   */
+  onResponse(seconds: number, now: number, voiceFrom?: number): GameStep[] {
     if (this.startedAt === null) return [];
     const out: GameStep[] = [];
+    // Did the voice speak before their opening had a fair run? Then this is probably the rest of it.
+    const opening = this.openingFrom ?? (this.current?.prompt.kind === "opener" ? this.answerStart : null);
+    const fairRun = this.opts.openerWindow?.[0] ?? OPENER_MIN_SEC;
+    this.openingFrom = opening !== null && (voiceFrom ?? now - seconds) - opening < fairRun ? opening : null;
     // The queued prompt has now been asked; it is what they are answering.
     if (this.queued) {
       this.current = this.queued;
@@ -261,9 +279,10 @@ export class GameSpeed {
     }
     // An answer that runs long: move on at the next natural pause, then cut in if they're still going.
     if (this.answerStart !== null && !this.cutIn && i.now - this.lastUserSpeech < STILL_ANSWERING_SEC) {
-      const opener = this.current?.prompt.kind === "opener";
+      const opener = this.answeringOpener;
       const window = opener ? (this.opts.openerWindow?.[1] ?? ANSWER_WINDOW_SEC[this.opts.mode][this.level - 1] + 30) : ANSWER_WINDOW_SEC[this.opts.mode][this.level - 1];
-      const elapsed = i.now - this.answerStart;
+      // An opening carried on after the voice spoke too soon is timed from where it began.
+      const elapsed = i.now - (this.openingFrom ?? this.answerStart);
       if (opener) {
         // Never cut into their opening; only one far past its window gets a move-on, at a clear pause.
         if (this.movedOnAt === null && elapsed >= window + OPENER_GRACE_SEC) {

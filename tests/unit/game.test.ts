@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { builtinBank } from "@/content/game";
 import { OpenerTimer } from "@/lib/drills/opener";
-import { ANSWER_WINDOW_SEC, CUT_IN_AFTER_SEC, FREEZE_SEC, GameSpeed, OPENER_GRACE_SEC, HARD_LEVEL, LAND_MAX_LEVEL, START_LEVEL, fastSec, type GameStep } from "@/lib/game/game-speed";
+import { ANSWER_WINDOW_SEC, CUT_IN_AFTER_SEC, FREEZE_SEC, GameSpeed, OPENER_GRACE_SEC, OPENER_MIN_SEC, HARD_LEVEL, LAND_MAX_LEVEL, START_LEVEL, fastSec, type GameStep } from "@/lib/game/game-speed";
 import { levelOf } from "@/lib/plan/types";
 import { DEFAULT_THRESHOLDS } from "@/lib/scoring/score";
 
@@ -320,6 +320,74 @@ describe("Game speed", () => {
       for (let t = onset; t <= onset + 40; t += 0.1) if (tick(g, t, { userSpeaking: true }).some((x) => x.type === "move_on")) moves.push(t - onset);
       expect(moves).toEqual([]);
     }
+  });
+
+  /** Every move-on from `from` to `to` while they keep talking (a short breath every 6 s), as seconds after `from`. */
+  function talk(g: GameSpeed, from: number, to: number) {
+    const steps: { t: number; cutIn: boolean }[] = [];
+    for (let t = from; t <= to; t += 0.1) {
+      const breath = (t - from) % 6 > 5.6;
+      for (const x of tick(g, t, { userSpeaking: !breath })) if (x.type === "move_on") steps.push({ t: Math.round((t - from) * 10) / 10, cutIn: x.cutIn });
+    }
+    return steps;
+  }
+
+  it("an opening the voice cut short keeps its protection: the rest of it is never cut into", () => {
+    // A real session: a 7-second start to a one-minute pitch, a 4-second pause, and the voice asked a
+    // question. The pitch carried on for 34 s and was cut into near its last line.
+    const g = make({ mode: "quick", bank: builtinBank("quick"), openerWindow: null });
+    g.start(177.3);
+    g.onResponse(1.4, 184.7); // the opening starts
+    tick(g, 191.4, { userSpeaking: true });
+    g.onResponse(1.45, 202.5, 195.4); // the voice spoke at 195.4; they carry on with the pitch
+    expect(g.answeringOpener).toBe(true);
+    const steps = talk(g, 202.5, 270);
+    expect(steps.filter((x) => x.cutIn)).toEqual([]);
+    // Only the opening's own gentle move-on, long after the pitch ended (237 s), timed from where it began.
+    for (const x of steps) expect(202.5 + x.t).toBeGreaterThanOrEqual(184.7 + ANSWER_WINDOW_SEC.quick[g.level - 1] + 30 + OPENER_GRACE_SEC - 0.1);
+  });
+
+  it("the same holds with a target length: the voice speaking before its lower bound doesn't end the opening", () => {
+    const g = make({ mode: "presentation", bank: builtinBank("presentation"), openerWindow: [26, 35] });
+    g.start(0);
+    g.onResponse(1.5, 5);
+    g.onResponse(1.5, 22, 17); // the voice spoke 12 s in
+    expect(g.answeringOpener).toBe(true);
+    // Nothing until the top of the window plus the grace, counted from the opening's start; never a cut-in.
+    const steps = talk(g, 22, 90);
+    expect(steps).toHaveLength(1);
+    expect(steps[0].cutIn).toBe(false);
+    expect(22 + steps[0].t).toBeCloseTo(5 + 35 + OPENER_GRACE_SEC, 0);
+  });
+
+  it("an opening that had a fair run ends there: a long answer after it is moved on, then cut into", () => {
+    for (const [mode, window] of [["quick", null], ["presentation", [26, 35]]] as const) {
+      const g = make({ mode, bank: builtinBank(mode), openerWindow: window ? [...window] : null });
+      g.start(0);
+      g.onResponse(1.5, 5);
+      const voiceAt = 5 + (window ? window[0] : OPENER_MIN_SEC) + 2;
+      g.onResponse(1.5, voiceAt + 6, voiceAt);
+      expect(g.answeringOpener).toBe(false);
+      const steps = talk(g, voiceAt + 6, voiceAt + 70);
+      expect(steps.map((x) => x.cutIn)).toEqual([false, true]);
+      expect(steps[1].t).toBeLessThan(45);
+    }
+  });
+
+  it("the carried opening ends with the next voice turn after a fair run", () => {
+    const g = make({ mode: "quick", bank: builtinBank("quick"), openerWindow: null });
+    g.start(0);
+    g.onResponse(1.5, 5);
+    g.onResponse(1.5, 15, 10); // cut short at 5 s
+    expect(g.answeringOpener).toBe(true);
+    g.onResponse(1.5, 60, 55); // the voice asked again, 50 s after the opening began
+    expect(g.answeringOpener).toBe(false);
+    // Without the voice turn's start, its end stands in (here 13.5 s in: still cut short).
+    const h = make({ mode: "quick", bank: builtinBank("quick"), openerWindow: null });
+    h.start(0);
+    h.onResponse(1.5, 5);
+    h.onResponse(1.5, 20);
+    expect(h.answeringOpener).toBe(true);
   });
 
   it("a long answer to a question (not the opening) is moved on, then cut into, well before the old 50 s window", () => {

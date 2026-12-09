@@ -113,8 +113,13 @@ export function gameStart(mode: Mode, first: Prompt, opts: { resumed: boolean })
   return `${lead}${hold} From now on the app gives you each next question as context. Ask them one at a time, in your own natural words, keeping their meaning. ${NOTICE} Then ask the next one. ${GAME_STYLE[mode]} ${ALWAYS}`;
 }
 
-/** Silent context (thinking.append) while they answer: what to ask next. */
-export function gameNext(p: Prompt, replace = false): string {
+/**
+ * Silent context (thinking.append) while they answer: what to ask next. `afterOpening`: they're giving
+ * their opening, so the question waits until all of it is done, not the first pause.
+ */
+export function gameNext(p: Prompt, replace = false, opts: { afterOpening?: boolean } = {}): string {
+  if (opts.afterOpening && !replace)
+    return `Next, once they have finished their whole opening: wait until they say they're done or clearly stop for good. A pause of a few seconds, even after a full sentence, is not the end; stay silent through it. Then thank them warmly for the opening in a few words and ask: ${quote(p.text)}`;
   if (replace) return `Change of plan: drop the question you were given to ask next. Instead, once they finish this answer, acknowledge it in a few words, then ask: ${quote(p.text)}`;
   if (p.kind === "follow_up") return `Next, once they finish this answer: ask this short follow-up about what they just said: ${quote(p.text)}`;
   return `Next, once they finish this answer: acknowledge it in a few words (if one thing in it genuinely worked, name that), then ask: ${quote(p.text)}`;
