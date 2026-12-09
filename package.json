@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "A 5-15 minute voice warm-up that ends just before your talk, pitch, exam or interview.",
-  "homepage": "https://vocalwarmuptest.vercel.app",
+  "homepage": "https://vocalwarmup-app.vercel.app",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -5,7 +5,7 @@ pitch, an oral exam, a hard conversation, a negotiation, a podcast, a toast, an 
 start it shortly before, a friendly conversation turns into game-speed questions on your own
 material, and it ends three minutes before your moment starts.
 
-**Try it:** [vocalwarmuptest.vercel.app](https://vocalwarmuptest.vercel.app) (the hosted demo: five-minute
+**Try it:** [vocalwarmup-app.vercel.app](https://vocalwarmup-app.vercel.app) (the hosted demo: five-minute
 warm-ups, a few a day; best on a laptop with headphones).
 
 ![Vocal Warmup: setup, mic check, the session with the gap closing, and the scorecard](.github/demo.gif)
