@@ -1,12 +1,15 @@
-import { ANSWER_WINDOW_SEC, CUT_IN_AFTER_SEC, FREEZE_SEC, OPENER_GRACE_SEC, OPENER_MIN_SEC, START_LEVEL } from "@/lib/game/game-speed";
+import { ANSWER_WINDOW_SEC, CUT_IN_AFTER_SEC, FREEZE_SEC, LAST_QUESTION_SEC, OPENER_GRACE_SEC, OPENER_MIN_SEC, START_LEVEL } from "@/lib/game/game-speed";
 import { loggedDecisions, openerWindowFor, replayDecisions, type Decisions } from "./replay";
 import { factsOf, roundAt, turnsOf, type ExportedSession, type Facts, type NumbersFile, type Round, type Sound, type Turn } from "./session";
+import { REPLY_MAX_SEC } from "@/lib/session/wind-down";
 
 /**
  * Checks an exported session ("Download my numbers") for the glitches real
  * sessions have shown: an answer that was never measured, an opening that
- * wasn't caught or was cut into, a long answer that was never moved on, too
- * few answers for a score, a late end. Decisions are checked twice: as the
+ * wasn't caught or was cut into, a long answer that was never moved on (or
+ * one cut into when no other question could fit), an opening lost to a pause,
+ * a silence before the next round, too few answers for a score, a late end.
+ * Decisions are checked twice: as the
  * session ran (its log), and as today's code would decide on the same sounds
  * (lib/check/replay.ts), so a file shows both the bug and whether it is fixed.
  * Pure; times are session seconds.
@@ -36,12 +39,18 @@ const SPOKEN = new Set(["loosen", "game", "lockin"]);
 const ANSWER_WITHIN_SEC = 6;
 /** Matching a measured onset with a heard one. */
 const SAME_SEC = 0.15;
+/** Silence before the next round, after the partner wrapped up, that a person notices. */
+const DEAD_AIR_SEC = 4;
 
 const ROUND_NAMES: Record<string, string> = { loosen: "Loosen up", speed: "Speed", game: "Game speed", lockin: "Lock in", check1: "Number check", check2: "Number check", rest: "Rest" };
 
 function where(f: Facts, t: number): string {
   const r = roundAt(f, t);
-  return r ? `${ROUND_NAMES[r.id] ?? r.id} +${(t - r.start).toFixed(1)} s` : `${t.toFixed(1)} s`;
+  if (!r) return `${t.toFixed(1)} s`;
+  // Timed from the round's start, not from a resume.
+  let i = f.rounds.indexOf(r);
+  while (i > 0 && f.rounds[i].resumed && f.rounds[i - 1].id === r.id) i--;
+  return `${ROUND_NAMES[r.id] ?? r.id} +${(t - f.rounds[i].start).toFixed(1)} s`;
 }
 
 const secs = (x: number) => `${Math.round(x)} s`;
@@ -92,7 +101,7 @@ function askedLevel(d: Decisions, t: number): number {
  * took before it had a fair run (the window's lower bound, or 20 s), to the
  * last speech before the partner's first turn after that.
  */
-export function openingIn(s: ExportedSession, f: Facts, r: Round): { from: number; to: number; early: Turn[] } | null {
+export function openingIn(s: ExportedSession, f: Facts, r: Round): { from: number; to: number; early: Turn[]; ended: boolean } | null {
   if (r.resumed) return null;
   const ask = s.timeline.find((e) => e.type === "game" && e.data?.step === "ask" && e.t >= r.start - 0.5 && e.t < r.end);
   if (ask?.data?.kind !== "opener") return null;
@@ -106,22 +115,47 @@ export function openingIn(s: ExportedSession, f: Facts, r: Round): { from: numbe
   const ends = inRound.find((p) => p.start >= u0.start + fair);
   const until = Math.min(ends?.start ?? r.end, r.end);
   const to = Math.max(u0.end, ...f.user.filter((u) => u.start >= u0.start && u.start < until).map((u) => u.end));
-  return { from: u0.start, to, early };
+  return { from: u0.start, to, early, ended: !!ends && ends.start < r.end };
 }
+
+/**
+ * The rest of an opening after a pause, when the session carried it on: from their
+ * first speech after the resume to their last before the partner's first turn after that.
+ */
+function carriedOn(f: Facts, r: Round, prompts: Turn[]): { from: number; to: number } | null {
+  const u0 = f.user.find((u) => u.start >= r.start && u.start < r.end);
+  if (!u0) return null;
+  const ends = prompts.find((p) => p.start > u0.start + 1 && p.start < r.end);
+  const until = ends?.start ?? r.end;
+  return { from: u0.start, to: Math.max(u0.end, ...f.user.filter((u) => u.start >= u0.start && u.start < until).map((u) => u.end)) };
+}
+
+/** The ask a Game speed round (or its resumption) began with. */
+const askAt = (d: Decisions, r: Round) => d.steps.find((x) => x.step === "ask" && Math.abs(x.t - r.start) < 0.5);
 
 /** Findings that depend on what the session decided (as it ran, or with today's code). */
 export function decisionFindings(s: ExportedSession, f: Facts, d: Decisions): Finding[] {
   const out: Finding[] = [];
   const turns = turnsOf(f);
   const prompts = turns.filter((x) => x.prompt);
-  const opening = new Map<Round, { from: number; to: number } | null>();
+  const opening = new Map<Round, ReturnType<typeof openingIn>>();
 
   // Game speed: the opening and the long answers.
   for (const r of f.rounds.filter((x) => x.id === "game")) {
     const inRound = prompts.filter((p) => p.start >= r.start - 0.5 && p.start < r.end);
     const o = openingIn(s, f, r);
     opening.set(r, o);
-    const openingEnd = o?.to ?? r.start;
+    // Resumed mid-opening: carried on (today's code), or a new question asked over it.
+    const before = f.rounds[f.rounds.indexOf(r) - 1];
+    const left = r.resumed && before?.id === "game" ? opening.get(before) : null;
+    const carried = left && !left.ended && askAt(d, r)?.carryOn ? carriedOn(f, r, inRound) : null;
+    if (left && !left.ended && askAt(d, r) && !askAt(d, r)!.carryOn)
+      out.push({ severity: "problem", code: "opening_lost_to_pause", t: r.start, text: `${where(f, r.start)}: you paused ${secs(before.end - left.from)} into your opening; on resume the partner was told to ask a new question instead of letting you finish it.` });
+    const openingEnd = o?.to ?? carried?.to ?? r.start;
+    // In the round's last stretch no other question fits: no move-on (a cut-in comes 8 s after one, at the latest).
+    const lastCall = r.start + r.plannedSec - LAST_QUESTION_SEC;
+    for (const m of d.steps.filter((x) => x.step === "move_on" && x.t >= r.start && x.t < r.end && x.t > lastCall + (x.cutIn ? CUT_IN_AFTER_SEC : 0) + 1))
+      out.push({ severity: "problem", code: "late_move_on", t: m.t, text: `${where(f, m.t)}: the partner was ${m.cutIn ? "told to cut in" : "asked to move on"} with ${secs(r.start + r.plannedSec - m.t)} left in the round, too late for another question.` });
     if (o) {
       if (!measuredAt(f, d, o.from))
         out.push({ severity: "problem", code: "opening_missed", t: o.from, text: `${where(f, o.from)}: your opening (${secs(o.to - o.from)}) wasn't measured as an answer, so the next answer would be taken for the opening.` });
@@ -143,16 +177,17 @@ export function decisionFindings(s: ExportedSession, f: Facts, d: Decisions): Fi
       const talkEnd = Math.max(u.end, ...f.user.filter((x) => x.start >= u.start && x.start < until).map((x) => x.end));
       const level = askedLevel(d, p.start);
       const window = ANSWER_WINDOW_SEC[s.mode][level - 1];
-      const room = Math.min(until, r.windDown ?? r.end) - u.start;
+      const room = Math.min(until, r.windDown ?? r.end, lastCall) - u.start;
+      const roomToCut = Math.min(until, r.windDown ?? r.end, lastCall + CUT_IN_AFTER_SEC) - u.start;
       const moves = d.steps.filter((x) => x.step === "move_on" && x.t >= u.start && x.t <= talkEnd + 1);
       for (const m of moves)
         if (m.t - u.start < window - 1.5) out.push({ severity: "problem", code: "moved_on_early", t: m.t, text: `${where(f, m.t)}: the partner was asked to move on ${secs(m.t - u.start)} into an answer (window ${secs(window)}).` });
       // Past its window (with a little slack for the next tick), the partner should be asked to move on,
-      // and if they're still going 8 s later, to cut in; unless the round is already winding down.
+      // and if they're still going 8 s later, to cut in; unless the round is in its last stretch.
       const ran = talkEnd - u.start;
       if (ran >= window + 3 && room >= window + 3 && !moves.length)
         out.push({ severity: "problem", code: "long_answer", t: u.start, text: `${where(f, u.start)}: an answer ran ${secs(ran)} and the partner was never asked to move on (window ${secs(window)}).` });
-      else if (ran >= window + CUT_IN_AFTER_SEC + 3 && room >= window + CUT_IN_AFTER_SEC + 3 && moves.length && !moves.some((m) => m.cutIn))
+      else if (ran >= window + CUT_IN_AFTER_SEC + 3 && roomToCut >= window + CUT_IN_AFTER_SEC + 3 && moves.length && !moves.some((m) => m.cutIn))
         out.push({ severity: "problem", code: "no_cut_in", t: moves[0].t, text: `${where(f, moves[0].t)}: an answer ran ${secs(ran)}; the partner was asked to move on but never told to cut in.` });
     }
   }
@@ -167,12 +202,37 @@ export function decisionFindings(s: ExportedSession, f: Facts, d: Decisions): Fi
       out.push({ severity: "problem", code: "answer_missed", t: u.start, text: `${where(f, u.start)}: you answered ${(u.start - p.end).toFixed(1)} s after the partner's question, but no answer was measured.` });
   }
 
-  // Enough Game speed answers for a Warm-up score.
+  // Silence at a round's end: the partner wrapped up, asked nothing, and nobody spoke until the next round.
+  for (let i = 0; i + 1 < f.rounds.length; i++) {
+    const r = f.rounds[i];
+    const n = f.rounds[i + 1];
+    if (r.windDown === null || n.id === r.id || n.resumed) continue;
+    // Today's code (or the session) may have started the next round early.
+    const at = d.advances.find((x) => x.round === r.id && x.t >= r.windDown! - 0.5 && x.t <= n.start + 0.5)?.t ?? n.start;
+    // A breath or a click from the mic doesn't break a silence.
+    const sounds = [...f.ai.map((a) => ({ ...a, ai: true })), ...f.user.filter(substantial).map((u) => ({ ...u, ai: false }))].filter((x) => x.start < at);
+    const voice = sounds.filter((x) => x.ai);
+    if (!voice.length) continue;
+    const w = voice.reduce((a, b) => (b.end > a.end ? b : a));
+    if (w.start < r.windDown || w.q) continue;
+    // Speech after the wrap-up is owed a response, unless it was a short reply to it ("thanks!").
+    const after = sounds.filter((x) => !x.ai && x.end > w.end + 0.3);
+    const from = Math.min(...after.map((x) => x.start));
+    const to = Math.max(w.end, ...after.map((x) => x.end));
+    if (after.length && (from < w.end - 0.2 || to - from > REPLY_MAX_SEC)) continue;
+    if (at - to < DEAD_AIR_SEC) continue;
+    const whose = after.length ? "your reply to the partner's wrap-up" : "the partner wrapped up";
+    out.push({ severity: "problem", code: "dead_air", t: to, text: `${where(f, to)}: ${secs(at - to)} of silence after ${whose}, before ${ROUND_NAMES[n.id] ?? n.id} started.` });
+  }
+
+  // Enough Game speed answers for a Warm-up score (across a pause, too).
   for (const r of f.rounds.filter((x) => x.id === "game" && !x.resumed)) {
     const o = opening.get(r);
+    let end = r.end;
+    for (let i = f.rounds.indexOf(r) + 1; i < f.rounds.length && f.rounds[i].id === "game" && f.rounds[i].resumed; i++) end = f.rounds[i].end;
     const answers = d.responses.filter((x) => {
       const t = f.clock.toWall(x.onset);
-      return t >= r.start && t < r.end && !x.backchannel && x.seconds < FREEZE_SEC && !(o && Math.abs(o.from - t) < 0.05);
+      return t >= r.start && t < end && !x.backchannel && x.seconds < FREEZE_SEC && !(o && Math.abs(o.from - t) < 0.05);
     });
     if (answers.length < 3) out.push({ severity: "note", code: "few_answers", t: r.start, text: `Game speed: ${answers.length} answer${answers.length === 1 ? "" : "s"} measured after the opening (a Warm-up score needs 3).` });
   }
@@ -191,7 +251,14 @@ export function sessionNotes(s: ExportedSession, f: Facts): Finding[] {
   if (ducks.length) out.push({ severity: "note", code: "barge_mute", t: ducks[0].t, text: `The partner was muted on this device ${ducks.length} time${ducks.length === 1 ? "" : "s"} because you seemed to talk over it, first at ${where(f, ducks[0].t)}.` });
   for (const r of f.rounds.filter((x) => x.id === "game")) {
     const o = openingIn(s, f, r);
-    if (o) out.push({ severity: "note", code: "opening", t: o.from, text: `${where(f, o.from)}: your opening ran ${secs(o.to - o.from)}.` });
+    // Carried on after a pause: both halves.
+    const n = f.rounds[f.rounds.indexOf(r) + 1];
+    const carried =
+      o && !o.ended && n?.id === "game" && n.resumed && s.timeline.some((e) => e.type === "game" && e.data?.step === "ask" && e.data?.carryOn === true && Math.abs(e.t - n.start) < 0.5)
+        ? carriedOn(f, n, turnsOf(f).filter((p) => p.prompt && p.start >= n.start - 0.5 && p.start < n.end))
+        : null;
+    if (o && carried) out.push({ severity: "note", code: "opening", t: o.from, text: `${where(f, o.from)}: your opening ran ${secs(o.to - o.from)} before the pause and ${secs(carried.to - carried.from)} after it.` });
+    else if (o) out.push({ severity: "note", code: "opening", t: o.from, text: `${where(f, o.from)}: your opening ran ${secs(o.to - o.from)}.` });
     for (const p of o?.early ?? []) {
       const before = f.user.filter((u) => u.start < p.start);
       const lastEnd = before.length ? Math.max(...before.map((u) => u.end)) : p.start;

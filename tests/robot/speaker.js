@@ -6,7 +6,8 @@
 // booleans only). It answers a second or so after the partner stops, keeps
 // going through an "mm-hm", stops when the partner really cuts in (unless the
 // line is protected, like an opening it was told to carry on with), and can
-// add the partner's own voice as a short echo when it starts talking.
+// add the partner's own voice as a short echo when it starts talking. A line
+// can press Pause for a few seconds and then Resume ({ pause: seconds }).
 (() => {
   const cfg = window.__robotConfig;
   if (!cfg) return;
@@ -53,7 +54,14 @@
     return new MediaStream([dest.stream.getAudioTracks()[0].clone()]);
   };
 
-  // ---- Speaking: a line is a list of clip names and pauses (seconds).
+  // ---- The session's own buttons, pressed the way a person would.
+  function press(label) {
+    const b = [...document.querySelectorAll("button")].find((x) => x.textContent?.trim() === label && !x.disabled);
+    if (b) b.click();
+    note(b ? "press" : "missing", { name: label });
+  }
+
+  // ---- Speaking: a line is a list of clip names, pauses (seconds) and button presses.
   let line = null; // { id, protect, cancelled, src, gain }
   let lineId = 0;
   let lastSpokeEnd = 0;
@@ -83,11 +91,17 @@
   async function say(items, { protect = false, why = "" } = {}) {
     stop("replaced");
     const me = (line = { id: ++lineId, protect, cancelled: false, src: null, gain: null });
-    note("say", { items: items.join(" "), protect, why });
+    note("say", { items: items.map((x) => (typeof x === "object" ? `[pause ${x.pause} s]` : x)).join(" "), protect, why });
     for (const it of items) {
       if (me.cancelled) break;
       if (typeof it === "number") await new Promise((r) => setTimeout(r, it * 1000));
-      else await playClip(it);
+      else if (typeof it === "object") {
+        // Pause the session for a moment, then carry on where it left off.
+        press("Pause");
+        await new Promise((r) => setTimeout(r, it.pause * 1000));
+        press("Resume");
+        await new Promise((r) => setTimeout(r, 1000));
+      } else await playClip(it);
     }
     if (line === me) {
       line = null;

@@ -17,11 +17,14 @@ import type { Thresholds } from "@/lib/scoring/score";
  *   question is followed by its pre-planned follow-up ("why?", "a number?").
  * - An answer that runs past its window (shorter at higher levels) gets a
  *   gentle move-on at the next pause; if they're still going a few seconds
- *   later, the voice cuts in politely.
+ *   later, the voice cuts in politely. No move-on starts in the round's last
+ *   stretch: there's no time left for another question, so the round ends on
+ *   their answer.
  * - The opening is theirs. It is never cut into: only an opening running well
  *   past its window gets a move-on, at a clear pause. If the voice takes a turn
  *   before the opening has had a fair run (in a pause mid-opening, say), what
  *   they say next is likely the rest of it, so it keeps the same protection.
+ *   A pause mid-opening doesn't end it either: on resume they carry on.
  * - Early end: with a baseline, two answers in a row at the user's sharp level
  *   (their own fastest typical start) after 70% of the session → offer to stop.
  * - Build up, then land: it should leave you confident.
@@ -63,6 +66,13 @@ export const ANSWER_WINDOW_SEC: Record<Mode, readonly number[]> = {
 };
 /** Still talking this long after the move-on at the next pause: the voice cuts in politely. */
 export const CUT_IN_AFTER_SEC = 8;
+/**
+ * With less than this left in the round, no move-on (so no cut-in after it either):
+ * another question wouldn't fit before the round winds down. A cut-in 18 s before the
+ * end asked a question the voice was told, seconds later, not to follow up, and the
+ * round ended in silence. A cut-in after an earlier move-on comes at least 22 s before.
+ */
+export const LAST_QUESTION_SEC = 30;
 /** An opening is left alone until this long past the top of its window; then a move-on at a clear pause, never a cut-in. */
 export const OPENER_GRACE_SEC = 30;
 /**
@@ -81,8 +91,8 @@ export interface Prompt {
 }
 
 export type GameStep =
-  /** Say this now (round start or after a resume). */
-  | { type: "ask"; prompt: Prompt; resumed: boolean }
+  /** Say this now (round start or after a resume). `carryOn`: they paused mid-opening; invite them to go on with it. */
+  | { type: "ask"; prompt: Prompt; resumed: boolean; carryOn?: boolean }
   /** Silent context: ask this once they finish the current answer. `replace`: instead of the one handed over before. */
   | { type: "queue"; prompt: Prompt; replace?: boolean }
   /** They froze: a gentle nudge, with an easier prompt to offer. */
@@ -112,6 +122,8 @@ export interface GameTick {
   progress: number;
   /** Fraction of this Game speed round elapsed, 0–1 (for the landing). */
   roundProgress?: number;
+  /** Seconds left until this Game speed round's planned end (no move-on in its last stretch). */
+  roundLeftSec?: number;
 }
 
 export function fastSec(t: Thresholds): number {
@@ -146,6 +158,14 @@ export class GameSpeed {
   private comfort = 0;
   /** A freeze only counts for a voice turn that ended after this (round start, or the last resume). */
   private freezeAfter = -Infinity;
+  /** The round's opening prompt, if it has one. */
+  private opener: Prompt | null = null;
+  /** The last tick (ticks stop while the session is paused) and the voice's last sound. */
+  private lastTickAt: number | null = null;
+  private lastAiSpeech = -Infinity;
+  /** Resumed mid-opening: when, and when the user first spoke again after it. */
+  private carryOnFrom: number | null = null;
+  private spokeAfterResume: number | null = null;
 
   constructor(readonly opts: GameOptions) {}
 
@@ -165,17 +185,41 @@ export class GameSpeed {
     const first: { prompt: Prompt; question: BankQuestion | null } = opener
       ? { prompt: { kind: "opener", text: opener, level: this.level }, question: null }
       : this.next(false);
+    if (first.prompt.kind === "opener") this.opener = first.prompt;
     return [this.ask(first, false)];
   }
 
-  /** After a pause or a dropped voice: a fresh prompt at the current level. */
+  /**
+   * After a pause or a dropped voice: a fresh prompt at the current level. Paused
+   * during the opening (the voice hasn't spoken since it had a fair run), they carry
+   * on with it instead, still protected and timed without the pause; before they
+   * began it, it's asked again.
+   */
   resume(now: number): GameStep[] {
     this.startedAt ??= now;
     // What the voice said before the pause is old news: no freeze until it has spoken again.
     this.freezeAfter = now;
+    this.movedOnAt = null;
+    this.cutIn = false;
+    const openedAt = this.openingFrom ?? (this.current?.prompt.kind === "opener" ? this.answerStart : null);
+    const fairRun = this.opts.openerWindow?.[0] ?? OPENER_MIN_SEC;
+    if (this.opener && openedAt !== null && this.lastAiSpeech < openedAt + fairRun) {
+      // The opening so far, without the pause (ticks stop while paused).
+      this.openingFrom = now - Math.max(0, (this.lastTickAt ?? now) - openedAt);
+      this.answerStart = now;
+      this.carryOnFrom = now;
+      this.spokeAfterResume = null;
+      const out: GameStep[] = [{ type: "ask", prompt: this.opener, resumed: true, carryOn: true }];
+      // A new voice needs the next question again.
+      if (this.queued) out.push({ type: "queue", prompt: this.queued.prompt });
+      return out;
+    }
     this.answerStart = null;
     this.openingFrom = null;
+    this.carryOnFrom = null;
     this.queued = null;
+    // They hadn't begun it: ask for it again.
+    if (this.opener && this.current?.prompt.kind === "opener" && openedAt === null) return [this.ask({ prompt: this.opener, question: null }, true)];
     return [this.ask(this.next(false), true)];
   }
 
@@ -185,6 +229,18 @@ export class GameSpeed {
    */
   onResponse(seconds: number, now: number, voiceFrom?: number): GameStep[] {
     if (this.startedAt === null) return [];
+    // Back from a pause mid-opening: their first words after the welcome-back are the rest of the opening.
+    if (this.carryOnFrom !== null) {
+      const resumedBefore = this.spokeAfterResume !== null && this.spokeAfterResume < (voiceFrom ?? now - seconds) - 0.3;
+      this.carryOnFrom = null;
+      if (!resumedBefore) {
+        this.answerStart = now;
+        this.movedOnAt = null;
+        this.cutIn = false;
+        this.nudgedFor = null;
+        return [];
+      }
+    }
     const out: GameStep[] = [];
     // Did the voice speak before their opening had a fair run? Then this is probably the rest of it.
     const opening = this.openingFrom ?? (this.current?.prompt.kind === "opener" ? this.answerStart : null);
@@ -238,7 +294,11 @@ export class GameSpeed {
   tick(i: GameTick): GameStep[] {
     if (this.startedAt === null) return [];
     const out: GameStep[] = [];
+    this.lastTickAt = i.now;
     if (i.userSpeaking) this.lastUserSpeech = i.now;
+    if (i.aiSpeaking) this.lastAiSpeech = i.now;
+    // They picked their opening up again before the voice said anything.
+    if (this.carryOnFrom !== null && this.spokeAfterResume === null && i.userSpeaking) this.spokeAfterResume = i.now;
     // The landing: from two thirds of the round, back to ground they've handled well.
     if (!this.landing && (i.roundProgress ?? 0) >= LAND_FROM) {
       this.landing = true;
@@ -278,6 +338,8 @@ export class GameSpeed {
       out.push({ type: "nudge", prompt: easier.prompt });
     }
     // An answer that runs long: move on at the next natural pause, then cut in if they're still going.
+    // No move-on starts in the round's last stretch: no other question would fit, so the round ends on this answer.
+    const late = (i.roundLeftSec ?? Infinity) < LAST_QUESTION_SEC;
     if (this.answerStart !== null && !this.cutIn && i.now - this.lastUserSpeech < STILL_ANSWERING_SEC) {
       const opener = this.answeringOpener;
       // Timed by the level of the question they're answering, not the one their quick start just earned.
@@ -287,12 +349,12 @@ export class GameSpeed {
       const elapsed = i.now - (this.openingFrom ?? this.answerStart);
       if (opener) {
         // Never cut into their opening; only one far past its window gets a move-on, at a clear pause.
-        if (this.movedOnAt === null && elapsed >= window + OPENER_GRACE_SEC) {
+        if (this.movedOnAt === null && !late && elapsed >= window + OPENER_GRACE_SEC) {
           this.movedOnAt = i.now;
           out.push({ type: "move_on", cutIn: false });
         }
       } else if (this.movedOnAt === null) {
-        if (elapsed >= window) {
+        if (elapsed >= window && !late) {
           this.movedOnAt = i.now;
           out.push({ type: "move_on", cutIn: false });
         }

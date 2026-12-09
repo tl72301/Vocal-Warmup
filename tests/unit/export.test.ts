@@ -18,4 +18,15 @@ describe("the numbers export's timeline", () => {
     expect(timelineOf(log)[3]).toEqual({ t: 4.2, type: "user_transcript", data: { words: 4 } });
     expect(timelineOf(log)[2]).toEqual({ t: 1.5, type: "ai_audio_start", at: 1.5 });
   });
+
+  it("keeps what the checker needs: an early hand-over and an opening carried on after a pause", () => {
+    const log: LogEvent[] = [
+      { t: 1000, type: "game", data: { step: "ask", kind: "opener", level: 2, carryOn: true, text: "SECRET opener" } },
+      { t: 2000, type: "note", data: { advance: "game", next: "lockin" } },
+    ];
+    expect(timelineOf(log)).toEqual([
+      { t: 1, type: "game", data: { step: "ask", kind: "opener", level: 2, carryOn: true } },
+      { t: 2, type: "note", data: { advance: "game", next: "lockin" } },
+    ]);
+  });
 });

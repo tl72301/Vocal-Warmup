@@ -230,8 +230,8 @@ They write their results and screenshots to `test-results/`.
 | `node tests/e2e/budget.mjs` | Budget mode end to end, with real API calls (needs a key) |
 | `node tests/e2e/proof.mjs` | Proof mode and a rest session, in real time (needs a key) |
 | `node tests/e2e/demo.mjs` | The hosted demo's limits, against a server in demo mode (no key needed) |
-| `node tests/robot/run.mjs` | Two whole warm-ups with a robot speaker (recorded lines as the microphone) against a deliberately messy test partner: a pause in the middle of an opening, echo, "mm-hm"s, stray words after a question. Then it checks the session's numbers file |
-| `npx tsx scripts/check-numbers.ts <file>` | Reads a "Download my numbers" file and lists what went wrong: an opening cut into, a long answer never moved on, an answer missed, a session that ran off time. It also replays the session through today's code |
+| `node tests/robot/run.mjs` | Three whole warm-ups with a robot speaker (recorded lines as the microphone) against a deliberately messy test partner: a pause in the middle of an opening, echo, "mm-hm"s, stray words after a question, the Pause button pressed mid-opening. Then it checks the session's numbers file |
+| `npx tsx scripts/check-numbers.ts <file>` | Reads a "Download my numbers" file and lists what went wrong: an opening cut into or lost to a pause, a long answer never moved on or cut into too late for another question, an answer missed, a silence before the next round, a session that ran off time. It also replays the session through today's code |
 
 The robot can also talk to the real voice: `VOICE=live BASE_URL=<a deployment> node tests/robot/run.mjs`
 (about 25 cents of OpenAI usage per warm-up, on that deployment's key). The Robot workflow

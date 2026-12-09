@@ -20,6 +20,8 @@ import { createPlayback, fadeElement } from "./webrtc";
  * little longer before taking a turn, so it jumps in at a real pause but not
  * at every breath. It ignores silent context (a move-on at the next pause),
  * so only a cut-in moves it, and it talks through anything said over it.
+ * Both follow the heads-up that a round is ending: after the user's next
+ * answer, a few words to wrap up and no question, then quiet until told more.
  * Used with the automated speaker (tests/robot).
  */
 
@@ -47,6 +49,8 @@ export class MockAdapter implements VoiceAdapter {
   private backchanneled = false;
   private turns = 0;
   private tails = 0;
+  /** Told the round is ending: wrap up after their answer, ask nothing new. */
+  private wrapping = false;
   private readonly messy = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("partner") === "messy";
 
   constructor(
@@ -109,6 +113,12 @@ export class MockAdapter implements VoiceAdapter {
     ) {
       this.userWasSpeaking = false;
       this.turns++;
+      if (this.wrapping) {
+        this.wrapping = false;
+        this.silentUntilInstructed = true;
+        this.speak(1.2, " Nice, thank you.");
+        return;
+      }
       // Mostly a full turn; now and then a very short follow-up question.
       if (Math.random() < 0.15) this.speak(0.9, SHORT_FOLLOW_UPS[this.turns % SHORT_FOLLOW_UPS.length]);
       else this.turn(1.5 + Math.random() * 2.5, TURNS[this.turns % TURNS.length]);
@@ -151,6 +161,7 @@ export class MockAdapter implements VoiceAdapter {
 
   instruct(_text: string, opts?: { speak?: boolean }): void {
     this.silentUntilInstructed = false;
+    this.wrapping = false;
     if (opts?.speak !== false) this.later(900, () => this.turn(2 + Math.random() * 1.5, " Here is the next one for you. What matters most about this?"));
   }
 
@@ -159,7 +170,9 @@ export class MockAdapter implements VoiceAdapter {
     this.later(1000, () => this.speak(Math.max(1.5, text.length / 14), ` ${text}`));
   }
 
-  addContext(): void {}
+  addContext(text?: string): void {
+    if (text?.startsWith("This part is about to end")) this.wrapping = true;
+  }
 
   setInputMuted(muted: boolean): void {
     this.inputMuted = muted;

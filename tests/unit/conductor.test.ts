@@ -199,6 +199,49 @@ describe("Conductor", () => {
     expect(fin.reason).toBe("wrapped_up");
   });
 
+  it("hands over early once a round's last exchange is done: the next round takes the time, the end doesn't move", () => {
+    const c = started({ mode: "quick", lengthMin: 5, eventStartsAtMs: null });
+    run(c, 0, 5);
+    const game = () => c.schedule.find((r) => r.id === "game")!;
+    run(c, 5.1, game().end - 20);
+    const { end: gameEnd } = game();
+    const lockEnd = c.schedule.find((r) => r.id === "lockin")!.end;
+    const endAt = c.endAt;
+    // Too early: only in a round's last seconds.
+    expect(c.advance(gameEnd - 16)).toEqual([]);
+    run(c, game().end - 19.9, gameEnd - 6);
+    const fx = c.advance(gameEnd - 6);
+    expect(fx.map((e) => e.type)).toEqual(["chime", "start_round"]);
+    const s = fx.find((e) => e.type === "start_round") as Extract<Effect, { type: "start_round" }>;
+    expect(s.round.id).toBe("lockin");
+    expect(s.round.start).toBeCloseTo(gameEnd - 6, 5);
+    expect(s.round.end).toBeCloseTo(lockEnd, 5);
+    expect(c.endAt).toBe(endAt);
+    // Lock in is the last round: nothing to hand over to.
+    expect(c.advance(lockEnd - 5)).toEqual([]);
+    const fin = run(c, gameEnd - 5.9, 400).find((x) => x.e.type === "finished")!.e as Extract<Effect, { type: "finished" }>;
+    expect(fin.reason).toBe("time");
+    expect(fin.plannedEnd).toBe(endAt);
+    expect(fin.at - fin.plannedEnd).toBeLessThanOrEqual(GRACE_SEC);
+  });
+
+  it("never hands over early into a number check, or while paused", () => {
+    const c = new Conductor({ mode: "interview", lengthMin: 10, eventStartsAtMs: null, proof: true });
+    c.beginPreflight();
+    c.startCountdown(0);
+    run(c, 0, 5);
+    const lock = () => c.schedule.find((r) => r.id === "lockin")!;
+    run(c, 5.1, lock().end - 5);
+    expect(c.schedule[c.index].id).toBe("lockin");
+    expect(c.advance(lock().end - 5)).toEqual([]);
+    const c2 = started({ mode: "quick", lengthMin: 5, eventStartsAtMs: null });
+    run(c2, 0, 5);
+    const game = c2.schedule.find((r) => r.id === "game")!;
+    run(c2, 5.1, game.end - 8);
+    c2.pause(game.end - 8);
+    expect(c2.advance(game.end - 7)).toEqual([]);
+  });
+
   it("wrap up does nothing once Lock in has started", () => {
     const c = started({ mode: "interview", lengthMin: 10, eventStartsAtMs: null });
     run(c, 0, 530);

@@ -34,7 +34,11 @@ describe("round content", () => {
   it("Game speed lines fit the 500-token limit, even with long questions", () => {
     const long = { kind: "question" as const, text: "x".repeat(240), level: 3 };
     const lines = [
-      ...MODES.flatMap((m) => [gameStart(m, long, { resumed: false }), gameStart(m, long, { resumed: true })]),
+      ...MODES.flatMap((m) => [
+        gameStart(m, long, { resumed: false }),
+        gameStart(m, long, { resumed: true }),
+        gameStart(m, { ...long, kind: "opener" }, { resumed: true, carryOn: true }),
+      ]),
       gameNext(long),
       gameNext({ ...long, kind: "follow_up" }),
       gameNext(long, false, { afterOpening: true }),
@@ -53,6 +57,18 @@ describe("round content", () => {
   it("Game speed lines that make the voice speak tell it never to grade", () => {
     const p = { kind: "question" as const, text: "Tell me about a project.", level: 2 };
     for (const t of [gameStart("interview", p, { resumed: false }), gameNudge(p), gameMoveOn(false), gameMoveOn(true), GAME_OFFER_END]) expect(t).toMatch(/Never grade, rate or count/);
+  });
+
+  it("back from a pause mid-opening, the voice invites them to carry on: it asks nothing and stays silent through it", () => {
+    const opener = { kind: "opener" as const, text: "Give me your one-minute opening.", level: 2 };
+    const t = gameStart("presentation", opener, { resumed: true, carryOn: true });
+    expect(t).toMatch(/middle of their opening/);
+    expect(t).toMatch(/carry on from where they left off/);
+    expect(t).toMatch(/Never cut into their opening/);
+    expect(t).not.toContain(opener.text);
+    expect(t).toMatch(/Never grade, rate or count/);
+    // Paused before they began: the opening is asked again, with the same protection.
+    expect(gameStart("presentation", opener, { resumed: true })).toMatch(/Never cut into their opening/);
   });
 
   it("the question after an opening waits for all of it, not the first pause", () => {

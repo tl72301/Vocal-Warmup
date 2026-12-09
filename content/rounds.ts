@@ -101,14 +101,17 @@ const NOTICE =
  * Game speed's round start (instructions.append, the voice speaks now). The
  * app hands over every next question; the voice asks them in its own words.
  */
-export function gameStart(mode: Mode, first: Prompt, opts: { resumed: boolean }): string {
-  const lead = opts.resumed
-    ? `The user is back. In one short, easy sentence, welcome them back, then ask: ${quote(first.text)}`
-    : `Round: Game speed. In one short sentence, say it's time for game speed, then ask: ${quote(first.text)}`;
+export function gameStart(mode: Mode, first: Prompt, opts: { resumed: boolean; carryOn?: boolean }): string {
+  // Paused in the middle of their opening: they pick it up again, nothing new is asked.
+  const lead = opts.carryOn
+    ? "The user is back, in the middle of their opening. If they've already picked it up again, say nothing. Otherwise, in one short, easy sentence, welcome them back and invite them to carry on from where they left off."
+    : opts.resumed
+      ? `The user is back. In one short, easy sentence, welcome them back, then ask: ${quote(first.text)}`
+      : `Round: Game speed. In one short sentence, say it's time for game speed, then ask: ${quote(first.text)}`;
   // In a real test, a two-second pause into the opening let the voice take the turn.
   const hold =
-    first.kind === "opener" && !opts.resumed
-      ? " This first one is their opening: let them give all of it. Stay completely silent while they speak and through their pauses, even long ones, with no 'mm-hm' or other sounds. Only speak once they clearly finish or say they're done. Never cut into their opening."
+    first.kind === "opener"
+      ? " This is their opening: let them give all of it. Stay completely silent while they speak and through their pauses, even long ones, with no 'mm-hm' or other sounds. Only speak once they clearly finish or say they're done. Never cut into their opening."
       : "";
   return `${lead}${hold} From now on the app gives you each next question as context. Ask them one at a time, in your own natural words, keeping their meaning. ${NOTICE} Then ask the next one. ${GAME_STYLE[mode]} ${ALWAYS}`;
 }

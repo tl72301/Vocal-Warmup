@@ -39,6 +39,8 @@ const MIN_ROUND_SEC = 20;
  * shorter; the session's end never moves.
  */
 export const SOFT_BOUNDARY_SEC = 4;
+/** A round can hand over early (its last exchange done) only this close to its planned end. */
+export const EARLY_ADVANCE_MAX_SEC = 15;
 /** Reconnect the voice this long before a round that needs it. */
 export const PRECONNECT_SEC = 10;
 /** Only let the voice go for a gap at least this long (a new session bills 15 s up front). */
@@ -344,6 +346,28 @@ export class Conductor {
     this.ensureVoice(out);
     out.push({ type: "chime", kind: "round" }, { type: "start_round", index: this.index, round: this.schedule[this.index], first: false });
     return out;
+  }
+
+  /**
+   * The round's last exchange is done before its planned end (the voice has
+   * wrapped up and both are quiet): start the next round now rather than sit in
+   * silence. The next round takes the time; the session's end never moves. Only
+   * in a round's last seconds, and never into a number check or a rest, whose
+   * lengths are fixed.
+   */
+  advance(mono: number): Effect[] {
+    if (this.phase !== "round" || this.paused || this.index >= this.schedule.length - 1) return [];
+    const cur = this.schedule[this.index];
+    const next = this.schedule[this.index + 1];
+    const left = cur.end - mono;
+    if (left <= 0 || left > EARLY_ADVANCE_MAX_SEC || isCheck(next.id) || next.id === "rest") return [];
+    this.schedule[this.index] = { ...cur, end: mono, durationSec: mono - cur.start };
+    this.schedule[this.index + 1] = { ...next, start: mono, durationSec: next.end - mono };
+    this.index++;
+    return [
+      { type: "chime", kind: "round" },
+      { type: "start_round", index: this.index, round: this.schedule[this.index], first: false },
+    ];
   }
 
   /**

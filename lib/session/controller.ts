@@ -22,6 +22,7 @@ import { EventLog, type LogEvent } from "@/lib/events/log";
 import { SESSION_LIVE_CAP_SEC, loadSettings } from "@/lib/settings";
 import { BARGE_RELEASE_SEC, bargeDue, shouldDuck } from "@/lib/session/barge";
 import { readResponse, type AiWords } from "@/lib/session/respond";
+import { exchangeDone } from "@/lib/session/wind-down";
 import { chime as playChime, unlockChimes } from "@/lib/sound/chime";
 import { BudgetAdapter } from "@/lib/voice/budget-adapter";
 import { LiveAdapter } from "@/lib/voice/live-adapter";
@@ -230,6 +231,12 @@ export class SessionController {
   private headsUpFor = -1;
   /** Game speed's last seconds: no new questions, so the round ends on a finished answer. */
   private windingDown = false;
+  /** When the voice was told the current round is ending, and when the user last spoke. */
+  private handoverAt: number | null = null;
+  private userHeardAt: number | null = null;
+  /** When the user's speech since the voice's last sound began (lib/session/wind-down.ts). */
+  private userFrom: number | null = null;
+  private userWasSpeaking = false;
   /** Recent speech and AI sounds (audio clock), to tell a backchannel from a real turn. */
   private userSpeech: Span[] = [];
   private speechOpen: number | null = null;
@@ -536,9 +543,28 @@ export class SessionController {
     const left = r.end - now;
     if (left > HANDOVER_SEC || left < 2) return;
     this.headsUpFor = c.index;
+    this.handoverAt = now;
     if (r.id === "game") this.windingDown = true;
     this.voice.addContext(roundEnding(next.id));
     this.log?.add("note", { handover: r.id, next: next.id });
+  }
+
+  /**
+   * After the heads-up, once the voice has wrapped up and both are quiet, the next
+   * round starts now instead of after a silence (lib/session/wind-down.ts).
+   */
+  private advanceIfDone(now: number, userSpeaking: boolean, aiSpeaking: boolean): void {
+    const c = this.conductor;
+    if (!c || c.phase !== "round" || this.paused || this.headsUpFor !== c.index || this.handoverAt === null) return;
+    const { lastStart, lastEnd } = this.ai;
+    const aiAsked = lastStart !== null && this.aiSaid.some((w) => w.q && w.t >= lastStart - 0.5);
+    if (!exchangeDone({ now, handoverAt: this.handoverAt, userSpeaking, aiSpeaking, userLastAt: this.userHeardAt, userFrom: this.userFrom, aiStart: lastStart, aiEnd: lastEnd, aiAsked })) return;
+    const r = c.schedule[c.index];
+    const next = c.schedule[c.index + 1];
+    const effects = c.advance(now);
+    if (!effects.length) return;
+    this.log?.add("note", { advance: r.id, next: next?.id ?? null });
+    this.apply(effects);
   }
 
   /** A round's instructions to the voice. Game speed is driven by its own engine. */
@@ -588,14 +614,16 @@ export class SessionController {
         case "ask":
           this.gameAskHeard = false;
           this.gameAskAt = mono();
-          this.voice?.instruct(gameStart(settings.mode, st.prompt, { resumed: st.resumed }), { speak: true });
+          this.voice?.instruct(gameStart(settings.mode, st.prompt, { resumed: st.resumed, carryOn: st.carryOn }), { speak: true });
           const win = st.prompt.kind === "opener" ? openerWindow(settings.mode, settings.presentationTargetSec) : null;
-          if (win) this.opener.arm();
+          // Back from a pause mid-opening: the same opening goes on, and the welcome-back isn't its end.
+          if (win && st.carryOn && this.opener.armed) this.opener.carryOn();
+          else if (win) this.opener.arm();
           this.roundVoiceGen = this.voiceGen;
           this.captionNext = null;
           this.set({ prompt: st.prompt });
           // The opening's target window as numbers, so an exported session can be checked against it.
-          this.log?.add("game", { step: "ask", kind: st.prompt.kind, level: st.prompt.level, text: st.prompt.text, ...(win ? { openerMin: win[0], openerMax: win[1] } : {}) });
+          this.log?.add("game", { step: "ask", kind: st.prompt.kind, level: st.prompt.level, text: st.prompt.text, ...(st.carryOn ? { carryOn: true } : {}), ...(win ? { openerMin: win[0], openerMax: win[1] } : {}) });
           break;
         case "queue":
           // The round is about to end: no new question, so it ends on a finished answer.
@@ -987,9 +1015,17 @@ export class SessionController {
       this.duck.barge = false;
       this.applyDuck();
     }
+    if (userSpeaking) {
+      // Speech that starts after the voice's last sound begins a new reply; speech since then keeps it.
+      const lastEnd = this.ai.lastEnd;
+      if (!this.userWasSpeaking && !(this.userFrom !== null && lastEnd !== null && this.userFrom >= lastEnd)) this.userFrom = now;
+      this.userHeardAt = now;
+    }
+    this.userWasSpeaking = userSpeaking;
     this.apply(this.conductor.tick({ mono: now, wallMs: Date.now(), userSpeaking, ai: { speaking: aiSpeaking, ...this.ai } }));
     if (this.disposed) return;
     this.handOver(now);
+    this.advanceIfDone(now, userSpeaking, aiSpeaking);
     // A hard cap on live-voice minutes in one session. The rounds carry on without it.
     if (this.liveSince !== null && this.liveSec + (now - this.liveSince) > SESSION_LIVE_CAP_SEC) {
       this.liveCapped = true;
@@ -1011,7 +1047,8 @@ export class SessionController {
       const progress = first ? (now - first.start) / Math.max(1, c.endAt - first.start) : 0;
       const r = c.schedule[c.index];
       const roundProgress = r && r.id === "game" ? (now - r.start) / Math.max(1, r.end - r.start) : 0;
-      this.runGame(this.game.tick({ now, userSpeaking, aiSpeaking, aiLastEnd: this.ai.lastEnd, progress, roundProgress }));
+      const roundLeftSec = r && r.id === "game" ? r.end - now : undefined;
+      this.runGame(this.game.tick({ now, userSpeaking, aiSpeaking, aiLastEnd: this.ai.lastEnd, progress, roundProgress, roundLeftSec }));
     }
     // The dial moves only when a new answer is measured.
     const responses = this.measurements.filter((m) => m.kind === "response").length;

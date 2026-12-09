@@ -143,7 +143,8 @@ export function factsOf(s: ExportedSession): Facts {
   for (const e of tl) {
     if (e.type === "note" && typeof e.data?.round === "string") {
       const last = rounds[rounds.length - 1];
-      if (last) last.end = e.t;
+      // A pause already ended it, if there was one.
+      if (last) last.end = Math.min(last.end, e.t);
       rounds.push({ id: e.data.round, start: e.t, end, plannedSec: Number(e.data.plannedSec ?? 0), resumed: e.data.resumed === true, windDown: null });
     }
     if (e.type === "note" && e.data?.action === "pause") {

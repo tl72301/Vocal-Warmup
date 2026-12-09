@@ -67,6 +67,10 @@ export class OpenerTimer {
   /** The last measured opener's start and end (audio clock). */
   span: Segment | null = null;
   armed = false;
+  /** Back from a pause mid-opening: the voice's welcome-back, if it comes before they go on, isn't the end of it. */
+  private welcomeBack = false;
+  /** ...and what they say next joins on to what they said before, without the pause in between. */
+  private rejoin = false;
 
   constructor(private readonly aiTurnSec = BACKCHANNEL_MAX_SEC) {}
 
@@ -76,6 +80,15 @@ export class OpenerTimer {
     this.promptEnd = null;
     this.segs = [];
     this.done = false;
+    this.welcomeBack = false;
+    this.rejoin = false;
+  }
+
+  /** The session was paused during the opening and resumed: the same opening goes on, and the pause doesn't count. */
+  carryOn(): void {
+    if (!this.armed || this.done || this.promptEnd === null) return;
+    this.welcomeBack = true;
+    this.rejoin = true;
   }
 
   /** Feed one detector event; returns the opener's length once it is known. */
@@ -93,6 +106,10 @@ export class OpenerTimer {
         return null;
       }
       if (at - start < this.aiTurnSec) return null; // a backchannel
+      if (this.welcomeBack) {
+        this.welcomeBack = false;
+        return null;
+      }
       const segs = this.segmentsBefore(start);
       const span = segs.length ? openerSpan(segs, this.promptEnd, start) : null;
       if (span && span.end - span.start >= MIN_OPENER_SEC) {
@@ -106,7 +123,12 @@ export class OpenerTimer {
       this.clipOpen(at);
       return null;
     }
-    if (type === "speech_start") this.speechStart = at;
+    if (type === "speech_start") {
+      if (this.rejoin) this.closeGap(at);
+      this.speechStart = at;
+      // They picked it up again: the voice's next turn is a real one.
+      this.welcomeBack = false;
+    }
     if (type === "speech_end" && this.speechStart !== null) {
       if (this.promptEnd !== null && at > this.promptEnd) this.segs.push({ start: Math.max(this.speechStart, this.promptEnd), end: at });
       this.speechStart = null;
@@ -127,6 +149,16 @@ export class OpenerTimer {
     this.done = true;
     this.span = span;
     return span.end - span.start;
+  }
+
+  /** Moves what was said before a pause up to `at`, so the pause and the welcome-back aren't part of the opening. */
+  private closeGap(at: number): void {
+    this.rejoin = false;
+    const last = Math.max(this.promptEnd ?? at, ...this.segs.map((x) => x.end));
+    const shift = at - last;
+    if (shift <= 0) return;
+    this.segs = this.segs.map((x) => ({ start: x.start + shift, end: x.end + shift }));
+    this.promptEnd = (this.promptEnd ?? at) + shift;
   }
 
   /** Speech already under way when the prompt ends counts from the prompt's end. */

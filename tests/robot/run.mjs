@@ -6,6 +6,9 @@
 //          the speaker carries on), then a long answer that needs moving on
 //   echo   the partner's voice leaking into the mic as it starts each round,
 //          an opening, then the same long answer
+//   resume Pause pressed 6 s into a long opening and Resume 3 s later, the
+//          opening carried on; the long answer then runs into the round's
+//          last 30 s (no move-on there) and the partner wraps up
 //
 // With the test voice (default) it runs here against `next start`; with
 // VOICE=live and BASE_URL it talks to the real voice on a deployment (each
@@ -57,6 +60,8 @@ const COMMON = {
 const SCENARIOS = {
   pause: { echo: false, plan: { ...COMMON, opening: ["pitch1", 4, "pitch2"] } },
   echo: { echo: true, plan: { ...COMMON, opening: ["opening", 0.5, "loosen2"] } },
+  // The first answer (38 s) starts about 50 s in: its window runs out in the last 30 s, and it ends before the wind-down's end.
+  resume: { echo: false, plan: { ...COMMON, opening: ["pitch1", { pause: 3 }, "pitch2", 0.6, "opening"], game: [["long"], ["short2"], ["short4"], ["speed2"]] } },
 };
 const only = process.env.ONLY?.split(",");
 const runs = Object.entries(SCENARIOS).filter(([name]) => !only || only.includes(name));
@@ -117,7 +122,14 @@ async function runOne(name, scenario) {
   const codes = new Set([...r.notes, ...r.asRan].map((x) => x.code));
   const wants = [];
   wants.push(["the opening was heard", codes.has("opening")]);
-  wants.push(["a long answer was moved on", game.some((e) => e.data?.step === "move_on")]);
+  if (name === "resume") {
+    wants.push(["the opening carried on after Pause", game.some((e) => e.data?.step === "ask" && e.data?.carryOn === true)]);
+    // Early once the partner has wrapped up, or on time right after it when the last answer left no room.
+    const lockAt = session.timeline.find((e) => e.type === "note" && e.data?.round === "lockin")?.t;
+    const wrapEnd = session.timeline.filter((e) => e.type === "ai_audio_end" && lockAt !== undefined && e.t <= lockAt + 0.1).at(-1)?.t;
+    const advanced = session.timeline.some((e) => e.type === "note" && e.data?.advance === "game");
+    wants.push(["Lock in followed the partner's wrap-up without a silence", advanced || (lockAt !== undefined && wrapEnd !== undefined && lockAt - wrapEnd <= 2.5)]);
+  } else wants.push(["a long answer was moved on", game.some((e) => e.data?.step === "move_on")]);
   if (!live && name === "pause") wants.push(["the partner jumped into the opening", codes.has("partner_in_opening")]);
   if (!live && name === "echo") wants.push(["an echo reached the mic", codes.has("echo")]);
   const missed = wants.filter(([, ok]) => !ok).map(([w]) => w);
