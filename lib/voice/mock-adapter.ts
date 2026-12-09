@@ -14,6 +14,13 @@ import { createPlayback, fadeElement } from "./webrtc";
  * one never did: now and then it says "mm-hm"
  * while the user pauses, asks a very short follow-up, and it reports what it
  * "said" as a transcript, so the answer detection is exercised end to end.
+ *
+ * `&partner=messy` makes it messier still, the way the real voice has been:
+ * a short tail after its turns ("Ready?"), more "mm-hm"s, and it waits a
+ * little longer before taking a turn, so it jumps in at a real pause but not
+ * at every breath. It ignores silent context (a move-on at the next pause),
+ * so only a cut-in moves it, and it talks through anything said over it.
+ * Used with the automated speaker (tests/robot).
  */
 
 const TURNS = [
@@ -39,6 +46,8 @@ export class MockAdapter implements VoiceAdapter {
   /** One "mm-hm" at most per pause in the user's speech. */
   private backchanneled = false;
   private turns = 0;
+  private tails = 0;
+  private readonly messy = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("partner") === "messy";
 
   constructor(
     private readonly h: VoiceAdapterHandlers = {},
@@ -89,20 +98,20 @@ export class MockAdapter implements VoiceAdapter {
       this.now() > this.speakingUntil
     ) {
       this.backchanneled = true;
-      if (Math.random() < 0.35) this.speak(0.4, " Mm-hm.");
+      if (Math.random() < (this.messy ? 0.6 : 0.35)) this.speak(0.4, " Mm-hm.");
     }
     if (
       this.userWasSpeaking &&
       !this.inputMuted &&
       !this.silentUntilInstructed &&
-      this.now() - this.userStoppedAt > 1.0 &&
+      this.now() - this.userStoppedAt > (this.messy ? 1.5 : 1.0) &&
       this.now() > this.speakingUntil
     ) {
       this.userWasSpeaking = false;
       this.turns++;
       // Mostly a full turn; now and then a very short follow-up question.
       if (Math.random() < 0.15) this.speak(0.9, SHORT_FOLLOW_UPS[this.turns % SHORT_FOLLOW_UPS.length]);
-      else this.speak(1.5 + Math.random() * 2.5, TURNS[this.turns % TURNS.length]);
+      else this.turn(1.5 + Math.random() * 2.5, TURNS[this.turns % TURNS.length]);
     }
   }
 
@@ -134,9 +143,15 @@ export class MockAdapter implements VoiceAdapter {
     this.speakingUntil = this.now() + sec;
   }
 
+  /** A full turn; when messy, every other one ends with a short tail after a breath (as the real voice's did). */
+  private turn(sec: number, text: string): void {
+    this.speak(sec, text);
+    if (this.messy && this.tails++ % 2 === 0) this.later((sec + 0.35) * 1000, () => this.speak(0.45, " Ready?"));
+  }
+
   instruct(_text: string, opts?: { speak?: boolean }): void {
     this.silentUntilInstructed = false;
-    if (opts?.speak !== false) this.later(900, () => this.speak(2 + Math.random() * 1.5, " Here is the next one for you. What matters most about this?"));
+    if (opts?.speak !== false) this.later(900, () => this.turn(2 + Math.random() * 1.5, " Here is the next one for you. What matters most about this?"));
   }
 
   sayExactly(text: string): void {

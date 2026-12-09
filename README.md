@@ -195,6 +195,7 @@ code, so the product would still be Vocal Warmup with a different voice model.
 | `lib/voice/` | The voice adapters: GPT-Live, Realtime and budget mode |
 | `lib/game/`, `lib/drills/`, `lib/scoring/` | Game speed, the drills, and the scoring (pure functions over the session log) |
 | `lib/store/` | On-device storage (IndexedDB) and the numbers export |
+| `lib/check/` | Reads a "Download my numbers" file: what happened in the session, and what today's code would decide |
 | `content/` | Round instructions, closing lines, built-in question banks |
 | `public/worklets/` | The AudioWorklet that timestamps every frame on the audio clock |
 | `tests/` | Unit tests, recorded-audio timing tests, and browser runs of whole sessions |
@@ -229,6 +230,13 @@ They write their results and screenshots to `test-results/`.
 | `node tests/e2e/budget.mjs` | Budget mode end to end, with real API calls (needs a key) |
 | `node tests/e2e/proof.mjs` | Proof mode and a rest session, in real time (needs a key) |
 | `node tests/e2e/demo.mjs` | The hosted demo's limits, against a server in demo mode (no key needed) |
+| `node tests/robot/run.mjs` | Two whole warm-ups with a robot speaker (recorded lines as the microphone) against a deliberately messy test partner: a pause in the middle of an opening, echo, "mm-hm"s, stray words after a question. Then it checks the session's numbers file |
+| `npx tsx scripts/check-numbers.ts <file>` | Reads a "Download my numbers" file and lists what went wrong: an opening cut into, a long answer never moved on, an answer missed, a session that ran off time. It also replays the session through today's code |
+
+The robot can also talk to the real voice: `VOICE=live BASE_URL=<a deployment> node tests/robot/run.mjs`
+(about 25 cents of OpenAI usage per warm-up, on that deployment's key). The Robot workflow
+(`.github/workflows/robot.yml`) does this on preview deployments when a change touches answer
+detection, Game speed or the voice path, and can be started by hand.
 
 ## Known limits
 
@@ -257,6 +265,7 @@ change, and keep three rules the design depends on:
   [`@ricky0123/vad-web`](https://github.com/ricky0123/vad) (MIT and ISC).
 - The pre-recorded clips in `public/audio/prompts/` (drill questions, digits and fixed lines) are
   AI-generated speech (OpenAI text-to-speech, `scripts/render-prompts.mjs`).
+- The robot's lines in `tests/robot/clips/` are AI-generated speech too (`tests/robot/make-clips.mjs`).
 
 ## License
 

@@ -1,0 +1,101 @@
+# The automated speaker (tests/robot) against a deployment, with the real voice.
+# Each scenario is a five-minute warm-up: about 4 minutes of live voice, so
+# roughly $0.20-0.25 of the deployment's OpenAI usage per scenario.
+#
+# Runs by itself when Vercel reports a branch's preview ready and the branch
+# changes the voice path (answer detection, Game speed, the session, the voice
+# adapters, the round instructions), with one scenario. Run it by hand
+# (Actions → Robot → Run workflow) with a deployment's address to choose the
+# scenarios. The preview has to be reachable without a login.
+name: Robot
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Deployment to test (a preview address, not the demo)"
+        required: true
+      only:
+        description: "Scenarios: pause, echo, or both (pause,echo)"
+        required: false
+        default: "pause,echo"
+  # Vercel's commit status. Runs from the default branch's copy of this file.
+  status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robot
+  cancel-in-progress: false
+
+jobs:
+  robot:
+    if: github.event_name == 'workflow_dispatch' || (github.event.context == 'Vercel' && github.event.state == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'status' && github.event.sha || '' }}
+          fetch-depth: 0
+      - name: Decide whether to run
+        id: go
+        env:
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.event.sha }}
+          BRANCHES: ${{ toJSON(github.event.branches) }}
+          TARGET: ${{ github.event.target_url }}
+          URL_IN: ${{ inputs.url }}
+          ONLY_IN: ${{ inputs.only }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            { echo "url=$URL_IN"; echo "only=$ONLY_IN"; echo "run=true"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The branch whose latest commit this is, and its preview address:
+          # <project>-git-<branch>-<team>.vercel.app, read from Vercel's link.
+          URL=$(node -e '
+            const branches = JSON.parse(process.env.BRANCHES || "[]");
+            const b = branches.find((x) => x.commit?.sha === process.env.SHA && x.name !== "main");
+            const m = /^https:\/\/vercel\.com\/([^/]+)\/([^/]+)\//.exec(process.env.TARGET || "");
+            if (!b || !m) process.exit(0);
+            const slug = b.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+            const label = `${m[2]}-git-${slug}-${m[1]}`;
+            if (label.length <= 63) console.log(`https://${label}.vercel.app`);
+          ')
+          if [ -z "$URL" ]; then
+            echo "Not the latest commit of a preview branch (or its address is too long to work out): no robot run."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --quiet origin main
+          if git diff --quiet "origin/main...$SHA" -- lib/audio lib/game lib/session lib/voice content/rounds.ts public/worklets; then
+            echo "The voice path didn't change: no robot run."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Testing $URL"
+            { echo "url=$URL"; echo "only=pause"; echo "run=true"; } >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.go.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.go.outputs.run == 'true'
+        run: npm ci
+      - if: steps.go.outputs.run == 'true'
+        run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Warm-ups with the real voice
+        if: steps.go.outputs.run == 'true'
+        env:
+          VOICE: live
+          BASE_URL: ${{ steps.go.outputs.url }}
+          ONLY: ${{ steps.go.outputs.only }}
+        run: node tests/robot/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.go.outputs.run == 'true'
+        with:
+          name: robot-results
+          path: test-results/robot/
+          retention-days: 14

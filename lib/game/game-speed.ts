@@ -280,7 +280,9 @@ export class GameSpeed {
     // An answer that runs long: move on at the next natural pause, then cut in if they're still going.
     if (this.answerStart !== null && !this.cutIn && i.now - this.lastUserSpeech < STILL_ANSWERING_SEC) {
       const opener = this.answeringOpener;
-      const window = opener ? (this.opts.openerWindow?.[1] ?? ANSWER_WINDOW_SEC[this.opts.mode][this.level - 1] + 30) : ANSWER_WINDOW_SEC[this.opts.mode][this.level - 1];
+      // Timed by the level of the question they're answering, not the one their quick start just earned.
+      const level = this.current?.prompt.level ?? this.level;
+      const window = opener ? (this.opts.openerWindow?.[1] ?? ANSWER_WINDOW_SEC[this.opts.mode][level - 1] + 30) : ANSWER_WINDOW_SEC[this.opts.mode][level - 1];
       // An opening carried on after the voice spoke too soon is timed from where it began.
       const elapsed = i.now - (this.openingFrom ?? this.answerStart);
       if (opener) {

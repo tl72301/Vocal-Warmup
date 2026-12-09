@@ -6,8 +6,8 @@ import { toDb } from "@/lib/audio/detectors";
 import type { Measurement } from "@/lib/audio/turns";
 import { ClipPlayer } from "@/lib/audio/clips";
 import { CLOSING_LEAD_SEC, Conductor, type Effect, type ScheduledRound } from "@/lib/conductor/conductor";
-import { CLOCK_SAMPLE_SEC, ClockMap, type ClockSample } from "@/lib/audio/clock";
-import { isBackchannel, type Span } from "@/lib/scoring/backchannel";
+import { CLOCK_SAMPLE_SEC, type ClockSample } from "@/lib/audio/clock";
+import type { Span } from "@/lib/scoring/backchannel";
 import { isByCode, isCheck, type LengthMin, type Mode, type RoundId } from "@/lib/conductor/plan";
 import { ProofRunner, type ProofState } from "@/lib/proof/runner";
 import { SpeedRound, speedApi, type SpeedState } from "@/lib/drills/speed-round";
@@ -21,6 +21,7 @@ import { bestsFor, saveSession, thresholdsFor, updateSession, visibleNow } from 
 import { EventLog, type LogEvent } from "@/lib/events/log";
 import { SESSION_LIVE_CAP_SEC, loadSettings } from "@/lib/settings";
 import { BARGE_RELEASE_SEC, bargeDue, shouldDuck } from "@/lib/session/barge";
+import { readResponse, type AiWords } from "@/lib/session/respond";
 import { chime as playChime, unlockChimes } from "@/lib/sound/chime";
 import { BudgetAdapter } from "@/lib/voice/budget-adapter";
 import { LiveAdapter } from "@/lib/voice/live-adapter";
@@ -171,6 +172,8 @@ const VOICE_LOST = "Your partner dropped out and couldn't come back. The clock i
 const HANDOVER_SEC = 12;
 
 const mono = () => performance.now() / 1000;
+/** An automated speaker is driving this session (tests/robot): show it the session's state. */
+const ROBOT = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("robot");
 
 export class SessionController {
   private snap: Snapshot = EMPTY;
@@ -233,7 +236,7 @@ export class SessionController {
   private aiOpenAt: number | null = null;
   private lastAiSound: Span | null = null;
   /** The partner's recent words as counts, with when they arrived (session seconds). */
-  private aiSaid: { t: number; words: number; q: boolean }[] = [];
+  private aiSaid: AiWords[] = [];
   /** Game speed: whether the voice has actually asked something since the round began (or resumed). */
   private gameAskHeard = false;
   private gameAskAt = 0;
@@ -586,11 +589,13 @@ export class SessionController {
           this.gameAskHeard = false;
           this.gameAskAt = mono();
           this.voice?.instruct(gameStart(settings.mode, st.prompt, { resumed: st.resumed }), { speak: true });
-          if (st.prompt.kind === "opener" && openerWindow(settings.mode, settings.presentationTargetSec)) this.opener.arm();
+          const win = st.prompt.kind === "opener" ? openerWindow(settings.mode, settings.presentationTargetSec) : null;
+          if (win) this.opener.arm();
           this.roundVoiceGen = this.voiceGen;
           this.captionNext = null;
           this.set({ prompt: st.prompt });
-          this.log?.add("game", { step: "ask", kind: st.prompt.kind, level: st.prompt.level, text: st.prompt.text });
+          // The opening's target window as numbers, so an exported session can be checked against it.
+          this.log?.add("game", { step: "ask", kind: st.prompt.kind, level: st.prompt.level, text: st.prompt.text, ...(win ? { openerMin: win[0], openerMax: win[1] } : {}) });
           break;
         case "queue":
           // The round is about to end: no new question, so it ends on a finished answer.
@@ -914,29 +919,22 @@ export class SessionController {
     this.measurements.push(m);
     if (m.kind === "response") {
       this.log?.add("response_start", { seconds: m.seconds }, m.onset);
-      // Everything below in real time: the audio clock can run slow while the voice is connected.
-      const clock = new ClockMap(this.clockSamples);
-      const real = (at: number) => (clock.size >= 2 ? clock.toWall(at) : at);
-      const seconds = real(m.onset) - real(m.onset - m.seconds);
-      // The AI sound they are responding to ended at (onset − seconds); it may not have been announced yet.
-      const aiEnd = m.onset - m.seconds;
-      const aiStart = this.aiOpenAt ?? (this.lastAiSound && Math.abs(this.lastAiSound.end - aiEnd) < 0.2 ? this.lastAiSound.start : null);
-      // Carrying on after the voice's "mm-hm" (or thanking it for a kind word) isn't a new answer.
-      let backchannel = false;
-      if (aiStart !== null && this.game) {
-        const span = { start: real(aiStart), end: real(aiEnd) };
-        const speech = [...this.userSpeech, ...(this.speechOpen !== null && this.speechOpen < m.onset ? [{ start: this.speechOpen, end: m.onset }] : [])].map((s) => ({ start: real(s.start), end: real(s.end) }));
-        const toMono = (at: number) => mono() - (this.engine!.now() - at);
-        const from = toMono(aiStart) - 1.2;
-        const to = toMono(aiEnd) + 0.3;
-        const heard = this.aiSaid.filter((x) => x.t >= from && x.t <= to);
-        const said = this.aiSaid.length ? { words: heard.reduce((a, x) => a + x.words, 0), question: heard.some((x) => x.q) } : null;
-        backchannel = isBackchannel(span, speech, said);
-      }
+      // In real time (the audio clock can run slow), and carrying on after the voice's "mm-hm" isn't a new answer.
+      const { seconds, backchannel, voiceFrom } = readResponse({
+        onset: m.onset,
+        seconds: m.seconds,
+        clock: this.clockSamples,
+        userSpeech: this.userSpeech,
+        speechOpen: this.speechOpen,
+        aiOpenAt: this.aiOpenAt,
+        lastAiSound: this.lastAiSound,
+        aiSaid: this.aiSaid,
+        monoNow: mono(),
+        audioNow: this.engine?.now() ?? m.onset,
+        inGame: !!this.game,
+      });
       if (backchannel) this.log?.add("note", { backchannel: true });
       // Before the voice has asked anything this round (a late answer to the last drill, say), there is nothing to answer yet.
-      // When the voice turn they're answering began, in session time (to tell an opening cut short).
-      const voiceFrom = aiStart !== null && this.engine ? mono() - (real(this.engine.now()) - real(aiStart)) : undefined;
       if (this.game && !this.paused && !backchannel && this.gameAskHeard) this.runGame(this.game.onResponse(seconds, mono(), voiceFrom));
     }
     if (m.kind === "interruption") {
@@ -947,11 +945,30 @@ export class SessionController {
     if (m.kind === "first_sound") this.log?.add("first_sound", { seconds: m.seconds }, m.aiStart);
   }
 
+  /**
+   * For the automated speaker (`?robot=1`, tests/robot): where the session is and who is
+   * sounding, so it can answer like a person. Labels and booleans only, never words.
+   */
+  private showRobot(userSpeaking: boolean, aiSpeaking: boolean): void {
+    const c = this.conductor;
+    const r = c && c.phase === "round" ? c.schedule[c.index] : null;
+    (window as unknown as { __vocalWarmupLive?: unknown }).__vocalWarmupLive = {
+      stage: this.snap.stage,
+      heardYou: this.snap.heardYou,
+      round: r?.id ?? null,
+      aiSpeaking,
+      userSpeaking,
+      speed: this.snap.speed?.kind ?? null,
+      prompt: this.snap.prompt?.kind ?? null,
+    };
+  }
+
   private tick(): void {
     if (!this.conductor || !this.engine || this.disposed) return;
     const now = mono();
     const userSpeaking = this.engine.speech.isSpeaking();
     const aiSpeaking = this.engine.ai.isSpeaking();
+    if (ROBOT) this.showRobot(userSpeaking, aiSpeaking);
     // The user has clearly cut in: stop the voice on this device right away.
     const barge = { now, bargeAt: this.bargeAt, userSpeaking, aiSpeaking, cutInAt: this.cutInAt };
     if (bargeDue(barge)) {

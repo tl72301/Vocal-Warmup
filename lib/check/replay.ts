@@ -1,0 +1,226 @@
+import { builtinBank } from "@/content/game";
+import { AiSpeechTracker, type DetectorEvent } from "@/lib/audio/detectors";
+import { TurnTracker } from "@/lib/audio/turns";
+import type { ClockSample } from "@/lib/audio/clock";
+import { openerWindow } from "@/lib/drills/opener";
+import { GameSpeed, type GameStep } from "@/lib/game/game-speed";
+import { DEFAULT_THRESHOLDS } from "@/lib/scoring/score";
+import { readResponse, type AiWords } from "@/lib/session/respond";
+import { clockSamples, type ExportedSession } from "./session";
+
+/** One measured response start, as the session acted on it. */
+export interface ResponseDecision {
+  /** Session time it was measured. */
+  t: number;
+  /** The user's onset (audio clock) and seconds after the AI sound (audio seconds). */
+  onset: number;
+  seconds: number;
+  backchannel: boolean;
+}
+
+/** One Game speed step the session acted on (the voice was told), at session time t. */
+export interface StepDecision {
+  t: number;
+  step: string;
+  kind?: string;
+  level?: number;
+  cutIn?: boolean;
+  from?: number;
+  to?: number;
+  why?: string;
+  replace?: boolean;
+}
+
+export interface Decisions {
+  source: "as it ran" | "today's code";
+  responses: ResponseDecision[];
+  steps: StepDecision[];
+}
+
+/** What the session did, as its log shows. */
+export function loggedDecisions(s: ExportedSession): Decisions {
+  const responses: ResponseDecision[] = [];
+  const steps: StepDecision[] = [];
+  for (const e of s.timeline) {
+    if (e.type === "response_start" && e.at !== undefined) responses.push({ t: e.t, onset: e.at, seconds: Number(e.data?.seconds ?? 0), backchannel: false });
+    if (e.type === "note" && e.data?.backchannel === true && responses.length) responses[responses.length - 1].backchannel = true;
+    if (e.type === "game" && typeof e.data?.step === "string") steps.push({ t: e.t, ...(e.data as Omit<StepDecision, "t">) });
+  }
+  return { source: "as it ran", responses, steps };
+}
+
+const TICK_SEC = 0.1;
+
+/**
+ * What today's code would have done with the same sounds: the logged detector
+ * events go through today's turn tracker, response reading and Game speed
+ * engine, with the session's own clock samples, transcript counts and rounds.
+ * The question bank is the built-in one for the mode (the engine's decisions
+ * depend on levels and kinds, not on the questions' words).
+ */
+export function replayDecisions(s: ExportedSession): Decisions {
+  const responses: ResponseDecision[] = [];
+  const steps: StepDecision[] = [];
+
+  // The AI tracker, rebuilt from the logged segments (the frames behind them aren't exported).
+  const ai = new AiSpeechTracker();
+  const aiOpen = (start: number | null) => {
+    (ai as unknown as { open: unknown }).open = start === null ? null : { start, lastActive: Infinity, activeSec: 1, confirmed: true };
+  };
+  const turns = new TurnTracker(ai);
+
+  const clock: ClockSample[] = [];
+  const userSpeech: { start: number; end: number }[] = [];
+  let speechOpen: number | null = null;
+  let aiOpenAt: number | null = null;
+  let lastAiSound: { start: number; end: number } | null = null;
+  const aiSaid: AiWords[] = [];
+  let userSpeaking = false;
+  let aiSpeaking = false;
+  let aiLastStart: number | null = null;
+  let aiLastEnd: number | null = null;
+
+  let game: GameSpeed | null = null;
+  let paused = false;
+  let windingDown = false;
+  let gameAskHeard = false;
+  let gameAskAt = 0;
+  let roundStart = 0;
+  let roundSec = 1;
+
+  // The audio clock's reading at session time t, from the samples so far.
+  const audioNow = (t: number): number => {
+    const n = clock.length;
+    if (!n) return t;
+    const last = clock[n - 1];
+    const prev = n > 1 ? clock[n - 2] : null;
+    const rate = prev && last.wall > prev.wall ? (last.audio - prev.audio) / (last.wall - prev.wall) : 1;
+    return last.audio + (t - last.wall) * rate;
+  };
+  const toMono = (t: number, at: number) => t - (audioNow(t) - at);
+
+  const run = (out: GameStep[], t: number) => {
+    for (const st of out) {
+      switch (st.type) {
+        case "ask":
+          gameAskHeard = false;
+          gameAskAt = t;
+          steps.push({ t, step: "ask", kind: st.prompt.kind, level: st.prompt.level });
+          break;
+        case "queue":
+          if (!windingDown) steps.push({ t, step: "queue", kind: st.prompt.kind, level: st.prompt.level, replace: !!st.replace });
+          break;
+        case "nudge":
+          if (!windingDown) steps.push({ t, step: "nudge", level: st.prompt?.level });
+          break;
+        case "move_on":
+          if (!windingDown) steps.push({ t, step: "move_on", cutIn: st.cutIn });
+          break;
+        case "offer_end":
+          steps.push({ t, step: "offer_end" });
+          break;
+        case "level":
+          steps.push({ t, step: "level", from: st.from, to: st.to, why: st.why });
+          break;
+      }
+    }
+  };
+
+  const tick = (now: number) => {
+    if (game && aiSpeaking && aiLastStart !== null && now - Math.max(aiLastStart, gameAskAt) >= 1.0) gameAskHeard = true;
+    if (game && !paused) run(game.tick({ now, userSpeaking, aiSpeaking, aiLastEnd, progress: 0, roundProgress: (now - roundStart) / Math.max(1, roundSec) }), now);
+  };
+
+  const feed = (e: DetectorEvent, t: number) => {
+    for (const m of turns.push(e)) {
+      if (m.kind !== "response") continue;
+      const r = readResponse({ onset: m.onset, seconds: m.seconds, clock, userSpeech, speechOpen, aiOpenAt, lastAiSound, aiSaid, monoNow: t, audioNow: audioNow(t), inGame: !!game });
+      responses.push({ t, onset: m.onset, seconds: m.seconds, backchannel: r.backchannel });
+      if (game && !paused && !r.backchannel && gameAskHeard) run(game.onResponse(r.seconds, t, r.voiceFrom), t);
+    }
+  };
+
+  const tl = s.timeline;
+  const samples = clockSamples(tl);
+  let next = tl.length ? tl[0].t : 0;
+  for (const e of tl) {
+    for (; next + TICK_SEC <= e.t; next += TICK_SEC) tick(next);
+    const t = e.t;
+    const at = e.at;
+    switch (e.type) {
+      case "clock":
+        // In session time, like every other time here.
+        if (at !== undefined && typeof e.data?.wall === "number") clock.push(samples[clock.length]);
+        break;
+      case "speech_start":
+        if (at === undefined) break;
+        speechOpen = at;
+        userSpeaking = true;
+        feed({ type: "speech_start", at } as DetectorEvent, t);
+        break;
+      case "speech_end":
+        if (at === undefined) break;
+        if (speechOpen !== null) userSpeech.push({ start: speechOpen, end: at });
+        speechOpen = null;
+        userSpeaking = false;
+        feed({ type: "speech_end", at } as DetectorEvent, t);
+        break;
+      case "ai_audio_start":
+        if (at === undefined) break;
+        aiOpen(at);
+        aiOpenAt = at;
+        aiSpeaking = true;
+        aiLastStart = toMono(t, at);
+        feed({ type: "ai_audio_start", at } as DetectorEvent, t);
+        break;
+      case "ai_audio_end": {
+        if (at === undefined) break;
+        const start = aiOpenAt ?? at;
+        ai.segments.push({ start, end: at } as (typeof ai.segments)[number]);
+        aiOpen(null);
+        lastAiSound = { start, end: at };
+        aiOpenAt = null;
+        aiSpeaking = false;
+        aiLastEnd = toMono(t, at);
+        feed({ type: "ai_audio_end", at, startedAt: start } as DetectorEvent, t);
+        break;
+      }
+      case "ai_transcript":
+        aiSaid.push({ t, words: Number(e.data?.words ?? 0), q: e.data?.q === true });
+        break;
+      case "note": {
+        const d = e.data ?? {};
+        if (typeof d.round === "string") {
+          if (d.round !== "game" || d.resumed !== true) game = null;
+          roundStart = t;
+          roundSec = Number(d.plannedSec ?? 1);
+          if (d.round === "game") {
+            if (d.resumed === true && game) run((game as GameSpeed).resume(t), t);
+            else {
+              windingDown = false;
+              const window = openerWindowFor(s, tl, t);
+              game = new GameSpeed({ mode: s.mode, bank: builtinBank(s.mode), thresholds: s.thresholds ?? DEFAULT_THRESHOLDS, sharpSec: null, openerWindow: window });
+              run(game.start(t), t);
+            }
+          }
+        }
+        if (d.handover === "game") windingDown = true;
+        if (d.action === "pause") paused = true;
+        if (d.action === "resume") {
+          paused = false;
+          windingDown = false;
+        }
+        break;
+      }
+    }
+  }
+  return { source: "today's code", responses, steps };
+}
+
+/** The opening's window as logged with the round's first question. */
+export function openerWindowFor(s: ExportedSession, tl: ExportedSession["timeline"], t: number): [number, number] | null {
+  const ask = tl.find((e) => e.type === "game" && e.data?.step === "ask" && Math.abs(e.t - t) < 0.5);
+  if (ask && typeof ask.data?.openerMin === "number" && typeof ask.data?.openerMax === "number") return [ask.data.openerMin, ask.data.openerMax];
+  // Older sessions: Interview's window is fixed; Presentation's is taken at the default target; Something else has none.
+  return openerWindow(s.mode);
+}

@@ -280,6 +280,18 @@ describe("Game speed", () => {
     expect(tick(g, 200 + ANSWER_WINDOW_SEC.interview[g.level - 1], { userSpeaking: true })).toEqual([{ type: "move_on", cutIn: false }]);
   });
 
+  it("times an answer by the level of the question it answers, not the level its quick start earned", () => {
+    const g = make();
+    g.start(0);
+    g.onResponse(1.0, 10);
+    // A second quick start: the next question will be harder, but this answer is to a level-2 one.
+    expect(g.onResponse(1.0, 100)[0]).toEqual({ type: "level", from: 2, to: 3, why: "fast" });
+    const [w2, w3] = [ANSWER_WINDOW_SEC.interview[1], ANSWER_WINDOW_SEC.interview[2]];
+    expect(w3).toBeLessThan(w2);
+    expect(tick(g, 100 + w3, { userSpeaking: true })).toEqual([]);
+    expect(tick(g, 100 + w2, { userSpeaking: true })).toEqual([{ type: "move_on", cutIn: false }]);
+  });
+
   it("no cut-in once the voice has taken the floor at a pause, or they've stopped", () => {
     const g = make();
     g.start(0);
