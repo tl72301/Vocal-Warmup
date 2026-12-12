@@ -50,6 +50,8 @@ export interface SpeedRoundDeps {
 }
 
 const promptUrl = (id: string) => `/audio/prompts/${id}.mp3`;
+/** Quick questions loaded ahead of the one being asked. */
+const QUESTIONS_AHEAD = 3;
 
 export class SpeedRound {
   private stopped = false;
@@ -99,10 +101,17 @@ export class SpeedRound {
     const left = () => roundEnd - this.d.now();
     const cats = seededOrder(CATEGORIES, this.d.seed).slice(0, opts.switchOnly ? 0 : opts.sprints);
     const questions = seededOrder(SWITCH_QUESTIONS, this.d.seed + 1);
-    // Fetch what this round needs up front.
-    for (const id of [LINES.sprintIntro.id, LINES.sprintAgain.id, LINES.ready.id, LINES.go.id, LINES.sprintDone.id, LINES.switchIntro.id, LINES.moveOn.id, ...cats.map((c) => c.id), ...questions.slice(0, 24).map((q) => q.id)]) {
-      void this.load(id);
-    }
+    // The clips it plays first are fetched first, on their own, so they aren't sharing a slow
+    // connection with two dozen others; then what comes next, a few ahead. A round resumed
+    // after a pause has no sprint, so no sprint lines.
+    const first = cats.length ? [LINES.sprintIntro.id, LINES.ready.id, cats[0].id, LINES.go.id] : [LINES.switchIntro.id, ...questions.slice(0, 2).map((q) => q.id)];
+    const next = [
+      ...(cats.length ? [LINES.sprintDone.id, LINES.switchIntro.id] : []),
+      ...(cats.length > 1 ? [LINES.sprintAgain.id, ...cats.slice(1).map((c) => c.id)] : []),
+      ...questions.slice(0, QUESTIONS_AHEAD).map((q) => q.id),
+      LINES.moveOn.id,
+    ];
+    void Promise.all(first.map((id) => this.load(id))).then(() => next.forEach((id) => void this.load(id)));
 
     for (const [k, cat] of cats.entries()) {
       // A sprint needs its 30 s plus the prompts around it.
@@ -137,6 +146,9 @@ export class SpeedRound {
     for (const q of questions) {
       if (this.stopped || left() < ANSWER_WAIT_SEC + 2) break;
       asked++;
+      // Keep a few questions ahead loaded.
+      const ahead = questions[asked - 1 + QUESTIONS_AHEAD];
+      if (ahead) void this.load(ahead.id);
       this.d.onState({ kind: "question", text: q.text, asked });
       this.d.onLog("drill", { kind: "question", id: q.id });
       await this.play(q.id);

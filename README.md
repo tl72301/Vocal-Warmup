@@ -234,6 +234,7 @@ They write their results and screenshots to `test-results/`.
 | Command | What it checks |
 | --- | --- |
 | `npm run test:timing` | Response start within 150 ms on 20 recordings with known timing, played in as a fake microphone (lab conditions: no live voice) |
+| `node tests/e2e/speed-load.mjs` | The Speed round's recorded clips on a slow connection with a cold cache: requests, bytes, time to the first clip, and any clip that had to wait for the network. `ROOT=<another checkout>` measures that build |
 | `node tests/e2e/keyboard.mjs` | A keyboard-only run through a real session, the scorecard, History and Settings |
 | `node tests/e2e/a11y.mjs` | Automated accessibility checks on every screen and state |
 | `node tests/e2e/all-modes.mjs` | Full sessions in every mode and length, in real time (needs a key) |
