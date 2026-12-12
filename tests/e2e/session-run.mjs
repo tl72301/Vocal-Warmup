@@ -102,7 +102,10 @@ let ok = true;
 try {
   const results = await Promise.all(RUNS.map(runOne));
   for (const r of results) {
-    const pass = Math.abs(r.offsetSec) <= 10 && (r.beforeEventSec === null || r.beforeEventSec >= 170);
+    // Lock in's last exchange done: the closing line came early (never late). So does a Skip that lands
+    // in Lock in, which a short plan makes of the scripted one (the plan's length depends on the clock).
+    const early = r.reason === "lockin_done" || r.reason === "wrapped_up";
+    const pass = (early ? r.offsetSec <= 10 : Math.abs(r.offsetSec) <= 10) && (r.beforeEventSec === null || r.beforeEventSec >= 170);
     ok &&= pass;
     console.log(`  scorecard: warm-up ${r.scorecard?.warmup} gain ${r.scorecard?.gain} sub ${JSON.stringify(r.scorecard?.sub)} sprints ${JSON.stringify(r.sprints)}`);
     console.log(`${pass ? "PASS" : "FAIL"} ${r.run}: ${r.planKind} ${r.plannedSec}s planned, ran ${r.ranSec}s (${r.offsetSec >= 0 ? "+" : ""}${r.offsetSec}s), ${r.beforeEventSec}s before event, ${r.reason}, rounds ${r.roundsRun.join(">")}, ${r.responseStarts} answers measured`);

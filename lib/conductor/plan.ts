@@ -200,6 +200,53 @@ function planCore(req: PlanRequest): SessionPlan {
   return { ...base, kind: "too-late", totalSec: 0, rounds: [], endsAtMs: req.nowMs };
 }
 
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
+
+/**
+ * The plan in a few words, as Home, the mic check and the calendar show it: what will run
+ * if it starts now, never the length that was asked for when that no longer fits.
+ */
+export function planHeading(plan: SessionPlan): string {
+  switch (plan.kind) {
+    case "too-late":
+      return "No time for a warm-up";
+    case "lockin-only":
+      return `Lock in only · ${mmss(plan.totalSec)}`;
+    case "rest":
+      return `Rest session · ${mmss(plan.totalSec)}`;
+    case "extra":
+      return `${ROUND_NAMES[plan.rounds[0]?.id ?? "speed"]} · ${mmss(plan.totalSec)}`;
+    default: {
+      const len = plan.totalSec % 60 === 0 ? `${plan.totalSec / 60}-minute` : mmss(plan.totalSec);
+      return `Your ${len} warm-up${plan.proof ? ", with two number checks" : ""}`;
+    }
+  }
+}
+
+/**
+ * Whether two plans run the same rounds. A plan that is short on time loses 15 s steps as the
+ * clock moves: that is the same plan, a little shorter, not a different one to stop and tell
+ * the user about. Lock in only, too late, or a round dropped is different.
+ */
+export function sameRounds(a: SessionPlan, b: SessionPlan): boolean {
+  return a.kind === b.kind && !!a.proof === !!b.proof && a.rounds.map((r) => r.id).join() === b.rounds.map((r) => r.id).join();
+}
+
+/**
+ * Whether `now` is less than `before` was: nothing at all, fewer rounds, or a shorter kind of
+ * plan. A plan that got longer (the mic check took less time than Start allowed for) is not.
+ */
+export function lessThan(now: SessionPlan, before: SessionPlan): boolean {
+  if (sameRounds(now, before)) return false;
+  if (now.kind === "too-late") return true;
+  return now.rounds.length < before.rounds.length || now.totalSec < before.totalSec;
+}
+
+/** Whether the plan can end with a Warm-up score: only a plan with Game speed can. */
+export function promisesScore(plan: SessionPlan): boolean {
+  return plan.rounds.some((r) => r.id === "game");
+}
+
 /**
  * The event time from an "HH:MM" field. Earlier than now means it already
  * passed today (we do not guess tomorrow: Vocal Warmup is for the next hour).

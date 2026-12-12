@@ -13,10 +13,10 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: "Deployment to test (a preview address, not the demo)"
+        description: "Deployment to test (a preview address; on the demo each scenario counts toward its daily limits)"
         required: true
       only:
-        description: "Scenarios: pause, echo, or both (pause,echo)"
+        description: "Scenarios, comma-separated: pause, echo, resume, short"
         required: false
         default: "pause,echo"
   # Vercel's commit status. Runs from the default branch's copy of this file.

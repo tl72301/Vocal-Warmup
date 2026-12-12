@@ -59,6 +59,9 @@ export class QueuedVoice implements VoiceAdapter {
   fadeOut(sec: number): void {
     this.inner.fadeOut(sec);
   }
+  resumePlayback(): Promise<boolean> {
+    return this.inner.resumePlayback?.() ?? Promise.resolve(true);
+  }
   close(timeoutMs?: number): Promise<void> {
     this.queue = [];
     return this.inner.close(timeoutMs);

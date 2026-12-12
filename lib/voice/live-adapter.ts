@@ -129,6 +129,16 @@ export class LiveAdapter implements VoiceAdapter {
     if (this.audio) this.audio.muted = on;
   }
 
+  async resumePlayback(): Promise<boolean> {
+    if (!this.audio) return false;
+    try {
+      await this.audio.play();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   fadeOut(sec: number): void {
     fadeElement(this.audio, sec);
   }

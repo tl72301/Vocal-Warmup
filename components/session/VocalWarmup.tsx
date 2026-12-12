@@ -19,7 +19,7 @@ import { Summary } from "./Summary";
 const TAGS: Partial<Record<VoiceModelId, string>> = { mock: "Test voice", "gpt-realtime-2.1": "Realtime 2.1", budget: "Budget mode" };
 
 /** The whole warm-up: home → mic check → 3-2-1 → rounds → closing → scorecard. */
-export function VocalWarmup() {
+export function VocalWarmup({ demo = false, lab = false }: { demo?: boolean; lab?: boolean }) {
   const [controller, setController] = useState(() => new SessionController());
   const snap = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const settings = useSettings();
@@ -27,19 +27,8 @@ export function VocalWarmup() {
   const voiceModel: VoiceModelId = override ?? (settings.budget ? "budget" : "gpt-live-1.1");
   const voiceTag = TAGS[voiceModel] ?? null;
   const [usedLiveSec, setUsedLiveSec] = useState(0);
-  // The hosted demo runs five-minute "Something else" warm-ups only (the server says which this is).
-  const [demo, setDemo] = useState(false);
-  // The voice lab is off on public servers unless the owner switches it on.
-  const [lab, setLab] = useState(false);
-  useEffect(() => {
-    void fetch("/api/status")
-      .then((r) => r.json())
-      .then((j: { demo?: boolean; lab?: boolean }) => {
-        setDemo(!!j.demo);
-        setLab(!!j.lab);
-      })
-      .catch(() => undefined);
-  }, []);
+  // The hosted demo runs five-minute "Something else" warm-ups only, and the voice lab is off on
+  // public servers unless the owner switches it on: the server says which, with the page itself.
   const [blocked, setBlocked] = useState<string | null>(null);
 
   // When the screen changes, move focus to it, so keyboard and screen-reader users aren't left on a button that's gone.
@@ -56,7 +45,15 @@ export function VocalWarmup() {
 
   // Fetch the voice detector while the user reads the home screen.
   useEffect(() => preloadVad(), []);
-  useEffect(() => () => void controller.dispose(), [controller]);
+  // Development runs a new component's effects twice: the first cleanup mustn't kill the controller about to be used.
+  useEffect(() => {
+    controller.attach();
+    return () => void controller.dispose();
+  }, [controller]);
+  // Home skips its long introduction once someone has really started a warm-up (the mic worked and they were ready).
+  useEffect(() => {
+    if (snap.stage === "countdown") markWarmedUp();
+  }, [snap.stage]);
   // Today's live-voice minutes, read ahead of time so Warm up stays a single tap (audio must start inside it).
   useEffect(() => {
     if (snap.stage === "setup") void liveSecToday().then(setUsedLiveSec);
@@ -78,18 +75,27 @@ export function VocalWarmup() {
     if (voiceModel === "gpt-live-1.1" || voiceModel === "gpt-realtime-2.1") {
       const plan = planSession({ mode: choice.mode, lengthMin: choice.lengthMin, eventStartsAtMs: choice.eventStartsAtMs, nowMs: Date.now(), proof: settings.proof, rest: choice.rest });
       if (usedLiveSec + estimateLiveSec(plan) > settings.dailyCapMin * 60) {
-        setBlocked(`This would pass today's limit of ${settings.dailyCapMin} live-voice minutes. You can raise it, or switch on budget mode, in Settings.`);
+        setBlocked(`This would pass the daily limit you set on this device: ${settings.dailyCapMin} live-voice minutes. You can raise it, or switch on budget mode, in Settings.`);
         return;
       }
     }
     setBlocked(null);
-    markWarmedUp();
     void controller.begin({ ...choice, voiceModel, voice: settings.voice, captions: settings.captions, proof: settings.proof && !choice.rest });
   };
 
   const again = () => {
     void controller.dispose();
     setController(new SessionController());
+  };
+
+  // "Retry microphone": a fresh attempt with the same setup, inside the tap (the browser may ask again).
+  const retryMic = () => {
+    const prev = controller.getSnapshot().settings;
+    if (!prev) return again();
+    void controller.dispose();
+    const next = new SessionController();
+    setController(next);
+    void next.begin(prev);
   };
 
   // Two more minutes of speed round, straight from the scorecard (a tap, so audio may start).
@@ -106,7 +112,7 @@ export function VocalWarmup() {
     case "setup":
       return <Setup onStart={start} blocked={blocked} voiceTag={voiceTag ?? (demo ? "Demo" : null)} proof={settings.proof} demo={demo} lab={lab} />;
     case "preflight":
-      return <Preflight snap={snap} onReady={() => controller.ready()} onCancel={again} onRetry={() => controller.retryVoice()} voiceTag={voiceTag} />;
+      return <Preflight snap={snap} onReady={() => controller.ready()} onCancel={again} onRetry={() => controller.retryVoice()} onRetryMic={retryMic} voiceTag={voiceTag} />;
     case "countdown":
       return <Countdown snap={snap} />;
     case "session":
@@ -119,6 +125,7 @@ export function VocalWarmup() {
           onSkip={() => controller.skip()}
           onEnd={() => controller.end()}
           onWrapUp={() => controller.wrapUp()}
+          onEnableSound={() => void controller.enableSound()}
           voiceTag={voiceTag}
         />
       );
@@ -139,8 +146,13 @@ export function VocalWarmup() {
             </div>
           </section>
           <section className={s.you} style={{ flex: 1 }}>
-            <div className={s.col} style={{ paddingTop: 28 }}>
-              <button className={s.primary} onClick={again}>
+            <div className={s.col} style={{ paddingTop: 28, display: "grid", gridTemplateColumns: snap.micError ? "1fr auto" : "1fr", gap: 12 }}>
+              {snap.micError && (
+                <button className={s.primary} onClick={retryMic}>
+                  Retry microphone
+                </button>
+              )}
+              <button className={snap.micError ? s.outline : s.primary} onClick={again}>
                 Back
               </button>
             </div>

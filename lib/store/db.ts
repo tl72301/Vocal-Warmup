@@ -68,8 +68,11 @@ function open(): VocalWarmupDB | null {
   return db;
 }
 
+/** Save a session. Throws when this device can't store it (no IndexedDB, blocked, full), so the screen can say so. */
 export async function saveSession(s: StoredSession): Promise<void> {
-  await open()?.sessions.put(s);
+  const d = open();
+  if (!d) throw new Error("No storage on this device");
+  await d.sessions.put(s);
 }
 
 /**
@@ -89,7 +92,9 @@ export async function updateSession(id: string, changes: Partial<Omit<StoredSess
  * has started, unless the user chose to see it. Sessions saved before the event time
  * was stored are visible: their events are long past.
  */
-export function scoreHidden(s: Pick<StoredSession, "eventStartsAtMs" | "scoreShown">, hideScore: boolean, nowMs: number): boolean {
+export function scoreHidden(s: Pick<StoredSession, "eventStartsAtMs" | "scoreShown"> & { scorecard?: { warmup: number | null } }, hideScore: boolean, nowMs: number): boolean {
+  // A session without a score has nothing waiting: never offer to show one.
+  if (s.scorecard && s.scorecard.warmup === null) return false;
   return hideScore && !s.scoreShown && typeof s.eventStartsAtMs === "number" && nowMs < s.eventStartsAtMs;
 }
 
@@ -152,7 +157,23 @@ export async function bestsFor(mode: Mode, exceptId?: string, visible?: Visible)
   }
 }
 
+const DELETED_KEY = "on-deck:deleted-at";
+
+/** Whether "Delete everything" ran (in any tab) after `ms`: an answer to a request made before it isn't stored. */
+export function deletedSince(ms: number): boolean {
+  try {
+    return Number(localStorage.getItem(DELETED_KEY) ?? 0) >= ms;
+  } catch {
+    return false;
+  }
+}
+
 export async function deleteAll(): Promise<void> {
+  try {
+    localStorage.setItem(DELETED_KEY, String(Date.now()));
+  } catch {
+    /* no storage to protect */
+  }
   await open()?.sessions.clear();
   await open()?.banks.clear();
   clearSetup();

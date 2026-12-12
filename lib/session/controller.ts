@@ -1,17 +1,18 @@
 import { builtinBank } from "@/content/game";
 import { LINES, PROOF_LINES } from "@/content/drills";
-import { CLOSING_LINES, GAME_OFFER_END, gameMoveOn, gameNext, gameNudge, gameStart, roundEnding, roundInstruction, voiceBackground } from "@/content/rounds";
+import { CLOSING_LINES, GAME_OFFER_END, gameMoveOn, gameNext, gameNudge, gamePickUp, gameStart, roundEnding, roundInstruction, voiceBackground } from "@/content/rounds";
 import { AudioEngine } from "@/lib/audio/engine";
 import { toDb } from "@/lib/audio/detectors";
 import type { Measurement } from "@/lib/audio/turns";
 import { ClipPlayer } from "@/lib/audio/clips";
-import { CLOSING_LEAD_SEC, Conductor, type Effect, type ScheduledRound } from "@/lib/conductor/conductor";
+import { CLOSING_LEAD_SEC, COUNTDOWN_SEC, Conductor, PREFLIGHT_ALLOWANCE_SEC, type Effect, type ScheduledRound } from "@/lib/conductor/conductor";
 import { CLOCK_SAMPLE_SEC, type ClockSample } from "@/lib/audio/clock";
 import type { Span } from "@/lib/scoring/backchannel";
-import { isByCode, isCheck, type LengthMin, type Mode, type RoundId } from "@/lib/conductor/plan";
+import { isByCode, isCheck, lessThan, planHeading, planSession, sameRounds, type LengthMin, type SessionPlan, type Mode, type RoundId } from "@/lib/conductor/plan";
 import { ProofRunner, type ProofState } from "@/lib/proof/runner";
 import { SpeedRound, speedApi, type SpeedState } from "@/lib/drills/speed-round";
 import { OpenerTimer, openerWindow } from "@/lib/drills/opener";
+import { pointsSaid, type KeyPointsCheck } from "@/lib/drills/points";
 import { GameSpeed, type GameStep, type Prompt } from "@/lib/game/game-speed";
 import { getBank, hasMaterial } from "@/lib/plan/client";
 import type { QuestionBank } from "@/lib/plan/types";
@@ -22,7 +23,8 @@ import { EventLog, type LogEvent } from "@/lib/events/log";
 import { SESSION_LIVE_CAP_SEC, loadSettings } from "@/lib/settings";
 import { BARGE_RELEASE_SEC, bargeDue, shouldDuck } from "@/lib/session/barge";
 import { readResponse, type AiWords } from "@/lib/session/respond";
-import { exchangeDone } from "@/lib/session/wind-down";
+import { endsReady, exchangeDone, leftUnanswered, lockInDone, readyTurnEnded } from "@/lib/session/wind-down";
+import { MIC_MESSAGES, micErrorKind, type MicErrorKind } from "@/lib/session/mic";
 import { chime as playChime, unlockChimes } from "@/lib/sound/chime";
 import { BudgetAdapter } from "@/lib/voice/budget-adapter";
 import { LiveAdapter } from "@/lib/voice/live-adapter";
@@ -91,6 +93,8 @@ export interface SessionResults {
   bests: { warmup: number | null; count: number };
   eventStartsAtMs: number | null;
   keyPoints: KeyPointResult[];
+  /** Where the check of the key points stands: a failed or missing check is never "not heard". */
+  keyPointsCheck: KeyPointsCheck;
   /** Where Game speed's questions came from. */
   bankSource: QuestionBank["source"] | null;
   /** Seconds of live voice used (0 for the test voice). */
@@ -100,6 +104,8 @@ export interface SessionResults {
   kind: "warmup" | "rest";
   /** The id it is saved under on this device, or null when it isn't saved (an extra round, or no round ran). */
   sessionId: string | null;
+  /** Whether it reached this device's storage: the screen never says "saved" for one that wasn't. */
+  saveState: "saving" | "saved" | "failed" | "none";
 }
 
 export interface Snapshot {
@@ -129,8 +135,24 @@ export interface Snapshot {
   offerEnd: boolean;
   /** Whether the mic check waits for the voice. False when the session opens with a round run by code (an extra speed round, a number check, a rest session). */
   voiceNeeded: boolean;
+  /** The voice dropped out for good, or reached its limit: the rest runs without it. */
+  voiceGone: boolean;
   /** Proof mode: where the number check is (listen, answer…). Never a result. */
   proof: ProofState | null;
+  /** Why the microphone can't be used (the screen offers "Retry microphone"), or null. */
+  micError: MicErrorKind | null;
+  /** The voice couldn't connect: "retry" (worth another go) or "limit" (another go would fail the same way). */
+  voiceError: "retry" | "limit" | null;
+  /** The mic check sat idle and the voice was let go; "I'm ready" brings it back. */
+  voiceIdle: boolean;
+  /** The browser wouldn't play the partner's voice: the screen offers "Enable sound". */
+  soundBlocked: boolean;
+  /** What would run if the countdown started now ("Your 5-minute warm-up", "Lock in only · 2:00"). */
+  planLabel: string | null;
+  /** The plan is no longer the one Home showed at Start (the mic check took a while). */
+  planChanged: boolean;
+  /** Said once when the plan changes, for screen readers: a short plan shrinking by 15 s steps isn't announced. */
+  planNotice: string | null;
 }
 
 const EMPTY: Snapshot = {
@@ -153,7 +175,15 @@ const EMPTY: Snapshot = {
   prompt: null,
   offerEnd: false,
   voiceNeeded: true,
+  voiceGone: false,
   proof: null,
+  micError: null,
+  voiceError: null,
+  voiceIdle: false,
+  soundBlocked: false,
+  planLabel: null,
+  planChanged: false,
+  planNotice: null,
 };
 
 /** The chime, unless the user turned it off in Settings. */
@@ -164,10 +194,15 @@ const chime = (kind: Parameters<typeof playChime>[0]) => {
 /** Captions keep roughly the partner's current sentence or two. */
 const CAPTION_CHARS = 220;
 
-/** A voice connection that isn't up by now has failed. */
+/** A voice that isn't ready (connected and its session started) by now has failed. */
 const CONNECT_TIMEOUT_SEC = 15;
+/** A mic check left this long with the voice connected (billed, though muted) lets the voice go. */
+const PREFLIGHT_IDLE_SEC = 90;
+/** Server messages that another try right away would only repeat. */
+const LIMIT_MESSAGE = /limit|demo|Too many|busy|off on this server/i;
 /** How many times a session tries to bring a dropped voice back. */
 const MAX_RECONNECTS = 2;
+const RECONNECTING = "Your partner dropped out. Reconnecting…";
 const VOICE_LOST = "Your partner dropped out and couldn't come back. The clock is still running: keep going out loud on your own, or tap End. You'll still finish on time.";
 /** Tell the voice a spoken round is ending this long before it does, so it wraps up instead of being cut off. */
 const HANDOVER_SEC = 12;
@@ -198,6 +233,11 @@ export class SessionController {
   private log: EventLog | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private wakeLock: { release: () => Promise<void> } | null = null;
+  /** The audio engine stopped by the device (checkAudioRunning). */
+  private audioStoppedAt: number | null = null;
+  /** Enable sound is showing because the engine stopped (not because autoplay was refused). */
+  private engineBlocked = false;
+  private audioResumeTriedAt = -Infinity;
   private ai = { lastStart: null as number | null, lastEnd: null as number | null };
   private measurements: Measurement[] = [];
   private roundsRun: string[] = [];
@@ -217,12 +257,31 @@ export class SessionController {
   /** When the voice was last told to cut in on a long answer. */
   private cutInAt = -Infinity;
   private reconnects = 0;
+  /** Cancels a voice connection still in progress (released, dropped, or the session ended). */
+  private cancelConnect: (() => void) | null = null;
+  /** When the current voice became ready (session seconds). */
+  private voiceReadyAt: number | null = null;
+  /** The plan as Home showed it at Start, and as it stood at I'm ready. */
+  private startPlan: SessionPlan | null = null;
+  private readyPlan: SessionPlan | null = null;
+  /** The plan screen readers last heard about. */
+  private announcedPlan: SessionPlan | null = null;
+  private lastPlanCheck = -Infinity;
   private disposed = false;
+  /** Counts attempts: anything an older attempt was still waiting for is let go when it arrives. */
+  private attempt = 0;
+  /** This attempt's audio context, owned from the tap that began it until release. */
+  private ctx: AudioContext | null = null;
+  /** Timers, listeners and wake lock let go; audio let go (or due shortly after the closing line). */
+  private released = false;
+  private audioTimer: ReturnType<typeof setTimeout> | null = null;
   private speedRound: SpeedRound | null = null;
   private proofRunner: ProofRunner | null = null;
   private proofClips: ClipPlayer | null = null;
   private proofRec: MediaRecorder | null = null;
   private drillBus: GainNode | null = null;
+  /** Bumped at each round start, the closing line and the end: a recorded line loaded for an earlier moment is dropped. */
+  private lineGen = 0;
   private thresholds: Thresholds = DEFAULT_THRESHOLDS;
   private responsesSeen = 0;
   private sprints: Sprint[] = [];
@@ -231,6 +290,10 @@ export class SessionController {
   private headsUpFor = -1;
   /** Game speed's last seconds: no new questions, so the round ends on a finished answer. */
   private windingDown = false;
+  /** Game speed has begun with the bank it has: a later one is logged, not used. */
+  private bankInUse = false;
+  /** "These are general questions" has been said this session. */
+  private saidGeneral = false;
   /** When the voice was told the current round is ending, and when the user last spoke. */
   private handoverAt: number | null = null;
   private userHeardAt: number | null = null;
@@ -244,6 +307,11 @@ export class SessionController {
   private lastAiSound: Span | null = null;
   /** The partner's recent words as counts, with when they arrived (session seconds). */
   private aiSaid: AiWords[] = [];
+  /** The voice's words since the user last began to speak (never stored): whether its turn ended on "ready". */
+  private aiTurnText = "";
+  private aiSaidReady = false;
+  /** Lock in: when the user first spoke in it, and how long they've spoken (lib/session/wind-down.ts). */
+  private lock: { firstAt: number | null; spokeSec: number; lastTick: number | null; readySaid: boolean } = { firstAt: null, spokeSec: 0, lastTick: null, readySaid: false };
   /** Game speed: whether the voice has actually asked something since the round began (or resumed). */
   private gameAskHeard = false;
   private gameAskAt = 0;
@@ -262,10 +330,24 @@ export class SessionController {
     for (const l of this.listeners) l();
   }
 
+  /**
+   * Undo a dispose that came before anything began: React runs a new component's
+   * effects twice in development, so the cleanup disposes a controller that is about to be used.
+   */
+  attach(): void {
+    if (this.snap.stage === "setup") this.disposed = false;
+  }
+
   /** Start the mic check. Call from a tap: it unlocks audio on mobile. */
   async begin(settings: SessionSettings): Promise<void> {
+    if (this.disposed) return;
+    const attempt = ++this.attempt;
+    // Everything below waits on the browser; Back, a closed tab or a new attempt can come first.
+    const alive = () => !this.disposed && this.attempt === attempt;
+    this.released = false;
     unlockChimes();
     const ctx = new AudioContext({ latencyHint: "interactive" });
+    this.ctx = ctx;
     const clock = (() => {
       const t0 = performance.now();
       return () => performance.now() - t0;
@@ -280,6 +362,8 @@ export class SessionController {
     const t0 = performance.now();
     void getBank(settings.mode, settings.material)
       .then((b) => {
+        // Game speed has already begun on general questions: they carry on, and the results say what was used.
+        if (this.bankInUse) return void this.log?.add("note", { bank: b.source, questions: b.questions.length, ms: Math.round(performance.now() - t0), late: true });
         this.bank = b;
         this.log?.add("note", { bank: b.source, questions: b.questions.length, ms: Math.round(performance.now() - t0) });
         if (this.voice && b.context) this.voice.addContext(voiceBackground(b.context, false));
@@ -288,12 +372,24 @@ export class SessionController {
         this.bank = builtinBank(settings.mode);
         this.log?.add("error", { code: "plan_failed" });
       });
-    this.set({ ...EMPTY, stage: "preflight", settings, voiceNeeded: this.conductor.voiceAtStart });
+    // The plan Home showed (it allows this long for the mic check), to tell the user if it changes.
+    this.startPlan = this.planAt(Date.now() + PREFLIGHT_ALLOWANCE_SEC * 1000);
+    this.announcedPlan = this.startPlan;
+    this.set({ ...EMPTY, stage: "preflight", settings, voiceNeeded: this.conductor.voiceAtStart, planLabel: this.startPlan && planHeading(this.startPlan) });
     this.log.add("session_start", { mode: settings.mode, lengthMin: settings.lengthMin, voiceModel: settings.voiceModel, hasEventTime: settings.eventStartsAtMs !== null });
+    let mic: MediaStream;
     try {
-      this.mic = await navigator.mediaDevices.getUserMedia({
+      mic = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
       });
+    } catch (err) {
+      if (alive()) this.failMic(micErrorKind(err));
+      return;
+    }
+    // Permission came after Back (or a newer attempt): this stream has no session to serve.
+    if (!alive()) return stopStream(mic);
+    this.mic = mic;
+    try {
       this.engine = new AudioEngine({
         onFrames: (fs) => {
           const f = fs[fs.length - 1];
@@ -315,58 +411,133 @@ export class SessionController {
         onMeasurement: (m) => this.onMeasurement(m),
       });
       await this.engine.init(ctx);
-      this.engine.connectMic(this.mic);
+      if (!alive()) return;
+      this.engine.connectMic(mic);
       // If the mic stops mid-session (unplugged, Bluetooth dropped), say so: nothing after it can be measured.
-      for (const t of this.mic.getAudioTracks())
-        t.addEventListener("ended", () => {
-          this.log?.add("error", { code: "mic_ended" });
-          if (["preflight", "countdown", "session"].includes(this.snap.stage)) this.set({ notice: "Your microphone stopped. Check it's connected; until then, nothing you say can be heard or measured." });
-        });
+      for (const t of mic.getAudioTracks()) t.addEventListener("ended", this.onMicEnded);
       // Drill prompts play to the speakers and into the analyzer's AI input.
       this.drillBus = ctx.createGain();
       this.drillBus.connect(ctx.destination);
       this.engine.connectAiNode(this.drillBus);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      this.fail(/Permission|NotAllowed/i.test(msg) ? "Microphone access was blocked. Allow the mic for this site and try again." : `Couldn't start the microphone: ${msg}`);
+      if (!alive()) return;
+      this.log?.add("error", { code: "audio_engine_failed", name: err instanceof Error ? err.name : null });
+      this.failMic("engine");
       return;
     }
     this.timer = setInterval(() => this.tick(), 100);
     // A closed tab should hang up, not leave the session to time out.
     window.addEventListener("pagehide", this.onPageHide);
-    this.apply(this.conductor.beginPreflight());
+    this.apply(this.conductor.beginPreflight(Date.now()));
+    // Now that the conductor has looked at the clock: whether a voice joins at this mic check at all
+    // (none when nothing spoken fits any more; one after all when proof mode's checks no longer fit).
+    this.set({ voiceNeeded: this.conductor.voiceAtStart });
   }
 
   /** The user is ready: 3, 2, 1. */
   /** The mic check's "Try again": the partner couldn't connect. */
   retryVoice(): void {
-    if (this.snap.stage !== "preflight" || this.voice || !this.conductor?.voiceAtStart) return;
-    this.set({ notice: null });
+    if (this.snap.stage !== "preflight" || this.voice || !this.conductor?.voiceAtStart || this.snap.voiceError === "limit") return;
+    this.set({ notice: null, voiceError: null });
     void this.connectVoice();
+  }
+
+  /** The plan a session made at `nowMs` would run. */
+  private planAt(nowMs: number): SessionPlan | null {
+    const c = this.conductor;
+    return c ? planSession({ ...c.opts, nowMs }) : null;
+  }
+
+  /**
+   * At the mic check: what would run if the countdown started now, and whether that is a different
+   * plan from Start's (Lock in only now, or too late). A short plan shrinking by 15 s steps is shown
+   * but not called a change.
+   */
+  private checkPlan(now: number): void {
+    if (now - this.lastPlanCheck < 1) return;
+    this.lastPlanCheck = now;
+    const plan = this.planAt(Date.now() + COUNTDOWN_SEC * 1000);
+    const label = plan && planHeading(plan);
+    if (label === this.snap.planLabel) return;
+    // "Time has moved on" is for a plan that got smaller; one that got longer is just shown.
+    const changed = !!plan && !!this.startPlan && lessThan(plan, this.startPlan);
+    let planNotice = this.snap.planNotice;
+    if (plan && this.announcedPlan && !sameRounds(plan, this.announcedPlan)) {
+      if (lessThan(plan, this.announcedPlan)) planNotice = `Time has moved on: this is now ${label}.`;
+      this.announcedPlan = plan;
+    }
+    this.set({ planLabel: label, planChanged: changed, planNotice });
+  }
+
+  /** "Enable sound": play the partner again from this tap (the browser refused to autoplay it). */
+  async enableSound(): Promise<void> {
+    const ctx = this.ctx;
+    // Any stopped state: phones report "interrupted" after a call, not "suspended".
+    if (ctx && ctx.state !== "running" && ctx.state !== "closed") await ctx.resume().catch(() => undefined);
+    const ok = (await this.voice?.resumePlayback()) ?? true;
+    if (!ok) return;
+    this.engineBlocked = false;
+    this.soundBlocked(false);
+  }
+
+  /**
+   * Phones stop the audio engine for a call, Siri or the lock screen ("interrupted" or
+   * "suspended"), and may only allow it to start again from a tap. Try once a second or two;
+   * if it stays stopped, offer Enable sound (whose tap starts it), and nothing counts meanwhile.
+   */
+  private checkAudioRunning(now: number): void {
+    const ctx = this.ctx;
+    const state = ctx?.state as string | undefined;
+    if (!ctx || state === "running" || state === "closed") {
+      this.audioStoppedAt = null;
+      // Back on its own (the call ended, the retry below worked): nobody should have to tap for it.
+      if (this.engineBlocked && state === "running") {
+        this.engineBlocked = false;
+        const attempt = this.attempt;
+        void (this.voice?.resumePlayback() ?? Promise.resolve(true)).then((ok) => {
+          if (ok && attempt === this.attempt && this.ctx?.state === "running") this.soundBlocked(false);
+        });
+      }
+      return;
+    }
+    if (this.audioStoppedAt === null) {
+      this.audioStoppedAt = now;
+      this.log?.add("note", { audioStopped: state ?? "unknown" });
+    }
+    if (now - this.audioResumeTriedAt >= 2) {
+      this.audioResumeTriedAt = now;
+      void ctx.resume().catch(() => undefined);
+    }
+    if (now - this.audioStoppedAt >= 1.5 && !this.snap.soundBlocked) {
+      this.engineBlocked = true;
+      this.soundBlocked(true);
+    }
+  }
+
+  private soundBlocked(on: boolean): void {
+    if (this.snap.soundBlocked === on) return;
+    // Logged as a stretch like a pause: nothing said to a voice that couldn't be heard is scored.
+    this.log?.add("note", { sound: on ? "blocked" : "on" });
+    this.set({ soundBlocked: on });
   }
 
   ready(): void {
     if (!this.conductor || this.snap.stage !== "preflight") return;
     unlockChimes();
-    this.apply(this.conductor.startCountdown(mono()));
-    this.set({ stage: "countdown" });
+    // This tap also lets a voice the browser wouldn't autoplay be heard.
+    if (this.snap.soundBlocked) void this.enableSound();
+    this.readyPlan = this.planAt(Date.now() + COUNTDOWN_SEC * 1000);
+    this.apply(this.conductor.startCountdown(mono(), Date.now()));
+    this.set({ stage: "countdown", voiceIdle: false });
     void this.holdScreenAwake();
   }
 
+  /** Pause and Resume: the conductor decides (and says when a pause ends, whatever ends it). */
   pause(): void {
-    this.paused = true;
-    this.stopSpeed(false);
-    this.stopProof(false);
     if (this.conductor) this.apply(this.conductor.pause(mono()));
-    this.log?.add("note", { action: "pause" });
   }
   resume(): void {
-    this.paused = false;
-    // The rounds left were re-timed: the wrap-up heads-up comes again at the new end.
-    this.headsUpFor = -1;
-    this.windingDown = false;
     if (this.conductor) this.apply(this.conductor.resume(mono()));
-    this.log?.add("note", { action: "resume" });
   }
   skip(): void {
     if (this.conductor) this.apply(this.conductor.skip(mono()));
@@ -377,31 +548,40 @@ export class SessionController {
     this.log?.add("note", { action: "end" });
     const fx = this.conductor.endNow(mono());
     this.apply(fx);
-    if (this.snap.stage === "preflight" || this.snap.stage === "countdown") void this.teardown();
+    if (this.snap.stage === "preflight" || this.snap.stage === "countdown") this.release(0);
   }
 
-  private makeVoice(settings: SessionSettings): QueuedVoice {
+  private makeVoice(settings: SessionSettings, onUp: () => void): QueuedVoice {
     let self: QueuedVoice | null = null;
+    // Only the voice the session is using now may touch it: a voice let go can still send late events.
     const current = () => self !== null && self === this.voice;
     const handlers: VoiceAdapterHandlers = {
       onRemoteStream: (s) => current() && this.engine?.connectAiStream(s),
       onReady: (r) => {
         if (!current() || !self) return;
+        onUp();
+        this.voiceReadyAt = mono();
         this.log?.add("voice_connected", { model: settings.voiceModel, createMs: r.createMs, connectMs: Math.round(r.connectMs), gen: this.voiceGen });
         // Mute first, then whatever the rounds asked for while it connected.
         self.inner.setInputMuted(this.voiceMuted);
         self.markReady();
         this.applyDuck();
-        this.set({ voiceReady: true });
+        // A partner that is back isn't gone: what was said about an earlier drop no longer holds.
+        const n = this.snap.notice;
+        this.set({ voiceReady: true, voiceGone: false, ...(n === VOICE_LOST || n === RECONNECTING ? { notice: null } : {}) });
       },
       // The user's words stay on this device (rule 4); only word counts feed scoring.
       onTranscript: (who, text) => {
+        if (!current()) return;
         if (who === "user" && text.trim()) this.log?.add("user_transcript", { text });
         // The partner's words are never stored: only how many, and whether it asked something
         // (that is what tells "mm-hm" from a short question).
         if (who === "ai" && text.trim()) {
+          // Whether its turn so far ends on "ready" (Lock in's last words): a yes/no, like the question mark.
+          this.aiTurnText = (this.aiTurnText + text).slice(-240);
+          this.aiSaidReady = endsReady(this.aiTurnText.trim());
           const said = { words: (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length, q: text.includes("?") };
-          this.log?.add("ai_transcript", said);
+          this.log?.add("ai_transcript", this.aiSaidReady ? { ...said, ready: true } : said);
           this.aiSaid = [...this.aiSaid.slice(-59), { t: mono(), ...said }];
         }
         // Captions are shown, never stored: the partner's words for this turn only.
@@ -413,8 +593,10 @@ export class SessionController {
         }
       },
       onWarning: (msg, code) => {
+        if (!current()) return;
         this.log?.add("error", { code: code ?? null });
-        if (code === "autoplay") this.set({ notice: "Tap the screen to let the voice play." });
+        // The browser won't play the voice until a tap: until then nothing it asks can be answered.
+        if (code === "autoplay") this.soundBlocked(true);
         else if (code === "budget_turn") this.flashNotice(msg);
       },
       onRawEvent: (e) => {
@@ -455,40 +637,56 @@ export class SessionController {
    */
   private voiceDropped(reason: string): void {
     this.voice = null;
+    this.cancelConnect?.();
     this.stopLiveClock();
     this.set({ voiceReady: false, caption: null });
     if (this.snap.stage !== "session" || this.disposed || this.liveCapped) return;
-    if (reason === "content") return void this.set({ notice: VOICE_LOST });
+    if (reason === "content") return void this.set({ notice: VOICE_LOST, voiceGone: true });
     void this.reconnect();
   }
 
   private async connectVoice(): Promise<boolean> {
-    const settings = this.snap.settings!;
-    if (this.liveCapped) return false;
-    const v = this.makeVoice(settings);
+    const settings = this.snap.settings;
+    if (!settings || this.liveCapped || this.disposed) return false;
+    this.cancelConnect?.();
+    let up!: () => void;
+    const ready = new Promise<void>((r) => (up = r));
+    const v = this.makeVoice(settings, () => up());
     this.voice = v;
     this.voiceGen++;
+    this.voiceReadyAt = null;
+    this.set({ voiceError: null, voiceIdle: false });
     // Only the live models bill by the minute; the test voice and budget mode don't.
     if (settings.voiceModel === "gpt-live-1.1" || settings.voiceModel === "gpt-realtime-2.1") this.liveSince ??= mono();
     // A voice that joins mid-session (after the Speed round or a long pause) starts with no memory.
     const background = voiceBackground(this.bank?.context ?? "", this.voiceGen > 1);
     if (background) v.addContext(background);
+    // One deadline from the first request to the voice saying it's ready: a connection
+    // that negotiates but never starts its session has failed too.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancel!: () => void;
+    const stop = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("it took too long")), CONNECT_TIMEOUT_SEC * 1000);
+      cancel = () => reject(new Error("cancelled"));
+    });
+    this.cancelConnect = cancel;
     try {
-      // A connection that hasn't come up in 15 seconds isn't going to.
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const slow = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("it took too long")), CONNECT_TIMEOUT_SEC * 1000)));
-      await Promise.race([v.connect(this.mic!, { voice: settings.voice, purpose: "session" }), slow]).finally(() => clearTimeout(timer));
-      return true;
+      await Promise.race([Promise.all([v.connect(this.mic!, { voice: settings.voice, purpose: "session" }), ready]), stop]);
+      return v === this.voice;
     } catch (err) {
-      if (v !== this.voice) return false; // released while connecting
+      if (v !== this.voice) return false; // let go while connecting
       const msg = err instanceof Error ? err.message : String(err);
       this.voice = null;
       this.stopLiveClock();
       void v.close(300).catch(() => undefined);
-      // A limit message from the server already says what happened, in plain words.
-      this.set({ voiceReady: false, notice: /limit|demo|Too many|busy|off on this server/i.test(msg) ? msg : `Couldn't connect the voice: ${msg}` });
+      // A limit message from the server already says what happened, in plain words; trying again now would only repeat it.
+      const limit = LIMIT_MESSAGE.test(msg);
+      this.set({ voiceReady: false, voiceError: limit ? "limit" : "retry", notice: limit ? msg : `Couldn't connect the voice: ${msg}` });
       this.log?.add("error", { code: "connect_failed" });
       return false;
+    } finally {
+      clearTimeout(timer);
+      if (this.cancelConnect === cancel) this.cancelConnect = null;
     }
   }
 
@@ -502,6 +700,7 @@ export class SessionController {
   private releaseVoice(): void {
     const v = this.voice;
     this.voice = null;
+    this.cancelConnect?.();
     this.stopLiveClock();
     this.set({ voiceReady: false, caption: null });
     if (!v) return;
@@ -512,13 +711,15 @@ export class SessionController {
   /** Bring a dropped voice back, mid-session: at most MAX_RECONNECTS times. */
   private async reconnect(): Promise<void> {
     if (this.reconnecting || !this.conductor) return;
-    if (this.reconnects >= MAX_RECONNECTS) return void this.set({ notice: VOICE_LOST, voiceReady: false });
+    if (this.reconnects >= MAX_RECONNECTS) return void this.set({ notice: VOICE_LOST, voiceReady: false, voiceGone: true });
     this.reconnecting = true;
     this.reconnects++;
-    this.set({ notice: "Your partner dropped out. Reconnecting…", voiceReady: false });
+    this.set({ notice: RECONNECTING, voiceReady: false });
     const ok = await this.connectVoice();
     this.reconnecting = false;
-    if (!ok) return void this.set({ notice: VOICE_LOST });
+    // Let go on purpose while it was connecting (a drill began, a pause): nothing failed, and the plan brings it back.
+    if (!ok && this.snap.voiceError === null && !this.liveCapped) return void this.set({ notice: this.snap.notice === RECONNECTING ? null : this.snap.notice });
+    if (!ok) return void this.set({ notice: VOICE_LOST, voiceGone: true });
     const v = this.conductor.view(mono(), Date.now());
     // Pick the round up again if it is a spoken one; during drills the voice just waits.
     if (v.round && !isByCode(v.round.id) && this.snap.settings && !this.paused) this.instructRound(v.round.id, { first: false, resumed: true });
@@ -544,27 +745,55 @@ export class SessionController {
     if (left > HANDOVER_SEC || left < 2) return;
     this.headsUpFor = c.index;
     this.handoverAt = now;
-    if (r.id === "game") this.windingDown = true;
+    if (r.id === "game") {
+      this.windingDown = true;
+      // An offer to stop early has run its course: the round is ending anyway.
+      if (this.snap.offerEnd) this.set({ offerEnd: false });
+    }
     this.voice.addContext(roundEnding(next.id));
     this.log?.add("note", { handover: r.id, next: next.id });
   }
 
   /**
-   * After the heads-up, once the voice has wrapped up and both are quiet, the next
-   * round starts now instead of after a silence (lib/session/wind-down.ts).
+   * After the heads-up, once the voice has wrapped up and both are quiet, or the
+   * user had the last word and nobody answered, the next round starts now instead
+   * of after a silence (lib/session/wind-down.ts).
    */
   private advanceIfDone(now: number, userSpeaking: boolean, aiSpeaking: boolean): void {
     const c = this.conductor;
     if (!c || c.phase !== "round" || this.paused || this.headsUpFor !== c.index || this.handoverAt === null) return;
     const { lastStart, lastEnd } = this.ai;
     const aiAsked = lastStart !== null && this.aiSaid.some((w) => w.q && w.t >= lastStart - 0.5);
-    if (!exchangeDone({ now, handoverAt: this.handoverAt, userSpeaking, aiSpeaking, userLastAt: this.userHeardAt, userFrom: this.userFrom, aiStart: lastStart, aiEnd: lastEnd, aiAsked })) return;
+    const state = { now, handoverAt: this.handoverAt, userSpeaking, aiSpeaking, userLastAt: this.userHeardAt, userFrom: this.userFrom, aiStart: lastStart, aiEnd: lastEnd, aiAsked };
+    if (!exchangeDone(state) && !leftUnanswered(state)) return;
     const r = c.schedule[c.index];
     const next = c.schedule[c.index + 1];
     const effects = c.advance(now);
     if (!effects.length) return;
     this.log?.add("note", { advance: r.id, next: next?.id ?? null });
     this.apply(effects);
+  }
+
+  /**
+   * Lock in, the last round: once the voice has reflected back what the user said
+   * and both are quiet, the closing line comes now rather than after a silence
+   * (lib/session/wind-down.ts lockInDone, Conductor.finishLockIn).
+   */
+  private finishLockInIfDone(now: number, userSpeaking: boolean, aiSpeaking: boolean): void {
+    const c = this.conductor;
+    if (!c || c.phase !== "round" || this.paused || c.schedule[c.index]?.id !== "lockin") return;
+    const l = this.lock;
+    if (userSpeaking) {
+      if (l.firstAt === null) l.firstAt = now;
+      if (l.lastTick !== null) l.spokeSec += Math.min(0.5, now - l.lastTick);
+    }
+    l.lastTick = now;
+    const { lastStart, lastEnd } = this.ai;
+    if (readyTurnEnded({ now, aiSpeaking, aiStart: lastStart, aiEnd: lastEnd, aiSaidReady: this.aiSaidReady, userFirstAt: l.firstAt })) l.readySaid = true;
+    const aiAsked = lastStart !== null && this.aiSaid.some((w) => w.q && w.t >= lastStart - 0.5);
+    const state = { now, userSpeaking, aiSpeaking, userFirstAt: l.firstAt, userSpokeSec: l.spokeSec, userLastAt: this.userHeardAt, userFrom: this.userFrom, aiStart: lastStart, aiEnd: lastEnd, aiAsked, aiSaidReady: this.aiSaidReady, readySaid: l.readySaid };
+    if (!lockInDone(state) || !c.finishLockIn(now)) return;
+    this.log?.add("note", { lockinDone: true });
   }
 
   /** A round's instructions to the voice. Game speed is driven by its own engine. */
@@ -578,9 +807,15 @@ export class SessionController {
     }
     // A fresh voice after a pause doesn't know the round: give it the whole round again.
     const fresh = o.resumed && this.voiceGen !== this.roundVoiceGen;
+    // Lock in asks for as many points as they have, with a second pass only when there's time for one.
+    const c = this.conductor;
+    const r = c?.schedule.find((x) => x.id === id);
+    const lock = { keyPoints: settings.keyPoints, lockInSec: r ? Math.max(0, r.end - Math.max(r.start, mono())) : undefined, lockInOnly: c?.plan?.kind === "lockin-only" };
+    // Their material already told the voice what's ahead: the greeting doesn't ask them to say it again.
+    const knowsWhatsAhead = this.bank?.source === "material" && !!this.bank.context?.trim();
     const text = fresh
-      ? `The user is back after a short pause. ${roundInstruction(settings.mode, id, { first: false, keyPoints: settings.keyPoints })}`
-      : roundInstruction(settings.mode, id, { first: o.first, resumed: o.resumed, keyPoints: settings.keyPoints });
+      ? `The user is back after a short pause. ${roundInstruction(settings.mode, id, { first: false, ...lock })}`
+      : roundInstruction(settings.mode, id, { first: o.first, resumed: o.resumed, knowsWhatsAhead, ...lock });
     this.roundVoiceGen = this.voiceGen;
     this.voice?.instruct(text, { speak: true });
   }
@@ -591,8 +826,13 @@ export class SessionController {
       this.bank = builtinBank(settings.mode);
       if (hasMaterial(settings.material)) this.log?.add("error", { code: "plan_not_ready" });
     }
-    // Say so when the questions aren't from their material after all.
-    if (hasMaterial(settings.material) && this.bank.source !== "material") this.flashNotice("Your material couldn't be read in time, so these are general questions.", 12);
+    // From here the bank is fixed: one that arrives later doesn't change the questions mid-round.
+    this.bankInUse = true;
+    // Say so, once, when the questions aren't from their material after all.
+    if (hasMaterial(settings.material) && this.bank.source !== "material" && !this.saidGeneral) {
+      this.saidGeneral = true;
+      this.flashNotice("Your material couldn't be read in time, so these are general questions.", 12);
+    }
     const window = openerWindow(settings.mode, settings.presentationTargetSec);
     this.game = new GameSpeed({
       mode: settings.mode,
@@ -620,15 +860,16 @@ export class SessionController {
           if (win && st.carryOn && this.opener.armed) this.opener.carryOn();
           else if (win) this.opener.arm();
           this.roundVoiceGen = this.voiceGen;
-          this.captionNext = null;
-          this.set({ prompt: st.prompt });
+          // On screen once the voice is heard asking it (tick), never before: until then the screen waits.
+          this.captionNext = st.prompt;
+          this.set({ prompt: null });
           // The opening's target window as numbers, so an exported session can be checked against it.
           this.log?.add("game", { step: "ask", kind: st.prompt.kind, level: st.prompt.level, text: st.prompt.text, ...(st.carryOn ? { carryOn: true } : {}), ...(win ? { openerMin: win[0], openerMax: win[1] } : {}) });
           break;
         case "queue":
           // The round is about to end: no new question, so it ends on a finished answer.
           if (this.windingDown) break;
-          this.voice?.addContext(gameNext(st.prompt, !!st.replace, { afterOpening: this.game?.answeringOpener ?? false }));
+          this.voice?.addContext(gameNext(st.prompt, !!st.replace, { afterOpening: this.game?.answeringOpener ?? false, mode: settings.mode }));
           this.captionNext = st.prompt;
           this.log?.add("game", { step: "queue", kind: st.prompt.kind, level: st.prompt.level, text: st.prompt.text, replace: !!st.replace });
           break;
@@ -638,6 +879,13 @@ export class SessionController {
           this.voice?.instruct(gameNudge(st.prompt), { speak: true });
           this.captionNext = st.prompt;
           this.log?.add("game", { step: "nudge", level: st.prompt?.level ?? null, text: st.prompt?.text ?? null });
+          break;
+        case "pick_up":
+          // The voice is already wrapping the round up: the round's end takes it from here.
+          if (this.windingDown) break;
+          this.voice?.instruct(gamePickUp(st.prompt), { speak: true });
+          this.captionNext = st.prompt;
+          this.log?.add("game", { step: "pick_up", kind: st.prompt.kind, level: st.prompt.level, text: st.prompt.text });
           break;
         case "move_on":
           // The round is about to end and the voice is already wrapping up: no cut-in on top of that.
@@ -652,6 +900,8 @@ export class SessionController {
           this.log?.add("game", { step: "move_on", cutIn: st.cutIn });
           break;
         case "offer_end":
+          // The round is winding down: the voice was told to ask nothing new, and the offer says to carry on.
+          if (this.windingDown) break;
           // Silent context: they are mid-answer; the voice offers when they finish.
           this.voice?.addContext(GAME_OFFER_END);
           this.set({ offerEnd: true });
@@ -664,14 +914,19 @@ export class SessionController {
     }
   }
 
-  /** A pre-rendered line (public/audio/prompts) through the drill bus, so the analyzer hears it as the AI. */
+  /**
+   * A pre-rendered line (public/audio/prompts) through the drill bus, so the analyzer hears it as the AI.
+   * One that finishes loading after its moment has passed (a later round, the end) isn't played.
+   */
   private async playLine(id: string): Promise<void> {
     const engine = this.engine;
     if (!engine || !this.drillBus) return;
+    const gen = this.lineGen;
     try {
       const buf = await fetch(`/audio/prompts/${id}.mp3`)
         .then((r) => r.arrayBuffer())
         .then((b) => engine.ctx.decodeAudioData(b));
+      if (gen !== this.lineGen || this.released || !this.drillBus) return;
       const src = engine.ctx.createBufferSource();
       src.buffer = buf;
       src.connect(this.drillBus);
@@ -720,8 +975,19 @@ export class SessionController {
           this.setVoiceMuted(e.muted);
           break;
         case "start_round": {
-          if (e.first) this.roundsStartWall = Date.now();
+          // A recorded line still loading for the round before is no longer wanted.
+          this.lineGen++;
+          if (e.first) {
+            this.roundsStartWall = Date.now();
+            // The countdown ran long (a throttled tab, a sleeping device): say what runs instead.
+            const plan = this.conductor?.plan;
+            if (plan && this.readyPlan && !sameRounds(plan, this.readyPlan)) this.flashNotice(`Time moved on during the countdown: this is now ${planHeading(plan)}.`, 12);
+          }
           if (!e.resumed) this.roundsRun.push(e.round.id);
+          if (e.round.id === "lockin" && !e.resumed) {
+            this.lock = { firstAt: null, spokeSec: 0, lastTick: null, readySaid: false };
+            this.aiSaidReady = false;
+          }
           this.log?.add("note", { round: e.round.id, index: e.index, plannedSec: Math.round(e.round.end - e.round.start), resumed: !!e.resumed });
           if (e.round.id !== "game" || !e.resumed) this.endGame();
           if (isCheck(e.round.id)) {
@@ -748,7 +1014,23 @@ export class SessionController {
           this.duck.pause = e.on;
           this.applyDuck();
           break;
+        case "paused":
+          if (e.on) {
+            this.paused = true;
+            this.stopSpeed(false);
+            this.stopProof(false);
+            this.log?.add("note", { action: "pause" });
+          } else {
+            this.paused = false;
+            // The rounds left were re-timed: the wrap-up heads-up comes again at the new end.
+            this.headsUpFor = -1;
+            this.windingDown = false;
+            // Logged once, before the round that follows, whether Resume, Skip or Wrap up ended it.
+            this.log?.add("note", { action: "resume" });
+          }
+          break;
         case "say_closing":
+          this.lineGen++;
           this.endGame();
           if (settings) {
             this.stopSpeed(false);
@@ -771,6 +1053,7 @@ export class SessionController {
           break;
         }
         case "finished":
+          this.lineGen++;
           this.finish(e);
           break;
       }
@@ -918,7 +1201,11 @@ export class SessionController {
     this.log?.add(e.type, undefined, e.at);
     const opener = this.opener.onEvent(e.type, e.at);
     if (opener !== null) this.logOpener(opener);
-    if (e.type === "speech_start") this.speechOpen = e.at;
+    if (e.type === "speech_start") {
+      this.speechOpen = e.at;
+      // The voice's next words begin a new turn; whether the last one ended on "ready" stands until then.
+      this.aiTurnText = "";
+    }
     if (e.type === "speech_end" && this.speechOpen !== null) {
       this.userSpeech = [...this.userSpeech.slice(-11), { start: this.speechOpen, end: e.at }];
       this.speechOpen = null;
@@ -963,7 +1250,7 @@ export class SessionController {
       });
       if (backchannel) this.log?.add("note", { backchannel: true });
       // Before the voice has asked anything this round (a late answer to the last drill, say), there is nothing to answer yet.
-      if (this.game && !this.paused && !backchannel && this.gameAskHeard) this.runGame(this.game.onResponse(seconds, mono(), voiceFrom));
+      if (this.game && !this.paused && !this.snap.soundBlocked && !backchannel && this.gameAskHeard) this.runGame(this.game.onResponse(seconds, mono(), voiceFrom));
     }
     if (m.kind === "interruption") {
       this.log?.add("interruption", undefined, m.onset);
@@ -994,6 +1281,7 @@ export class SessionController {
   private tick(): void {
     if (!this.conductor || !this.engine || this.disposed) return;
     const now = mono();
+    this.checkAudioRunning(now);
     const userSpeaking = this.engine.speech.isSpeaking();
     const aiSpeaking = this.engine.ai.isSpeaking();
     if (ROBOT) this.showRobot(userSpeaking, aiSpeaking);
@@ -1022,16 +1310,24 @@ export class SessionController {
       this.userHeardAt = now;
     }
     this.userWasSpeaking = userSpeaking;
+    if (this.snap.stage === "preflight") this.checkPlan(now);
+    // A mic check left idle: let the voice go rather than bill for it (I'm ready brings it back).
+    if (this.snap.stage === "preflight" && this.voice?.isReady && this.voiceReadyAt !== null && now - this.voiceReadyAt > PREFLIGHT_IDLE_SEC) {
+      this.log?.add("note", { preflightIdle: true });
+      this.apply(this.conductor.releaseIdleVoice());
+      this.set({ voiceIdle: true });
+    }
     this.apply(this.conductor.tick({ mono: now, wallMs: Date.now(), userSpeaking, ai: { speaking: aiSpeaking, ...this.ai } }));
     if (this.disposed) return;
     this.handOver(now);
     this.advanceIfDone(now, userSpeaking, aiSpeaking);
+    this.finishLockInIfDone(now, userSpeaking, aiSpeaking);
     // A hard cap on live-voice minutes in one session. The rounds carry on without it.
     if (this.liveSince !== null && this.liveSec + (now - this.liveSince) > SESSION_LIVE_CAP_SEC) {
       this.liveCapped = true;
       this.log?.add("note", { liveCap: true });
       this.releaseVoice();
-      this.set({ notice: "The live voice has reached its limit for one session. The rest runs without it." });
+      this.set({ notice: "The live voice has reached its limit for one session. The rest runs without it.", voiceGone: true });
     }
     // A real turn by the voice (a second of speech, not an "mm-hm"): it has asked, and the question on screen moves on.
     if (this.game && aiSpeaking && this.ai.lastStart !== null && now - Math.max(this.ai.lastStart, this.gameAskAt) >= 1.0) {
@@ -1041,14 +1337,14 @@ export class SessionController {
         this.captionNext = null;
       }
     }
-    if (this.game && !this.paused) {
+    if (this.game && !this.paused && !this.snap.soundBlocked) {
       const c = this.conductor;
       const first = c.schedule[0];
       const progress = first ? (now - first.start) / Math.max(1, c.endAt - first.start) : 0;
       const r = c.schedule[c.index];
       const roundProgress = r && r.id === "game" ? (now - r.start) / Math.max(1, r.end - r.start) : 0;
       const roundLeftSec = r && r.id === "game" ? r.end - now : undefined;
-      this.runGame(this.game.tick({ now, userSpeaking, aiSpeaking, aiLastEnd: this.ai.lastEnd, progress, roundProgress, roundLeftSec }));
+      this.runGame(this.game.tick({ now, userSpeaking, aiSpeaking, aiLastEnd: this.ai.lastEnd, aiLastStart: this.ai.lastStart, progress, roundProgress, roundLeftSec }));
     }
     // The dial moves only when a new answer is measured.
     const responses = this.measurements.filter((m) => m.kind === "response").length;
@@ -1102,11 +1398,15 @@ export class SessionController {
       bests: { warmup: null, count: 0 },
       eventStartsAtMs: c.opts.eventStartsAtMs,
       keyPoints: (settings.keyPoints ?? []).map((point) => ({ point, said: null })),
+      // Nothing said in Lock in leaves nothing to check: that's "couldn't be checked", not "not heard".
+      // No check at all when there were no points or Lock in never ran (the points are just shown).
+      keyPointsCheck: !settings.keyPoints?.length || !this.roundsRun.includes("lockin") ? "none" : lockInTranscript(log) ? "checking" : "unavailable",
       bankSource: this.bank?.source ?? null,
       liveSec,
       proof: proofFromLog(log),
       kind: c.plan?.kind === "rest" ? "rest" : "warmup",
       sessionId,
+      saveState: sessionId ? "saving" : "none",
     };
     this.set({ stage: "summary", results, view: c.view(mono(), Date.now()) });
     // For the end-to-end checks: numbers only, never transcripts or material.
@@ -1142,10 +1442,10 @@ export class SessionController {
       })(),
     };
     (window as unknown as { __vocalWarmupResults?: unknown }).__vocalWarmupResults = { ...results, log: undefined, keyPoints: results.keyPoints.length, gameSummary };
-    chime("end");
-    void this.teardown();
+    // The closing chime is the conductor's (its "chime" effect, just before this one): one ring, not two.
+    this.release(2500);
     // Key points: did each come up in Lock in? A yes/no per point from the check model.
-    const keyPoints = this.checkKeyPoints(settings.keyPoints ?? [], log);
+    const keyPoints = results.keyPointsCheck === "checking" ? this.checkKeyPoints(settings.keyPoints ?? [], log, results) : Promise.resolve(results.keyPoints);
     // Keep it on this device straight away (History and "Download my numbers" can be opened at once,
     // and the tab closed), then refresh bests. The key-point ticks are filled in on the same record
     // when the check answers; a session deleted by then isn't brought back.
@@ -1174,6 +1474,9 @@ export class SessionController {
         () => true,
         () => false,
       );
+      void saved.then((ok) => {
+        if (this.snap.results?.sessionId === sessionId) this.set({ results: { ...this.snap.results, saveState: ok ? "saved" : "failed" } });
+      });
       void saved
         .then(async (ok) => {
           if (!ok) return;
@@ -1189,10 +1492,14 @@ export class SessionController {
     }
   }
 
-  private async checkKeyPoints(points: string[], log: LogEvent[]): Promise<KeyPointResult[]> {
+  private async checkKeyPoints(points: string[], log: LogEvent[], forResults: SessionResults): Promise<KeyPointResult[]> {
     const unknown = points.map((point) => ({ point, said: null }));
     const transcript = lockInTranscript(log);
-    if (!points.length || !transcript) return unknown;
+    // Only the scorecard these points belong to is updated.
+    const show = (keyPoints: KeyPointResult[], keyPointsCheck: KeyPointsCheck) => {
+      const cur = this.snap.results;
+      if (cur && cur.startedAtMs === forResults.startedAtMs && cur.endedAtMs === forResults.endedAtMs) this.set({ results: { ...cur, keyPoints, keyPointsCheck } });
+    };
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 12_000);
@@ -1202,52 +1509,110 @@ export class SessionController {
         body: JSON.stringify({ kind: "points", points, transcript: transcript.slice(0, 8000) }),
         signal: ctrl.signal,
       });
+      // The time limit covers the answer's body too.
+      const j = (await r.json()) as { results?: unknown };
       clearTimeout(timer);
-      const j = (await r.json()) as { results?: { point: string; said: boolean }[] };
-      if (!r.ok || !j.results) return unknown;
-      const kp = points.map((point, i) => ({ point, said: j.results![i]?.point === point ? j.results![i].said : (j.results!.find((x) => x.point === point)?.said ?? null) }));
-      this.log?.add("key_points", { said: kp.map((k) => k.said) });
-      if (this.snap.results) this.set({ results: { ...this.snap.results, keyPoints: kp } });
+      if (!r.ok || !Array.isArray(j.results)) throw new Error("check failed");
+      const said = pointsSaid(points, j.results);
+      const kp = points.map((point, i) => ({ point, said: said[i] }));
+      this.log?.add("key_points", { said });
+      show(kp, "checked");
       return kp;
     } catch {
+      show(unknown, "unavailable");
       return unknown;
     }
   }
 
-  private fail(message: string): void {
-    this.set({ stage: "error", notice: message });
-    void this.teardown();
+  /** The microphone (or the audio check that listens to it) can't be used: say why, and let everything go now. */
+  private failMic(kind: MicErrorKind): void {
+    this.log?.add("error", { code: "mic_failed", kind });
+    this.set({ stage: "error", notice: MIC_MESSAGES[kind], micError: kind, heardYou: false });
+    this.release(0);
   }
+
+  /** The microphone stopped (unplugged, Bluetooth dropped). Nothing after it can be heard. */
+  private onMicEnded = (): void => {
+    if (this.released) return;
+    this.log?.add("error", { code: "mic_ended" });
+    const stage = this.snap.stage;
+    // At the mic check, "We can hear you" is no longer true: offer a fresh attempt instead.
+    if (stage === "preflight") this.set({ heardYou: false, micError: "ended", notice: MIC_MESSAGES.ended });
+    else if (stage === "countdown" || stage === "session") this.set({ micError: "ended", notice: MIC_MESSAGES.ended });
+  };
 
   private async holdScreenAwake(): Promise<void> {
     try {
       const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
-      this.wakeLock = (await nav.wakeLock?.request("screen")) ?? null;
+      const lock = (await nav.wakeLock?.request("screen")) ?? null;
+      // The session may have ended while the browser was granting it.
+      if (this.released) void lock?.release().catch(() => undefined);
+      else this.wakeLock = lock;
     } catch {
       this.wakeLock = null;
     }
   }
 
+  /** The tab is closing or navigating away: hang up and let the microphone go, rather than leave a session to time out. */
   private onPageHide = (): void => {
-    void this.voice?.close(0).catch(() => undefined);
+    if (["preflight", "countdown", "session", "closing"].includes(this.snap.stage)) {
+      this.log?.add("note", { action: "pagehide" });
+      this.set({ stage: "error", notice: "This warm-up stopped when the page was closed or left. Start a new one when you're ready.", micError: null });
+    }
+    void this.dispose();
   };
 
-  private async teardown(): Promise<void> {
-    if (typeof window !== "undefined") window.removeEventListener("pagehide", this.onPageHide);
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
-    await this.wakeLock?.release().catch(() => undefined);
-    this.wakeLock = null;
-    setTimeout(async () => {
-      this.mic?.getTracks().forEach((t) => t.stop());
-      await this.engine?.close();
-      await this.engine?.ctx?.close().catch(() => undefined);
-    }, 2500);
+  /**
+   * Let go of everything this attempt holds: the tick, the page listener, the wake
+   * lock, drills and recorders, then the microphone, audio engine and audio context.
+   * Safe to call any number of times. After the closing line the audio goes a moment
+   * later (`audioDelayMs`), so a recorded closing line isn't cut off; anything else lets it go now.
+   */
+  private release(audioDelayMs: number): void {
+    if (!this.released) {
+      this.released = true;
+      if (typeof window !== "undefined") window.removeEventListener("pagehide", this.onPageHide);
+      if (this.timer) clearInterval(this.timer);
+      this.timer = null;
+      const lock = this.wakeLock;
+      this.wakeLock = null;
+      void lock?.release().catch(() => undefined);
+      this.stopSpeed(false);
+      this.stopProof(false);
+    }
+    if (audioDelayMs > 0 && !this.audioTimer && (this.mic || this.engine || this.ctx)) this.audioTimer = setTimeout(() => this.releaseAudio(), audioDelayMs);
+    else if (audioDelayMs <= 0) this.releaseAudio();
   }
 
+  private releaseAudio(): void {
+    if (this.audioTimer) clearTimeout(this.audioTimer);
+    this.audioTimer = null;
+    const mic = this.mic;
+    const engine = this.engine;
+    const ctx = this.ctx;
+    this.mic = null;
+    this.engine = null;
+    this.ctx = null;
+    this.drillBus = null;
+    for (const t of mic?.getTracks() ?? []) t.removeEventListener("ended", this.onMicEnded);
+    if (mic) stopStream(mic);
+    void engine?.close().catch(() => undefined);
+    if (ctx && ctx.state !== "closed") void ctx.close().catch(() => undefined);
+  }
+
+  /** Stop this controller for good (Back, a new attempt, leaving the page). Safe to call more than once. */
   async dispose(): Promise<void> {
     this.disposed = true;
-    await this.voice?.close(300).catch(() => undefined);
-    await this.teardown();
+    this.attempt++;
+    const v = this.voice;
+    this.voice = null;
+    this.cancelConnect?.();
+    this.stopLiveClock();
+    this.release(0);
+    await v?.close(300).catch(() => undefined);
   }
+}
+
+function stopStream(s: MediaStream): void {
+  for (const t of s.getTracks()) t.stop();
 }

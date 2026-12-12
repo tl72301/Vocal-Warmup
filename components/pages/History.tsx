@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { MODES, type Mode } from "@/lib/conductor/plan";
 import { averageChange } from "@/lib/proof/digit-span";
 import { answersFromLog } from "@/lib/scoring/from-log";
-import { PART_NAMES, missingParts } from "@/lib/scoring/score";
+import { PART_NAMES, missingParts, partialParts } from "@/lib/scoring/score";
 import { useSettings } from "@/lib/settings";
 import { historyByMode, isCurrent, scoreHidden, updateSession, visibleNow, type ModeSummary, type StoredSession } from "@/lib/store/db";
 import { Arrow, Check } from "@/components/seam/Icons";
@@ -13,7 +13,7 @@ import { TopBar } from "@/components/seam/TopBar";
 import { Zip } from "@/components/seam/Zip";
 import s from "@/components/seam/seam.module.css";
 
-const REASON: Record<string, string> = { time: "On time", wall_clock: "On time", user_ended: "Ended early", wrapped_up: "Wrapped up early", too_late: "Too close to start" };
+const REASON: Record<string, string> = { time: "On time", wall_clock: "On time", lockin_done: "On time", user_ended: "Ended early", wrapped_up: "Wrapped up early", too_late: "Too close to start" };
 
 /**
  * History: sessions by mode with their score, personal bests, and progress
@@ -21,10 +21,26 @@ const REASON: Record<string, string> = { time: "On time", wall_clock: "On time",
  */
 export function History() {
   const [data, setData] = useState<ModeSummary[] | null>(null);
-  const [mode, setMode] = useState<Mode>("interview");
+  // With nothing saved yet, open on the general mode: it's the one everyone can use (and the hosted demo's only one).
+  const [mode, setMode] = useState<Mode>("quick");
   const { hideScore } = useSettings();
   // Bumped when a score is shown, to read History again.
   const [shown, setShown] = useState(0);
+  // A score saved for later appears once its event has started: while this page stays open, and on return to the tab.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const id = setInterval(tick, 15000);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("focus", tick);
+    };
+  }, []);
+  // How many scores are still waiting: when one comes due, the bests are read again with it.
+  const waiting = (data ?? []).flatMap((m) => m.sessions).filter((x) => scoreHidden(x, hideScore, now)).length;
 
   useEffect(() => {
     // A score still saved for later (Settings) stays out of the bests too, or they'd give it away.
@@ -36,7 +52,7 @@ export function History() {
         if (latest && shown === 0) setMode(latest.mode);
       })
       .catch(() => setData([]));
-  }, [hideScore, shown]);
+  }, [hideScore, shown, waiting]);
 
   const cur = data?.find((m) => m.mode === mode) ?? null;
   const name = MODES.find((m) => m.id === mode)!.name;
@@ -90,8 +106,8 @@ export function History() {
             {!cur ? "Loading your sessions…" : "The same scale every time, so your sessions can be compared with each other."}
           </p>
           <p className={s.fine} style={{ marginTop: 4 }}>
-            The score comes from how quickly and smoothly you answered in Game speed, and what you named in the sprint. Sessions measured before an update, or only partly measured,
-            are marked and don&apos;t count toward your best.
+            The app calculates each score from response timing, pace, pauses and the word sprint. It&apos;s for comparing your warm-ups, not a measure of how the event itself
+            went. Sessions measured before an update, or only partly measured, are marked and don&apos;t count toward your best.
           </p>
         </div>
       </section>
@@ -112,7 +128,7 @@ export function History() {
           {cur && cur.sessions.length > 0 && (
             <ul className={s.sessions}>
               {cur.sessions.map((x) => (
-                <SessionRow key={x.id} x={x} hidden={scoreHidden(x, hideScore, Date.now())} onShow={() => void updateSession(x.id, { scoreShown: true }).then(() => setShown((n) => n + 1))} />
+                <SessionRow key={x.id} x={x} hidden={scoreHidden(x, hideScore, now)} onShow={() => void updateSession(x.id, { scoreShown: true }).then(() => setShown((n) => n + 1))} />
               ))}
             </ul>
           )}
@@ -171,6 +187,7 @@ function SessionRow({ x, hidden, onShow }: { x: StoredSession; hidden: boolean; 
   const span = (n: number | null) => (n === null ? "–" : String(n));
   const event = MODES.find((m) => m.id === x.mode)?.event ?? "event";
   const missing = x.scorecard.warmup === null || !isCurrent(x) ? [] : missingParts(x.mode, x.scorecard).map((k) => PART_NAMES[k]);
+  const partial = x.scorecard.warmup !== null && isCurrent(x) && partialParts(x.mode, x.scorecard).length > 0;
   return (
     <li>
       <span className={s.when}>{when}</span>
@@ -189,7 +206,7 @@ function SessionRow({ x, hidden, onShow }: { x: StoredSession; hidden: boolean; 
           </>
         )}
         {!isCurrent(x) && !rest ? "Measured before an update · " : ""}
-        {!hidden && missing.length > 0 ? `Partly measured: no ${missing.join(" or ")} · ` : ""}
+        {!hidden && missing.length > 0 ? `Partly measured: no ${missing.join(" or ")} · ` : !hidden && partial ? "Partly measured: Flow from pauses only · " : ""}
         {rest ? "Rest session · " : ""}
         {mins} min · {REASON[x.reason] ?? "Finished"}
         {x.proof && (
@@ -199,7 +216,8 @@ function SessionRow({ x, hidden, onShow }: { x: StoredSession; hidden: boolean; 
           </>
         )}
       </span>
-      {answers.length > 1 && (
+      {/* The pauses would give a saved-for-later score away: they wait with it. */}
+      {answers.length > 1 && !hidden && (
         <Zip
           answers={answers}
           height={26}

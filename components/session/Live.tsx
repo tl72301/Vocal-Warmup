@@ -53,6 +53,7 @@ export function Live({
   onSkip,
   onEnd,
   onWrapUp,
+  onEnableSound,
   voiceTag,
 }: {
   snap: Snapshot;
@@ -61,6 +62,8 @@ export function Live({
   onSkip: () => void;
   onEnd: () => void;
   onWrapUp: () => void;
+  /** Play the partner again from a tap (the browser refused to autoplay it). */
+  onEnableSound?: () => void;
   voiceTag?: string | null;
 }) {
   const v = snap.view;
@@ -117,6 +120,18 @@ export function Live({
   } as CSSProperties;
 
   const speed = round === "speed" ? snap.speed : null;
+  // A spoken round with no question on screen yet: say what it's waiting for, never a question not yet heard.
+  const spoken = round === "game" || round === "loosen" || round === "lockin";
+  const waitingLine =
+    !spoken || closing || v.paused
+      ? null
+      : snap.soundBlocked
+        ? "Tap Enable sound to hear your partner."
+        : !snap.voiceReady && !snap.voiceGone
+          ? "Waiting for your partner to rejoin."
+          : round === "game" && !snap.prompt
+            ? "Your partner's next question is on its way."
+            : null;
   const sprintLeft = speed?.kind === "sprint" ? Math.max(0, Math.ceil(speed.endsAt - performance.now() / 1000)) : 0;
 
   return (
@@ -182,9 +197,10 @@ export function Live({
                 The second check starts in {clock((1 - v.roundProgress) * (v.round.end - v.round.start))}.
               </p>
             </>
-          ) : round === "game" && snap.prompt ? (
+          ) : round === "game" && snap.prompt && !snap.soundBlocked && snap.voiceReady ? (
             <>
-              <p className={s.label}>Your partner asked</p>
+              {/* The app's wording of what the voice is asking (it puts it in its own words); captions, if on, are its actual words. */}
+              <p className={s.label}>The question</p>
               <p className={s.q} data-size={qSize(snap.prompt.text)}>
                 {snap.prompt.text}
               </p>
@@ -194,7 +210,7 @@ export function Live({
               <p className={s.label}>{voiceTag ?? "Round"}</p>
               <p className={s.big}>{ROUND_NAMES[round]}</p>
               <p className={`${s.body} ${s.soft}`} style={{ marginTop: 8 }}>
-                {ROUND_LINE[round]}
+                {waitingLine ?? ROUND_LINE[round]}
               </p>
             </>
           )}
@@ -221,13 +237,39 @@ export function Live({
         <div className={`${s.col} ${s.youMain}`}>
           <p className={s.label}>You</p>
           <p className={s.turn}>{turn}</p>
+          {/* What needs a tap comes first, so a short screen never hides it. */}
+          {snap.soundBlocked && !closing && (
+            <div className={s.offer}>
+              <p className={s.body}>Your browser stopped your partner&apos;s voice from playing. Nothing counts until you can hear it.</p>
+              <button className={`${s.outline} ${s.pillOn}`} onClick={onEnableSound}>
+                Enable sound
+              </button>
+            </div>
+          )}
+          {snap.offerEnd && round === "game" && !closing && (
+            <div className={s.offer}>
+              <p className={s.body}>You sound sharp. Finish now with Lock in, or keep going.</p>
+              <button className={`${s.outline} ${s.pillOn}`} onClick={onWrapUp}>
+                Wrap up now
+              </button>
+            </div>
+          )}
+          {snap.notice && (
+            <p className={s.notice} role="status">
+              {snap.notice}
+            </p>
+          )}
           {round === "lockin" && lastRound && !closing && !v.paused ? (
             // Lock in has no clock to beat: say when you're done.
             <p className={s.body}>Said your points? Tap Finish when you feel ready.</p>
           ) : (
             !closing &&
             !resting &&
-            !checking && (
+            !checking &&
+            // The dial's words are the first thing to give way when something needs attention.
+            !snap.soundBlocked &&
+            !(snap.offerEnd && round === "game") &&
+            !snap.notice && (
               <p className={`${s.body} ${s.soft}`}>
                 <span className={s.srOnly}>Warm-up dial: </span>
                 {dialWords(snap.dial)}
@@ -248,19 +290,6 @@ export function Live({
               {cap(snap.lastSprint.category)}: <span className={s.num}>{snap.lastSprint.count}</span> named
             </p>
           )}
-          {snap.offerEnd && round === "game" && !closing && (
-            <div className={s.offer}>
-              <p className={s.body}>You sound sharp. Finish now with Lock in, or keep going.</p>
-              <button className={`${s.outline} ${s.pillOn}`} onClick={onWrapUp}>
-                Wrap up now
-              </button>
-            </div>
-          )}
-          {snap.notice && (
-            <p className={s.notice} role="status">
-              {snap.notice}
-            </p>
-          )}
         </div>
         <div className={`${s.col} ${s.controls}`}>
           {v.paused ? (
@@ -275,9 +304,12 @@ export function Live({
           <button className={s.outline} onClick={onSkip} disabled={closing}>
             {lastRound ? "Finish" : "Skip round"}
           </button>
-          <button className={s.outline} onClick={onEnd} disabled={closing}>
-            End
-          </button>
+          {/* In the last round End and Finish would do the same thing (the closing line now): Finish alone. */}
+          {!lastRound && (
+            <button className={s.outline} onClick={onEnd} disabled={closing}>
+              End
+            </button>
+          )}
         </div>
       </div>
 

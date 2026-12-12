@@ -1,5 +1,6 @@
 import type { Mode } from "@/lib/conductor/plan";
 import { levelOf, pickQuestion, type BankQuestion, type QuestionBank } from "@/lib/plan/types";
+import { BACKCHANNEL_MAX_SEC } from "@/lib/scoring/backchannel";
 import type { Thresholds } from "@/lib/scoring/score";
 
 /**
@@ -51,6 +52,23 @@ export const HARD_LEVEL = 4;
 export const LAND_MAX_LEVEL = 3;
 /** A user who spoke this recently is still "in" their answer (for the move-on window). */
 const STILL_ANSWERING_SEC = 1.5;
+/**
+ * An answer that begins over the voice's last word has no measured start, so
+ * the session never reports it. After this much speech since the voice's turn
+ * it is taken as the answer all the same: the next question is handed over and
+ * the answer gets its own window. (Its timing is unknown: the level stays.)
+ */
+export const UNTIMED_ANSWER_SEC = 2;
+/**
+ * They spoke last and nobody has said anything for this long: the voice is
+ * told to ask a question now. In a real session the voice sat silent for seven
+ * seconds after an answer that had collided with its cut-in.
+ */
+export const STALL_SEC = 4;
+/** Less than this said since the voice's last sound ("um", a cough) is not something to pick up on. */
+const STALL_SPOKE_SEC = 1;
+/** The end of a sound is confirmed a moment late, so a turn watched live looks this much longer. */
+const SEEN_LATE_SEC = 0.4;
 
 /**
  * How long an answer may run at each level before the voice moves on at the
@@ -97,6 +115,8 @@ export type GameStep =
   | { type: "queue"; prompt: Prompt; replace?: boolean }
   /** They froze: a gentle nudge, with an easier prompt to offer. */
   | { type: "nudge"; prompt: Prompt | null }
+  /** They spoke last and it has gone quiet: respond to them and ask this now. */
+  | { type: "pick_up"; prompt: Prompt }
   /** The answer ran past its window: move on at the next natural pause, or (`cutIn`) cut in politely now. */
   | { type: "move_on"; cutIn: boolean }
   | { type: "offer_end" }
@@ -118,6 +138,8 @@ export interface GameTick {
   aiSpeaking: boolean;
   /** When the AI voice last stopped (session seconds), or null. */
   aiLastEnd: number | null;
+  /** When the AI voice's last sound began, if known (its exact length tells a turn from an "mm-hm"). */
+  aiLastStart?: number | null;
   /** Fraction of the whole session elapsed, 0–1. */
   progress: number;
   /** Fraction of this Game speed round elapsed, 0–1 (for the landing). */
@@ -166,6 +188,13 @@ export class GameSpeed {
   /** Resumed mid-opening: when, and when the user first spoke again after it. */
   private carryOnFrom: number | null = null;
   private spokeAfterResume: number | null = null;
+  /** The voice's sound still going (since when), and the start of its last real turn (not an "mm-hm"). */
+  private voiceRunFrom: number | null = null;
+  private voiceTurnFrom: number | null = null;
+  /** When the user first spoke since the voice's last sound, or null. */
+  private spokeFrom: number | null = null;
+  /** When the question now waiting was handed to the voice. */
+  private queuedAt = -Infinity;
 
   constructor(readonly opts: GameOptions) {}
 
@@ -201,6 +230,9 @@ export class GameSpeed {
     this.freezeAfter = now;
     this.movedOnAt = null;
     this.cutIn = false;
+    this.voiceRunFrom = null;
+    this.voiceTurnFrom = null;
+    this.spokeFrom = null;
     const openedAt = this.openingFrom ?? (this.current?.prompt.kind === "opener" ? this.answerStart : null);
     const fairRun = this.opts.openerWindow?.[0] ?? OPENER_MIN_SEC;
     if (this.opener && openedAt !== null && this.lastAiSpeech < openedAt + fairRun) {
@@ -211,7 +243,10 @@ export class GameSpeed {
       this.spokeAfterResume = null;
       const out: GameStep[] = [{ type: "ask", prompt: this.opener, resumed: true, carryOn: true }];
       // A new voice needs the next question again.
-      if (this.queued) out.push({ type: "queue", prompt: this.queued.prompt });
+      if (this.queued) {
+        this.queuedAt = now;
+        out.push({ type: "queue", prompt: this.queued.prompt });
+      }
       return out;
     }
     this.answerStart = null;
@@ -228,10 +263,16 @@ export class GameSpeed {
    * `voiceFrom`: when that voice turn began, if known (else its end is used).
    */
   onResponse(seconds: number, now: number, voiceFrom?: number): GameStep[] {
+    return this.respond(seconds, now, voiceFrom);
+  }
+
+  /** An answer has begun at `now`. `seconds` is null when its start couldn't be measured: the level stays as it is. */
+  private respond(seconds: number | null, now: number, voiceFrom?: number): GameStep[] {
     if (this.startedAt === null) return [];
+    const asked = voiceFrom ?? now - (seconds ?? 0);
     // Back from a pause mid-opening: their first words after the welcome-back are the rest of the opening.
     if (this.carryOnFrom !== null) {
-      const resumedBefore = this.spokeAfterResume !== null && this.spokeAfterResume < (voiceFrom ?? now - seconds) - 0.3;
+      const resumedBefore = this.spokeAfterResume !== null && this.spokeAfterResume < asked - 0.3;
       this.carryOnFrom = null;
       if (!resumedBefore) {
         this.answerStart = now;
@@ -245,7 +286,7 @@ export class GameSpeed {
     // Did the voice speak before their opening had a fair run? Then this is probably the rest of it.
     const opening = this.openingFrom ?? (this.current?.prompt.kind === "opener" ? this.answerStart : null);
     const fairRun = this.opts.openerWindow?.[0] ?? OPENER_MIN_SEC;
-    this.openingFrom = opening !== null && (voiceFrom ?? now - seconds) - opening < fairRun ? opening : null;
+    this.openingFrom = opening !== null && asked - opening < fairRun ? opening : null;
     // The queued prompt has now been asked; it is what they are answering.
     if (this.queued) {
       this.current = this.queued;
@@ -258,8 +299,11 @@ export class GameSpeed {
     const t = this.opts.thresholds;
     const answering = this.current?.prompt;
     const isQuestion = answering?.kind === "question" || answering?.kind === "follow_up";
-    if (isQuestion && seconds <= fastSec(t)) this.comfort = Math.max(this.comfort, answering!.level);
-    if (seconds >= t.tSlow) {
+    if (isQuestion && seconds !== null && seconds <= fastSec(t)) this.comfort = Math.max(this.comfort, answering!.level);
+    if (seconds === null) {
+      // Not known to be fast or slow: it earns nothing and costs nothing.
+      this.fastStreak = 0;
+    } else if (seconds >= t.tSlow) {
       this.fastStreak = 0;
       this.shift(-1, "slow", out);
     } else if (seconds <= fastSec(t)) {
@@ -272,13 +316,13 @@ export class GameSpeed {
       this.fastStreak = 0;
     }
     const sharp = this.opts.sharpSec;
-    this.sharpStreak = sharp !== null && seconds <= sharp ? this.sharpStreak + 1 : 0;
+    this.sharpStreak = sharp !== null && seconds !== null && seconds <= sharp ? this.sharpStreak + 1 : 0;
     if (this.current?.prompt.kind === "question") this.mainAnswered++;
     // Ready the next prompt now, so there is no thinking delay when they finish.
     // After a hard question comes an easier one (no follow-up digging deeper); the landing has no follow-ups.
     const hard = isQuestion && answering!.level >= HARD_LEVEL;
     const followUp =
-      !hard && !this.landing && this.current?.prompt.kind === "question" && this.mainAnswered % 2 === 0 && seconds < t.tSlow
+      !hard && !this.landing && this.current?.prompt.kind === "question" && this.mainAnswered % 2 === 0 && (seconds ?? 0) < t.tSlow
         ? this.current.question?.followUps.find((f) => !this.used.has(f))
         : undefined;
     if (followUp) this.used.add(followUp);
@@ -286,9 +330,24 @@ export class GameSpeed {
       ? { prompt: { kind: "follow_up" as const, text: followUp, level: this.level }, question: null }
       : this.next(false, hard ? Math.min(this.level, answering!.level - 1) : this.level);
     this.queued = next;
+    this.queuedAt = now;
     this.asked.push(next.prompt);
     out.push({ type: "queue", prompt: next.prompt });
     return out;
+  }
+
+  /** The voice has had a real turn since the last answer began: that answer is over. */
+  private get voiceTookTurn(): boolean {
+    return this.voiceTurnFrom !== null && (this.answerStart === null || this.voiceTurnFrom > this.answerStart);
+  }
+
+  /** Their opening may still be going: it has begun, and the voice hasn't had a turn since it had a fair run. */
+  private get openingOpen(): boolean {
+    if (!this.answeringOpener) return false;
+    const opening = this.openingFrom ?? this.answerStart;
+    if (opening === null) return false;
+    const fairRun = this.opts.openerWindow?.[0] ?? OPENER_MIN_SEC;
+    return this.voiceTurnFrom === null || this.voiceTurnFrom - opening < fairRun;
   }
 
   tick(i: GameTick): GameStep[] {
@@ -297,6 +356,20 @@ export class GameSpeed {
     this.lastTickAt = i.now;
     if (i.userSpeaking) this.lastUserSpeech = i.now;
     if (i.aiSpeaking) this.lastAiSpeech = i.now;
+    // The voice's turns (a sound as long as a turn, by its exact length once it ends), and what the user has said since.
+    if (i.aiSpeaking) {
+      this.voiceRunFrom ??= i.aiLastStart ?? i.now;
+      if (i.now - this.voiceRunFrom >= BACKCHANNEL_MAX_SEC + SEEN_LATE_SEC) this.voiceTurnFrom = this.voiceRunFrom;
+      this.spokeFrom = null;
+    } else {
+      if (this.voiceRunFrom !== null && i.aiLastEnd !== null && i.aiLastEnd - this.voiceRunFrom >= BACKCHANNEL_MAX_SEC) this.voiceTurnFrom = this.voiceRunFrom;
+      this.voiceRunFrom = null;
+      if (i.userSpeaking) this.spokeFrom ??= i.now;
+    }
+    // An answer whose start was never measured (it began over the voice's last word): once they've clearly
+    // taken the turn it is their answer, so the next question is handed over as usual.
+    if (i.userSpeaking && this.spokeFrom !== null && i.now - this.spokeFrom >= UNTIMED_ANSWER_SEC && this.voiceTookTurn)
+      out.push(...this.respond(null, this.spokeFrom, this.voiceTurnFrom ?? undefined));
     // They picked their opening up again before the voice said anything.
     if (this.carryOnFrom !== null && this.spokeAfterResume === null && i.userSpeaking) this.spokeAfterResume = i.now;
     // The landing: from two thirds of the round, back to ground they've handled well.
@@ -310,6 +383,7 @@ export class GameSpeed {
         const easier = this.next(true, target);
         if (easier.prompt.level <= LAND_MAX_LEVEL) {
           this.queued = easier;
+          this.queuedAt = i.now;
           this.asked.push(easier.prompt);
           out.push({ type: "queue", prompt: easier.prompt, replace: true });
         }
@@ -334,13 +408,43 @@ export class GameSpeed {
       const easier = this.next(true);
       // The easier prompt replaces whatever was waiting.
       this.queued = easier;
+      this.queuedAt = i.now;
       this.asked.push(easier.prompt);
       out.push({ type: "nudge", prompt: easier.prompt });
+    }
+    // Dead air: they spoke last and it has stayed quiet. Whatever the reason, the voice is given a question
+    // to ask now: the one it holds if it hasn't had a turn to ask it, else a new one. Never in their opening.
+    if (
+      !i.userSpeaking &&
+      !i.aiSpeaking &&
+      this.spokeFrom !== null &&
+      this.lastUserSpeech - this.spokeFrom >= STALL_SPOKE_SEC &&
+      i.now - this.lastUserSpeech >= STALL_SEC &&
+      !this.openingOpen
+    ) {
+      const waiting = this.queued && this.voiceTurnFrom !== null && this.voiceTurnFrom > this.queuedAt ? null : this.queued;
+      const pick = waiting ?? this.next(false);
+      if (!waiting) {
+        // What it held has been asked: that is what they were answering.
+        if (this.queued) this.current = this.queued;
+        this.asked.push(pick.prompt);
+      }
+      this.queued = pick;
+      this.queuedAt = i.now;
+      // The voice owes a turn now: nothing it said before counts as asking this.
+      this.voiceTurnFrom = null;
+      this.spokeFrom = null;
+      this.answerStart = null;
+      this.movedOnAt = null;
+      this.cutIn = false;
+      this.nudgedFor = null;
+      out.push({ type: "pick_up", prompt: pick.prompt });
     }
     // An answer that runs long: move on at the next natural pause, then cut in if they're still going.
     // No move-on starts in the round's last stretch: no other question would fit, so the round ends on this answer.
     const late = (i.roundLeftSec ?? Infinity) < LAST_QUESTION_SEC;
-    if (this.answerStart !== null && !this.cutIn && i.now - this.lastUserSpeech < STILL_ANSWERING_SEC) {
+    // Once the voice has had a turn, that answer is over: what they say next is timed as a new one.
+    if (this.answerStart !== null && !this.cutIn && !this.voiceTookTurn && i.now - this.lastUserSpeech < STILL_ANSWERING_SEC) {
       const opener = this.answeringOpener;
       // Timed by the level of the question they're answering, not the one their quick start just earned.
       const level = this.current?.prompt.level ?? this.level;
@@ -361,6 +465,8 @@ export class GameSpeed {
       } else if (i.now - this.movedOnAt >= CUT_IN_AFTER_SEC && !i.aiSpeaking) {
         // No pause came (a fluent speaker barely leaves one): step in now, kindly.
         this.cutIn = true;
+        // Its turn starts here: an earlier try that was talked over doesn't count as having asked.
+        this.voiceTurnFrom = null;
         out.push({ type: "move_on", cutIn: true });
       }
     }

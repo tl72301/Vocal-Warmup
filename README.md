@@ -3,7 +3,7 @@
 A 5–15 minute voice warm-up for anything that needs you to think and speak at once: a talk, a
 pitch, an oral exam, a hard conversation, a negotiation, a podcast, a toast, an interview. You
 start it shortly before, a friendly conversation turns into game-speed questions on your own
-material, and it ends three minutes before your moment starts.
+material, and it aims to finish about three minutes before your moment starts.
 
 **Try it:** [vocalwarmup-app.vercel.app](https://vocalwarmup-app.vercel.app) (the hosted demo: five-minute
 warm-ups, a few a day; best on a laptop with headphones).
@@ -21,7 +21,7 @@ Four rounds, run by a clock, not by the model:
 | Loosen up | Friendly get-to-know-you talk with a voice partner. |
 | Speed | Quick drills run by code: name as many as you can in 30 seconds, then rapid questions that switch topics. |
 | Game speed | Questions written from your own material. They build as you warm up, then ease off so you finish on ones you know, and your partner points out what worked. |
-| Lock in | You say your three key points out loud and hear them back. |
+| Lock in | You say your key points (or the one thing you want to land) out loud and hear them back in a sentence. Then the session closes. |
 
 There are four presets. **Interview**: likely questions and a timed opener. **Exam**: explain it
 in twenty seconds, then switch topics. **Presentation**: deliver your opening, then field audience
@@ -29,13 +29,17 @@ questions. **Something else**: anything else that needs your brain and your voic
 or 15 minutes. Paste a job post, your notes, an outline or
 a line about what's coming up, and Game speed asks about that.
 
-At the end you get a **Warm-up score**, a check mark for each key point you said, and a picture of
-the pause before each of your answers. If you gave a start time, the score waits until your event
-has started, so a number can't unsettle you minutes before; one tap shows it sooner.
+At the end you see your key points first, each marked heard, not heard this time, or couldn't be
+checked, then a **Warm-up score** and a picture of the pause before each of your answers. If you
+gave a start time, the score and its details wait until your event has started, so a number can't
+unsettle you minutes before; one tap shows them sooner.
 
-The score has three parts: **Speed** (how soon you start answering in Game speed), **Flow** (pace
-and long pauses) and **Recall** (what you named in the sprint). The scale is the same every
-session, and it is only ever compared with your own earlier sessions.
+The app calculates the score from response timing, pace, pauses and the word sprint, in three parts:
+**Speed** (how soon you start answering in Game speed), **Flow** (pace and long pauses) and
+**Recall** (what you named in the sprint, as accepted by an automatic check). Parts that couldn't
+be measured are left out and the score is marked, never counted as zero. The scale is the same
+every session, and it is only ever compared with your own earlier sessions. It measures the
+warm-up, not how your event goes.
 
 ### The screen
 
@@ -82,9 +86,12 @@ check is "not measured" rather than scored, and it is left out of the averages.
 
 ## Privacy
 
-Vocal Warmup keeps nothing on a server. Sessions, timings, scores and transcripts are stored only in
-your browser. You can download the numbers or delete everything in Settings. There are no
-analytics. What you type on Home (material, key points) is kept for the visit only.
+Vocal Warmup keeps nothing on a server, and there are no analytics.
+
+- **In this tab:** what you type on Home (material, key points) is kept until you close the tab.
+- **In your browser:** each session (timings, scores, transcript and the key points you started it
+  with), and the questions written from your material (the last 20, so the same material isn't
+  sent twice). You can download the numbers or delete everything in Settings.
 
 A warm-up can't work without sending some things to OpenAI. This is all of it:
 
@@ -94,15 +101,19 @@ A warm-up can't work without sending some things to OpenAI. This is all of it:
 | Short recordings: the 30-second sprint, number-check answers | To turn them into text | Right after each |
 | Pasted material | To suggest key points and write the questions | A moment after you paste or edit it, before you press Start |
 | The things you named in a sprint | A yes or no on each (is a spatula a kitchen tool?) | During the Speed round |
+| Your key points, and the questions written from your material | So your partner can ask the questions and invite your points | During the session, as your partner's instructions |
 | Your key points, and what you said in Lock in, as text | A yes or no on each point: did you say it? | Once, after the session |
 | Budget mode only: a recording of each of your turns, the recent conversation as text, and your key points | To transcribe you, write your partner's reply and speak it | Each turn |
 
 Everything else stays on your device: the full transcript, your scores and your history.
 
 OpenAI's API data policies apply to what it receives; Vocal Warmup asks it not to store sessions or
-requests. The server passes these through and stores and logs none of it. To enforce limits it
-counts requests per visitor using a keyed hash of the visitor's address and the date; the
-address itself is not kept.
+requests. The server passes these through and stores and logs none of it.
+
+Usage is counted in two places, and neither holds anything you said or typed. To enforce limits the
+server counts requests per visitor using a keyed hash of the visitor's address and the date; the
+address itself is not kept. Your own daily live-voice limit (Settings) is counted in your browser,
+from your saved sessions.
 
 ## Run it yourself
 
@@ -230,8 +241,9 @@ They write their results and screenshots to `test-results/`.
 | `node tests/e2e/budget.mjs` | Budget mode end to end, with real API calls (needs a key) |
 | `node tests/e2e/proof.mjs` | Proof mode and a rest session, in real time (needs a key) |
 | `node tests/e2e/demo.mjs` | The hosted demo's limits, against a server in demo mode (no key needed) |
-| `node tests/robot/run.mjs` | Three whole warm-ups with a robot speaker (recorded lines as the microphone) against a deliberately messy test partner: a pause in the middle of an opening, echo, "mm-hm"s, stray words after a question, the Pause button pressed mid-opening. Then it checks the session's numbers file |
-| `npx tsx scripts/check-numbers.ts <file>` | Reads a "Download my numbers" file and lists what went wrong: an opening cut into or lost to a pause, a long answer never moved on or cut into too late for another question, an answer missed, a silence before the next round, a session that ran off time. It also replays the session through today's code |
+| `node tests/e2e/timings.mjs` | How long a person waits, with the test voice: page load to an actionable Start, microphone permission to the first prompt, the end of Speed to the first Game speed question. `ROOT=<another checkout>` measures that build |
+| `node tests/robot/run.mjs` | Four whole warm-ups with a robot speaker (recorded lines as the microphone) against a deliberately messy test partner: a pause in the middle of an opening, echo, "mm-hm"s, stray words after a question, the Pause button pressed mid-opening, and short replies with a four-second think. Then it checks the session's numbers file. `STUB=1` answers the paid routes in the browser, so a run costs nothing |
+| `npx tsx scripts/check-numbers.ts <file>` | Reads a "Download my numbers" file and lists what went wrong: an opening cut into or lost to a pause, a long answer never moved on or cut into too late for another question, an answer missed, a silence before the next round or after Lock in's last words, a partner turn that ran long, a session that ran off time. It also replays the session through today's code |
 
 The robot can also talk to the real voice: `VOICE=live BASE_URL=<a deployment> node tests/robot/run.mjs`
 (about 25 cents of OpenAI usage per warm-up, on that deployment's key). The Robot workflow
@@ -254,7 +266,8 @@ change, and keep three rules the design depends on:
 
 1. **The model never produces a number.** Code computes every score, time and count; a model may
    only say yes or no about an item.
-2. **The session always ends on time.** The conductor's clock ends rounds, not the model.
+2. **The session always ends on time.** The conductor's clock ends rounds, not the model. When a
+   round's last exchange is done it may hand over early, never late.
 3. **Nothing new leaves the device.** If a change sends anything off the device, it goes in the
    Privacy table above and on the Settings screen.
 

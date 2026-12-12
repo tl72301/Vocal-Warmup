@@ -15,6 +15,7 @@ import { isByCode, isCheck, planSession, type LengthMin, type Mode, type Planned
  *   it finishes about on time.
  * - If the user is mid-sentence then, we wait for them, but only so long that
  *   the line can still finish by the hard deadline (planned end + GRACE_SEC).
+ * - If the voice is mid-sentence in Lock in, it gets VOICE_FINISH_SEC to finish.
  * - At the hard deadline we close whatever is happening.
  * - Wall-clock time is checked too: if the device slept and the monotonic clock
  *   fell behind, the wall clock wins, so the session still ends before the event.
@@ -27,8 +28,16 @@ import { isByCode, isCheck, planSession, type LengthMin, type Mode, type Planned
  */
 
 export const COUNTDOWN_SEC = 3;
+/** Seconds a typical mic check plus countdown takes: the plan Home shows assumes this much. */
+export const PREFLIGHT_ALLOWANCE_SEC = 20 + COUNTDOWN_SEC;
 export const CLOSING_LEAD_SEC = 7;
 export const GRACE_SEC = 10;
+/**
+ * In Lock in the voice gets this long to finish the sentence it is in before the
+ * closing line, so the line doesn't cut into its last words. The line still ends
+ * about at the planned end.
+ */
+export const VOICE_FINISH_SEC = 4;
 /** A closing line counts as spoken once audio started after the request and stopped again. */
 const CLOSING_MIN_SEC = 2;
 /** After a pause or skip, rounds shorter than this are dropped (Lock in never is). */
@@ -49,7 +58,8 @@ export const RELEASE_MIN_SEC = 30;
 export const PAUSE_RELEASE_SEC = 20;
 
 export type Phase = "setup" | "preflight" | "countdown" | "round" | "closing" | "done";
-export type EndReason = "time" | "user_ended" | "wrapped_up" | "wall_clock" | "too_late";
+/** lockin_done: Lock in's last exchange was done and the closing line came early (still on time). */
+export type EndReason = "time" | "user_ended" | "wrapped_up" | "wall_clock" | "too_late" | "lockin_done";
 
 export interface ScheduledRound extends PlannedRound {
   /** Monotonic seconds. */
@@ -65,6 +75,8 @@ export type Effect =
   | { type: "start_round"; index: number; round: ScheduledRound; first: boolean; resumed?: boolean }
   | { type: "chime"; kind: "start" | "round" | "end" }
   | { type: "duck_ai"; on: boolean }
+  /** A pause began or ended. It ends once, whatever ends it: Resume, Skip, Wrap up, or the closing line. */
+  | { type: "paused"; on: boolean }
   | { type: "say_closing" }
   | { type: "close"; fade: boolean }
   | { type: "finished"; reason: EndReason; at: number; plannedEnd: number; wallMs: number };
@@ -104,9 +116,12 @@ export class Conductor {
   private endWallMs = 0;
   private countdownEnd = 0;
   private paused: { at: number } | null = null;
+  /** The plan as it looked when the mic check began (decides whether the voice joins there). */
+  private preflightPlan: SessionPlan | null = null;
   private closingLineAt: number | null = null;
   private userEnded = false;
   private wrapped = false;
+  private lockInDone = false;
   /** Whether the app should have a voice session open right now. */
   voiceOn = false;
   finished: Extract<Effect, { type: "finished" }> | null = null;
@@ -117,11 +132,21 @@ export class Conductor {
     return this.phase === "done";
   }
 
-  /** Mic check. The voice isn't connected yet: a mic check can take a while, and live minutes cost. */
-  beginPreflight(): Effect[] {
+  /**
+   * Mic check. The voice isn't connected yet: a mic check can take a while, and live minutes cost.
+   * `wallMs` (now) lets the plan decide whether the first round is a spoken one.
+   */
+  beginPreflight(wallMs?: number): Effect[] {
     if (this.phase !== "setup") return [];
     this.phase = "preflight";
+    if (wallMs !== undefined) this.preflightPlan = planSession({ ...this.opts, nowMs: wallMs + COUNTDOWN_SEC * 1000 });
     return [{ type: "set_voice_input", muted: true }];
+  }
+
+  /** Whether a plan made now would start with a round the voice speaks in (and isn't already too late). */
+  private startsSpoken(plan: SessionPlan): boolean {
+    const r = plan.rounds[0];
+    return plan.kind !== "too-late" && !!r && !isByCode(r.id);
   }
 
   /** Whether this session uses the live voice at all (an extra speed round runs by code only). */
@@ -134,7 +159,20 @@ export class Conductor {
    * check run by code, so the voice joins later, when it's needed, and the mic check doesn't wait for it.
    */
   get voiceAtStart(): boolean {
-    return this.needsVoice && !this.opts.proof;
+    if (!this.needsVoice) return false;
+    // Proof mode opens with a number check, unless the checks no longer fit before the event: then round one is spoken.
+    if (this.preflightPlan) return this.startsSpoken(this.preflightPlan);
+    return !this.opts.proof;
+  }
+
+  /**
+   * The mic check has sat idle with the voice connected (it bills while muted): let it go.
+   * "I'm ready" connects it again, if there is still time for a warm-up.
+   */
+  releaseIdleVoice(): Effect[] {
+    if (this.phase !== "preflight" || !this.voiceOn) return [];
+    this.voiceOn = false;
+    return [{ type: "release_voice" }];
   }
 
   /**
@@ -148,12 +186,14 @@ export class Conductor {
     return [{ type: "connect_voice" }];
   }
 
-  /** 3, 2, 1. The voice connects now if the mic check didn't already. */
-  startCountdown(mono: number): Effect[] {
+  /** 3, 2, 1. The voice connects now if the mic check didn't already, and the plan still needs it first. */
+  startCountdown(mono: number, wallMs?: number): Effect[] {
     if (this.phase !== "preflight") return [];
     this.phase = "countdown";
     this.countdownEnd = mono + COUNTDOWN_SEC;
     if (this.voiceOn || !this.voiceAtStart) return [];
+    // The mic check may have taken a while: is there still a spoken round to start?
+    if (wallMs !== undefined && !this.startsSpoken(planSession({ ...this.opts, nowMs: wallMs + COUNTDOWN_SEC * 1000 }))) return [];
     this.voiceOn = true;
     return [{ type: "connect_voice" }];
   }
@@ -230,6 +270,12 @@ export class Conductor {
     this.deadline = this.endAt + GRACE_SEC;
     this.phase = "round";
     this.index = 0;
+    // Round one is spoken but no voice is on its way (proof mode's checks no longer fit, say):
+    // connect first, so its opening instructions wait for that voice instead of going nowhere.
+    if (this.needsVoice && !this.voiceOn && !isByCode(this.schedule[0].id)) {
+      this.voiceOn = true;
+      out.push({ type: "connect_voice" });
+    }
     out.push({ type: "set_voice_input", muted: false }, { type: "chime", kind: "start" });
     out.push({ type: "start_round", index: 0, round: this.schedule[0], first: true });
   }
@@ -241,6 +287,7 @@ export class Conductor {
       return;
     }
     if (this.paused) return;
+    const from = this.index;
     while (this.index < this.schedule.length - 1 && now >= this.schedule[this.index].end) {
       const cur = this.schedule[this.index];
       const next = this.schedule[this.index + 1];
@@ -252,6 +299,9 @@ export class Conductor {
         this.schedule[this.index + 1] = { ...next, start: now, durationSec: next.end - now };
       }
       this.index++;
+    }
+    // A device that slept through whole rounds wakes into one: only that one starts, with one chime.
+    if (this.index !== from) {
       out.push({ type: "chime", kind: "round" });
       out.push({ type: "start_round", index: this.index, round: this.schedule[this.index], first: false });
     }
@@ -261,7 +311,7 @@ export class Conductor {
     this.phase = "closing";
     if (this.paused) {
       this.paused = null;
-      out.push({ type: "duck_ai", on: false });
+      out.push({ type: "paused", on: false }, { type: "duck_ai", on: false });
     }
     // Bring the closing forward if we got here early (the user ended).
     this.closingAt = Math.min(this.closingAt, now);
@@ -280,8 +330,10 @@ export class Conductor {
     }
     const latestLine = this.deadline - CLOSING_LEAD_SEC;
     if (this.closingLineAt === null) {
-      // Let the user finish their sentence, unless that would make us late.
-      if (this.userEnded || !input.userSpeaking || now >= latestLine) {
+      // Let the user finish their sentence, unless that would make us late; and give the voice
+      // a moment to finish its own, when it is answering Lock in.
+      const voiceFinishing = input.ai.speaking && this.schedule[this.index]?.id === "lockin" && now < this.closingAt + VOICE_FINISH_SEC;
+      if (this.userEnded || (!input.userSpeaking && !voiceFinishing) || now >= latestLine) {
         this.closingLineAt = now;
         out.push({ type: "set_voice_input", muted: true }, { type: "say_closing" });
       }
@@ -297,7 +349,7 @@ export class Conductor {
       now - at >= CLOSING_MIN_SEC;
     const lineOverdue = at !== null && now >= at + CLOSING_LEAD_SEC + 1;
     if (lineDone || lineOverdue || now >= this.deadline) {
-      const reason: EndReason = this.wrapped ? "wrapped_up" : this.userEnded ? "user_ended" : input.mono < now - 1 ? "wall_clock" : "time";
+      const reason: EndReason = this.wrapped ? "wrapped_up" : this.userEnded ? "user_ended" : this.lockInDone ? "lockin_done" : input.mono < now - 1 ? "wall_clock" : "time";
       this.voiceOn = false;
       this.phase = "done";
       const fin = { type: "finished" as const, reason, at: now, plannedEnd: this.originalEndAt, wallMs: input.wallMs };
@@ -309,7 +361,7 @@ export class Conductor {
   pause(mono: number): Effect[] {
     if (this.phase !== "round" || this.paused) return [];
     this.paused = { at: mono };
-    return [{ type: "set_voice_input", muted: true }, { type: "duck_ai", on: true }];
+    return [{ type: "paused", on: true }, { type: "set_voice_input", muted: true }, { type: "duck_ai", on: true }];
   }
 
   /** Resume: the end time does not move; the rounds left share the time left. */
@@ -317,12 +369,16 @@ export class Conductor {
     if (this.phase !== "round" || !this.paused) return [];
     const pausedAt = this.paused.at;
     this.paused = null;
+    const was = this.schedule[this.index].id;
     const weights = this.schedule.slice(this.index).map((r, k) => (k === 0 ? Math.max(0, r.end - pausedAt) : r.durationSec));
     this.reflow(mono, weights);
-    const out: Effect[] = [{ type: "duck_ai", on: false }, { type: "set_voice_input", muted: false }];
+    const out: Effect[] = [{ type: "paused", on: false }, { type: "duck_ai", on: false }, { type: "set_voice_input", muted: false }];
     if (mono < this.closingAt) {
       this.ensureVoice(out);
-      out.push({ type: "start_round", index: this.index, round: this.schedule[this.index], first: false, resumed: true });
+      const round = this.schedule[this.index];
+      // The time left no longer holds the paused round: the next one starts as itself, not as a continuation.
+      if (round.id === was) out.push({ type: "start_round", index: this.index, round, first: false, resumed: true });
+      else out.push({ type: "chime", kind: "round" }, { type: "start_round", index: this.index, round, first: false });
     }
     return out;
   }
@@ -341,7 +397,7 @@ export class Conductor {
     const out: Effect[] = [];
     if (this.paused) {
       this.paused = null;
-      out.push({ type: "duck_ai", on: false }, { type: "set_voice_input", muted: false });
+      out.push({ type: "paused", on: false }, { type: "duck_ai", on: false }, { type: "set_voice_input", muted: false });
     }
     this.ensureVoice(out);
     out.push({ type: "chime", kind: "round" }, { type: "start_round", index: this.index, round: this.schedule[this.index], first: false });
@@ -371,6 +427,22 @@ export class Conductor {
   }
 
   /**
+   * Lock in, the last round, has had its last exchange (the voice reflected back
+   * what the user said and both are quiet: lib/session/wind-down.ts). Nothing is
+   * left to do, so the closing line comes now instead of after a silence. Not
+   * while paused, not when a number check follows, and not when the closing line
+   * is due in a moment anyway. Returns whether it closed.
+   */
+  finishLockIn(mono: number): boolean {
+    if (this.phase !== "round" || this.paused || this.index !== this.schedule.length - 1) return false;
+    if (this.schedule[this.index].id !== "lockin" || mono >= this.closingAt - 2) return false;
+    this.lockInDone = true;
+    this.enterClosing(mono, []);
+    this.deadline = Math.min(this.deadline, mono + CLOSING_LEAD_SEC + 2);
+    return true;
+  }
+
+  /**
    * The user took the early-end offer: Lock in starts now and the session ends
    * after it, earlier than planned. Lock in keeps its planned length (or what is
    * left, if less).
@@ -397,7 +469,7 @@ export class Conductor {
     const out: Effect[] = [];
     if (this.paused) {
       this.paused = null;
-      out.push({ type: "duck_ai", on: false }, { type: "set_voice_input", muted: false });
+      out.push({ type: "paused", on: false }, { type: "duck_ai", on: false }, { type: "set_voice_input", muted: false });
     }
     this.ensureVoice(out);
     out.push({ type: "chime", kind: "round" }, { type: "start_round", index: this.index, round: this.schedule[this.index], first: false });

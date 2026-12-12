@@ -22,7 +22,7 @@ for (let i = 0; i < 100; i++) {
   await new Promise((r) => setTimeout(r, 200));
 }
 
-const STATES = ["preflight-listening", "preflight-ready", "countdown", "live-loosen", "live-sprint", "live-question", "live-game", "live-sharp", "live-lockin", "live-paused", "closing", "summary", "summary-saved", "summary-unscored", "live-check", "live-check-answer", "live-rest", "summary-proof", "summary-rest", "summary-too-late", "summary-partial"];
+const STATES = ["preflight-listening", "preflight-ready", "countdown", "live-loosen", "live-sprint", "live-question", "live-game", "live-sharp", "live-lockin", "live-paused", "closing", "summary", "summary-saved", "summary-unscored", "live-check", "live-check-answer", "live-rest", "summary-proof", "summary-rest", "summary-too-late", "summary-partial", "summary-lockin-only", "summary-unmeasured", "summary-extra", "summary-save-failed", "summary-checking", "summary-check-failed", "live-reconnect", "live-crowded"];
 const PAGES = [
   ["home", "/?voice=mock"],
   ...STATES.map((k) => [k, `/dev/screens?s=${k}`]),

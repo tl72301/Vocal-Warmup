@@ -1,4 +1,5 @@
 import "server-only";
+import { pointsSaid, type Said } from "@/lib/drills/points";
 
 /**
  * Backend calls for drills, shared by the API routes and the networked tests.
@@ -55,14 +56,14 @@ Be fair and inclusive: accept common names, everyday words, brands, nicknames, r
 Mark false: things that are not members of the category, filler words, and fragments that are not a thing on their own.
 Return every item exactly as given, once each, in the same order, with valid true or false. Do not add, merge, reword or explain items.`;
 
-/** Valid / invalid for each item. Items missing from the answer come back invalid. */
+/** Valid / invalid for each item. Items missing from the model's answer are left out (the browser then leaves the sprint unmeasured). */
 export async function checkItems(key: string, category: string, items: string[]): Promise<{ verdicts: Verdict[]; usage?: object }> {
   if (!items.length) return { verdicts: [] };
   const input = `Category: ${category}\nItems:\n${items.map((i) => `- ${i}`).join("\n")}`;
   const { data, usage } = await respond(key, VALID_INSTRUCTIONS, input, VALID_SCHEMA, "item_checks");
   const results = ((data as { results?: Verdict[] }).results ?? []).filter((v) => typeof v?.item === "string");
   const byItem = new Map(results.map((v) => [v.item.trim().toLowerCase(), v.valid === true]));
-  return { verdicts: items.map((item) => ({ item, valid: byItem.get(item.trim().toLowerCase()) ?? false })), usage };
+  return { verdicts: items.flatMap((item) => (byItem.has(item.trim().toLowerCase()) ? [{ item, valid: byItem.get(item.trim().toLowerCase())! }] : [])), usage };
 }
 
 const SEGMENT_SCHEMA = {
@@ -100,8 +101,11 @@ const SAID_SCHEMA = {
   },
 };
 
-/** Lock in: was each key point said (in any wording) in the transcript? Yes or no each. */
-export async function checkPointsSaid(key: string, points: string[], transcript: string): Promise<{ point: string; said: boolean }[]> {
+/**
+ * Lock in: was each key point said (in any wording) in the transcript? Yes or no each.
+ * A point the model leaves out of its answer is unknown (null), not "not said".
+ */
+export async function checkPointsSaid(key: string, points: string[], transcript: string): Promise<{ point: string; said: Said }[]> {
   if (!points.length) return [];
   const { data } = await respond(
     key,
@@ -110,9 +114,8 @@ export async function checkPointsSaid(key: string, points: string[], transcript:
     SAID_SCHEMA,
     "points_said",
   );
-  const results = (data as { results?: { point: string; said: boolean }[] }).results ?? [];
-  const byPoint = new Map(results.map((r) => [r.point.trim().toLowerCase(), r.said === true]));
-  return points.map((point) => ({ point, said: byPoint.get(point.trim().toLowerCase()) ?? false }));
+  const said = pointsSaid(points, (data as { results?: unknown }).results);
+  return points.map((point, i) => ({ point, said: said[i] }));
 }
 
 /** Transcribe a short recording (a sprint). Context helps with lists and fillers. */

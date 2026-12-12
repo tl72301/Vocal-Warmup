@@ -68,6 +68,14 @@ const base: Snapshot = {
   offerEnd: false,
   voiceNeeded: true,
   proof: null,
+  micError: null,
+  voiceError: null,
+  voiceIdle: false,
+  voiceGone: false,
+  soundBlocked: false,
+  planLabel: null,
+  planChanged: false,
+  planNotice: null,
 };
 
 /** A plausible ten-minute Interview: the pause before each answer shrinks as it goes. */
@@ -122,6 +130,8 @@ function results(over: Partial<SessionResults> = {}): SessionResults {
       { point: "The pilot cut meeting hours by 40%", said: true },
       { point: "Approve a one-quarter rollout", said: false },
     ],
+    keyPointsCheck: "checked",
+    saveState: "saved",
     bankSource: "material",
     liveSec: 504,
     proof: null,
@@ -149,6 +159,24 @@ export const FIXTURES: Record<string, { title: string; snap: Snapshot }> = {
   "live-game": { title: "Game speed: you answering, the gap closing", snap: { ...base, view: view(2, 0.42), dial: 0.62, userSpeaking: true, micLevel: 0.75, prompt: Q } },
   "live-sharp": { title: "Game speed: sharp, with the early-end offer", snap: { ...base, view: view(2, 0.8), dial: 0.97, userSpeaking: false, prompt: { ...Q, text: "Why roll this out now, and not a quarter from now?" }, offerEnd: true } },
   "live-lockin": { title: "Lock in", snap: { ...base, view: view(3, 0.4), dial: 0.85, userSpeaking: true, micLevel: 0.6 } },
+  "live-reconnect": {
+    title: "Game speed: the partner dropped and is reconnecting",
+    // The question asked before the drop stays off screen until the voice is back.
+    snap: { ...base, view: view(2, 0.5), dial: 0.5, voiceReady: false, prompt: Q, notice: "Your partner dropped out. Reconnecting…" },
+  },
+  "live-crowded": {
+    title: "Game speed, crowded: long captions, sound blocked, a notice, the early-end offer",
+    snap: {
+      ...base,
+      view: view(2, 0.8),
+      dial: 0.95,
+      prompt: { ...Q, text: "Why roll this out now, and not a quarter from now, when the dashboards are finished and the team has had time to adjust?" },
+      caption: "That's a really good point about the dashboards. So tell me, if the operations team pushes back and says they need another quarter to adjust, what would you say to them, and what would you offer?",
+      soundBlocked: true,
+      offerEnd: true,
+      notice: "Your partner dropped out. Reconnecting…",
+    },
+  },
   "live-paused": { title: "Paused", snap: { ...base, view: view(2, 0.3, { paused: true }), dial: 0.5, prompt: Q } },
   closing: { title: "Closing: the fields meet", snap: { ...base, stage: "closing", view: view(3, 1, { phase: "closing" }), dial: 0.9, aiSpeaking: true, aiLevel: 0.6, closingLine: "That's time. You're warmed up and ready. Go give a great talk." } },
   summary: { title: "Scorecard", snap: { ...base, stage: "summary", view: view(3, 1), results: results() } },
@@ -168,12 +196,98 @@ export const FIXTURES: Record<string, { title: string; snap: Snapshot }> = {
         responseStarts: [2.6, 2.2, 2.9, 2.0, 2.3, 1.9],
         scorecard: { warmup: null, gain: null, sub: { speed: null, flow: null, recall: null, opener: null }, weights: { speed: 0, flow: 0, recall: 0, opener: 0 }, medianResponseSec: null, paceWpm: null, answersScored: 0 },
         sprints: [],
+        // Ended before Lock in: the points are shown, not checked.
         keyPoints: [
-          { point: "Status meetings repeat the dashboards", said: false },
-          { point: "The pilot cut meeting hours by 40%", said: false },
-          { point: "Approve a one-quarter rollout", said: false },
+          { point: "Status meetings repeat the dashboards", said: null },
+          { point: "The pilot cut meeting hours by 40%", said: null },
+          { point: "Approve a one-quarter rollout", said: null },
+        ],
+        keyPointsCheck: "none",
+      }),
+    },
+  },
+  "summary-lockin-only": {
+    title: "Scorecard: Lock in only, a short rehearsal that went to plan",
+    snap: {
+      ...base,
+      stage: "summary",
+      view: view(0, 1),
+      results: results({
+        planKind: "lockin-only",
+        plannedSec: 105,
+        ranSec: 105,
+        offsetSec: 0,
+        beforeEventSec: 181,
+        roundsRun: ["lockin"],
+        responseStarts: [],
+        log: [],
+        sprints: [],
+        scorecard: { warmup: null, gain: null, sub: { speed: null, flow: null, recall: null, opener: null }, weights: { speed: 0.5, flow: 0.2, recall: 0.3, opener: 0 }, medianResponseSec: null, paceWpm: null, answersScored: 0 },
+        keyPoints: [
+          { point: "Status meetings repeat the dashboards", said: true },
+          { point: "Approve a one-quarter rollout", said: true },
         ],
       }),
+    },
+  },
+  "summary-unmeasured": {
+    title: "Scorecard: Game speed ran its course, but too little was heard to score",
+    snap: {
+      ...base,
+      stage: "summary",
+      view: view(3, 1),
+      results: results({
+        // Game speed began; one answer in it was measured.
+        log: results().log.filter((e) => e.t < 290_000),
+        scorecard: { warmup: null, gain: null, sub: { speed: null, flow: null, recall: 63, opener: null }, weights: { speed: 0.29, flow: 0.57, recall: 0.14, opener: 0 }, medianResponseSec: null, paceWpm: null, answersScored: 1 },
+        eventStartsAtMs: null,
+        beforeEventSec: null,
+      }),
+    },
+  },
+  "summary-extra": {
+    title: "Scorecard: two more minutes of speed round",
+    snap: {
+      ...base,
+      stage: "summary",
+      view: view(0, 1),
+      results: results({
+        planKind: "extra",
+        plannedSec: 120,
+        ranSec: 120,
+        roundsRun: ["speed"],
+        log: results().log.filter((e) => e.t >= 150_000 && e.t < 270_000),
+        sprints: [{ category: "things in a garden", count: 11, durationSec: 30 }],
+        scorecard: { warmup: null, gain: null, sub: { speed: null, flow: null, recall: 73, opener: null }, weights: { speed: 0.29, flow: 0.57, recall: 0.14, opener: 0 }, medianResponseSec: null, paceWpm: null, answersScored: 0 },
+        keyPoints: [],
+        keyPointsCheck: "none",
+        sessionId: null,
+        saveState: "none",
+        eventStartsAtMs: null,
+        beforeEventSec: null,
+      }),
+    },
+  },
+  "summary-save-failed": {
+    title: "Scorecard: this device couldn't store the session",
+    snap: { ...base, stage: "summary", view: view(3, 1), results: results({ saveState: "failed" }) },
+  },
+  "summary-checking": {
+    title: "Scorecard: the key points still being checked",
+    snap: {
+      ...base,
+      stage: "summary",
+      view: view(3, 1),
+      results: results({ keyPoints: results().keyPoints.map((k) => ({ ...k, said: null })), keyPointsCheck: "checking" }),
+    },
+  },
+  "summary-check-failed": {
+    title: "Scorecard: the key-point check couldn't be reached",
+    snap: {
+      ...base,
+      stage: "summary",
+      view: view(3, 1),
+      results: results({ keyPoints: results().keyPoints.map((k) => ({ ...k, said: null })), keyPointsCheck: "unavailable" }),
     },
   },
   "summary-too-late": {
@@ -199,6 +313,7 @@ export const FIXTURES: Record<string, { title: string; snap: Snapshot }> = {
           { point: "Status meetings repeat the dashboards", said: null },
           { point: "Approve a one-quarter rollout", said: null },
         ],
+        keyPointsCheck: "none",
       }),
     },
   },

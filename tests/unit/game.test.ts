@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { builtinBank } from "@/content/game";
 import { OpenerTimer } from "@/lib/drills/opener";
-import { ANSWER_WINDOW_SEC, CUT_IN_AFTER_SEC, FREEZE_SEC, GameSpeed, LAST_QUESTION_SEC, OPENER_GRACE_SEC, OPENER_MIN_SEC, HARD_LEVEL, LAND_MAX_LEVEL, START_LEVEL, fastSec, type GameStep } from "@/lib/game/game-speed";
+import { ANSWER_WINDOW_SEC, CUT_IN_AFTER_SEC, FREEZE_SEC, GameSpeed, LAST_QUESTION_SEC, OPENER_GRACE_SEC, OPENER_MIN_SEC, HARD_LEVEL, LAND_MAX_LEVEL, STALL_SEC, START_LEVEL, UNTIMED_ANSWER_SEC, fastSec, type GameStep } from "@/lib/game/game-speed";
 import { levelOf } from "@/lib/plan/types";
 import { DEFAULT_THRESHOLDS } from "@/lib/scoring/score";
 
@@ -616,6 +616,149 @@ describe("Game speed", () => {
       return JSON.stringify(out);
     };
     expect(run()).toBe(run());
+  });
+});
+
+describe("Game speed keeps the conversation going", () => {
+  type Queue = Extract<GameStep, { type: "queue" }>;
+  type PickUp = Extract<GameStep, { type: "pick_up" }>;
+  /** Ticks every 0.1 s from `from` up to (not including) `to`; returns every step. */
+  const run = (g: GameSpeed, from: number, to: number, o: Parameters<typeof tick>[2] = {}) => {
+    const out: GameStep[] = [];
+    for (let t = from; t < to - 1e-9; t += 0.1) out.push(...tick(g, Math.round(t * 10) / 10, o));
+    return out;
+  };
+  /** Past the opening: the opening had a fair run, the voice asked the first question, they answered it (measured) from t=100. */
+  function pastOpening() {
+    const g = make();
+    g.start(0);
+    g.onResponse(2.0, 10);
+    run(g, 10, 80, { userSpeaking: true });
+    run(g, 82, 86, { aiSpeaking: true });
+    const first = g.onResponse(2.0, 100).find((x) => x.type === "queue") as Queue;
+    return { g, first };
+  }
+
+  it("an answer that began over the voice's last words still gets its next question, and its own window", () => {
+    const { g, first } = pastOpening();
+    run(g, 100, 108, { userSpeaking: true });
+    // The voice asks the next question; they start answering before its last word is out, so nothing is measured.
+    run(g, 110, 114, { aiSpeaking: true });
+    expect(run(g, 114, 114 + UNTIMED_ANSWER_SEC - 0.1, { userSpeaking: true })).toEqual([]);
+    const s = run(g, 114 + UNTIMED_ANSWER_SEC - 0.1, 117, { userSpeaking: true });
+    expect(types(s)).toEqual(["queue"]);
+    expect((s[0] as Queue).prompt.text).not.toBe(first.prompt.text);
+    expect((s[0] as Queue).replace).toBeFalsy();
+    // Their answer is timed from where it began, not from the answer before it.
+    const w = ANSWER_WINDOW_SEC.interview[g.level - 1];
+    expect(run(g, 117, 114 + w - 0.2, { userSpeaking: true })).toEqual([]);
+    expect(types(run(g, 114 + w - 0.2, 114 + w + 0.5, { userSpeaking: true }))).toEqual(["move_on"]);
+  });
+
+  it("a word or two over the voice is not an answer", () => {
+    const { g } = pastOpening();
+    run(g, 100, 108, { userSpeaking: true });
+    run(g, 110, 114, { aiSpeaking: true });
+    expect(run(g, 114, 115, { userSpeaking: true })).toEqual([]);
+    expect(run(g, 115, 117, {})).toEqual([]);
+  });
+
+  it("carrying on after an 'mm-hm' is the same answer: no second question", () => {
+    const { g } = pastOpening();
+    run(g, 100, 108, { userSpeaking: true });
+    run(g, 108.5, 109, { aiSpeaking: true });
+    expect(run(g, 109, 115, { userSpeaking: true })).toEqual([]);
+  });
+
+  it("while a move-on waits for a pause, a try by the voice that they talk over is the same long answer: the cut-in still comes", () => {
+    const { g } = pastOpening();
+    const w = ANSWER_WINDOW_SEC.interview[g.level - 1];
+    expect(types(run(g, 100, 100 + w + 0.1, { userSpeaking: true }))).toEqual(["move_on"]);
+    // The voice starts twice and gives way each time (half a second, a quarter).
+    run(g, 100 + w + 2, 100 + w + 2.6, { userSpeaking: true, aiSpeaking: true });
+    run(g, 100 + w + 2.6, 100 + w + 3.6, { userSpeaking: true });
+    run(g, 100 + w + 3.6, 100 + w + 3.9, { userSpeaking: true, aiSpeaking: true });
+    const s = run(g, 100 + w + 3.9, 100 + w + CUT_IN_AFTER_SEC + 0.5, { userSpeaking: true });
+    expect(s).toEqual([{ type: "move_on", cutIn: true }]);
+    // The cut-in is the voice's turn: what they say after it is their next answer.
+    run(g, 100 + w + 9.5, 100 + w + 12, { userSpeaking: true, aiSpeaking: true });
+    expect(types(run(g, 100 + w + 12, 100 + w + 15, { userSpeaking: true }))).toEqual(["queue"]);
+  });
+
+  it("once the voice has moved on with a whole turn, the answer before it is over: no cut-in into the next one", () => {
+    const { g } = pastOpening();
+    const w = ANSWER_WINDOW_SEC.interview[g.level - 1];
+    expect(types(run(g, 100, 100 + w + 0.1, { userSpeaking: true }))).toEqual(["move_on"]);
+    // They pause; the voice thanks them and asks the next question; they begin before its last word is out.
+    run(g, 100 + w + 2, 100 + w + 6, { aiSpeaking: true });
+    const s = run(g, 100 + w + 6, 100 + w + 20, { userSpeaking: true });
+    expect(types(s)).toEqual(["queue"]);
+  });
+
+  it("an opening that began over the voice's last words is still their opening", () => {
+    const g = make();
+    g.start(0);
+    run(g, 0.5, 5, { aiSpeaking: true });
+    // Nothing was measured (they began before the voice finished asking), but the question after it is handed over.
+    const s = run(g, 5, 10, { userSpeaking: true });
+    expect(types(s)).toEqual(["queue"]);
+    expect(g.answeringOpener).toBe(true);
+    // A long pause in it is theirs: nobody is told to speak.
+    run(g, 10, 30, { userSpeaking: true });
+    expect(run(g, 30, 40, {})).toEqual([]);
+    // And it is never cut into.
+    expect(run(g, 40, 100, { userSpeaking: true })).toEqual([]);
+  });
+
+  it("four seconds of quiet after their answer: the voice is told to ask the question it was given", () => {
+    const { g, first } = pastOpening();
+    run(g, 100, 106, { userSpeaking: true });
+    expect(run(g, 106, 105.9 + STALL_SEC - 0.1, {})).toEqual([]);
+    const s = run(g, 105.9 + STALL_SEC - 0.1, 105.9 + STALL_SEC + 0.3, {});
+    expect(s).toEqual([{ type: "pick_up", prompt: first.prompt }]);
+    // Once for this silence.
+    expect(run(g, 111, 120, {})).toEqual([]);
+  });
+
+  it("quiet after a short reply the app never measured: a new question, not the one the voice already asked", () => {
+    const { g, first } = pastOpening();
+    run(g, 100, 108, { userSpeaking: true });
+    run(g, 110, 114, { aiSpeaking: true });
+    // "Yes, in 2019.": over the voice's last word, and too short to be taken as an answer on its own.
+    run(g, 114, 115.5, { userSpeaking: true });
+    const s = run(g, 115.5, 121, {});
+    expect(types(s)).toEqual(["pick_up"]);
+    expect((s[0] as PickUp).prompt.text).not.toBe(first.prompt.text);
+    expect(g.asked.at(-1)).toEqual((s[0] as PickUp).prompt);
+    // What they say next is an answer to it, with its own window.
+    run(g, 122, 125, { aiSpeaking: true });
+    const next = g.onResponse(1.0, 126).find((x) => x.type === "queue") as Queue;
+    expect(next.prompt.text).not.toBe((s[0] as PickUp).prompt.text);
+  });
+
+  it("a sound or a word and then quiet is left alone", () => {
+    const { g } = pastOpening();
+    run(g, 100, 108, { userSpeaking: true });
+    run(g, 110, 114, { aiSpeaking: true });
+    run(g, 114.5, 115, { userSpeaking: true });
+    expect(run(g, 115, 119.9, {})).toEqual([]);
+  });
+
+  it("a pause in their opening is never picked up", () => {
+    const g = make();
+    g.start(0);
+    run(g, 0.5, 5, { aiSpeaking: true });
+    g.onResponse(1.0, 6);
+    run(g, 6, 20, { userSpeaking: true });
+    expect(run(g, 20, 30, {})).toEqual([]);
+  });
+
+  it("no pick-up right after a pause: what they said before it is old news", () => {
+    const { g } = pastOpening();
+    run(g, 100, 106, { userSpeaking: true });
+    // Paused at 107 (ticks stop), resumed at 140: the voice is asked a fresh question.
+    expect(types(g.resume(140))).toEqual(["ask"]);
+    expect(run(g, 140, 141, {})).toEqual([]);
   });
 });
 

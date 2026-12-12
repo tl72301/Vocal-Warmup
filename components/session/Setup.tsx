@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MODES, ROUND_NAMES, eventTimeToday, isByCode, planSession, type LengthMin, type Mode, type RoundId } from "@/lib/conductor/plan";
-import { COUNTDOWN_SEC } from "@/lib/conductor/conductor";
-import { downloadIcs, parseSessionLink, warmupWindow } from "@/lib/calendar/ics";
+import { MODES, ROUND_NAMES, isByCode, planHeading, planSession, promisesScore, sameRounds, type LengthMin, type Mode, type RoundId } from "@/lib/conductor/plan";
+import { PREFLIGHT_ALLOWANCE_SEC } from "@/lib/conductor/conductor";
+import { calendarReminderOk, downloadIcs, linkedEventAt, parseSessionLink, warmupWindow } from "@/lib/calendar/ics";
 import { MAX_MATERIAL_CHARS_CLIENT, emptyDraft, hasWarmedUpBefore, loadSetup, saveSetup, type Draft } from "@/lib/plan/setup-store";
-import { parseTimeEntry } from "@/lib/time-entry";
-import { getBank, hasMaterial, materialState } from "@/lib/plan/client";
+import { MAX_AHEAD_MS, parseTimeEntry, quickStartAt, timeEntryProblem } from "@/lib/time-entry";
+import { MIN_MATERIAL_CHARS, getBank, hasMaterial, materialState } from "@/lib/plan/client";
 import { loadSettings } from "@/lib/settings";
 import { bestsFor, visibleNow } from "@/lib/store/db";
 import { Arrow, Check } from "@/components/seam/Icons";
@@ -55,8 +55,6 @@ const TARGETS = [
   { sec: 120, short: "2 min", long: "2 minutes" },
 ] as const;
 
-/** Seconds a typical mic check plus countdown takes, for the plan preview. */
-const PREFLIGHT_ALLOWANCE_SEC = 20 + COUNTDOWN_SEC;
 
 /** The plan strip: spoken rounds darken as the warm-up builds; checks and rests stay faint. */
 function stripOpacity(ids: RoundId[], i: number): number {
@@ -67,7 +65,7 @@ function stripOpacity(ids: RoundId[], i: number): number {
   return [0.35, 0.55, 0.8, 1][Math.max(0, Math.min(3, k))];
 }
 
-/** Quick ways to say when the event starts; each sets a real time, adjustable in 5-minute steps. */
+/** Quick ways to say when the event starts; each sets that time from now, adjustable in 5-minute steps. */
 const QUICK_STARTS = [
   { min: 15, label: "In 15 min" },
   { min: 30, label: "In 30 min" },
@@ -77,9 +75,6 @@ const QUICK_STARTS = [
 const STEP_MIN = 5;
 /** Automatic reads of one mode's material per visit; after that, suggestions wait for a tap. */
 const AUTO_READS = 3;
-/** Vocal Warmup is for what's coming up soon: no further ahead than this. */
-const MAX_AHEAD_MS = 12 * 3600_000;
-const roundToStep = (ms: number) => Math.round(ms / (STEP_MIN * 60_000)) * STEP_MIN * 60_000;
 
 /** "In 48 minutes", "In 1 hour 20 minutes". */
 function untilWords(ms: number): string {
@@ -131,14 +126,18 @@ export function Setup({
   /** Whether this server runs the voice lab (off on public servers by default). */
   lab?: boolean;
 }) {
-  const [mode, setMode] = useState<Mode>("presentation");
+  // The hosted demo only runs five-minute "Something else" warm-ups, and the server says so before the first paint.
+  const [mode, setMode] = useState<Mode>(demo ? "quick" : "presentation");
   const [lengthMin, setLength] = useState<LengthMin>(10);
   /** When the user's event starts (epoch ms), or null for no set time. */
   const [eventAt, setEventAt] = useState<number | null>(null);
   const timeRef = useRef<HTMLInputElement>(null);
   /** What is being typed into the start time, or null when it just shows the time. */
   const [timeText, setTimeText] = useState<string | null>(null);
-  const [timeHint, setTimeHint] = useState(false);
+  /** Why the typed start time wasn't used: not a time, or not coming up soon. */
+  const [timeProblem, setTimeProblem] = useState<"not_a_time" | "too_far" | null>(null);
+  /** A calendar link's start time had already passed when it was opened. */
+  const [linkExpired, setLinkExpired] = useState(false);
   // Someone who has warmed up here before doesn't need the introduction again.
   const [returning, setReturning] = useState(false);
   // A phone can run it, but it was built and tested on a laptop.
@@ -170,30 +169,36 @@ export function Setup({
   useEffect(() => {
     const saved = loadSetup();
     if (saved) {
-      setMode(saved.mode);
+      if (!demo) setMode(saved.mode);
       setDrafts(saved.drafts);
       setTarget(saved.presentationTargetSec);
       if (saved.eventAt) setEventAt(saved.eventAt);
+      if (saved.lengthMin) setLength(saved.lengthMin);
     }
     setReturning(hasWarmedUpBefore());
     setOnPhone(window.matchMedia("(pointer: coarse)").matches && window.innerWidth < 700);
     const link = parseSessionLink(window.location.search);
-    if (link.mode) setMode(link.mode);
+    if (link.mode && !demo) setMode(link.mode);
     if (link.lengthMin) setLength(link.lengthMin);
-    if (link.at) setEventAt(eventTimeToday(link.at, Date.now()));
+    const linked = linkedEventAt(link, Date.now());
+    if (linked.eventAt !== null) setEventAt(linked.eventAt);
+    setLinkExpired(linked.expired);
     setLoaded(true);
   }, []);
   useEffect(() => {
-    if (loaded) saveSetup({ mode, drafts, presentationTargetSec: target, eventAt });
-  }, [loaded, mode, drafts, target, eventAt]);
+    if (loaded) saveSetup({ mode, drafts, presentationTargetSec: target, eventAt, lengthMin });
+  }, [loaded, mode, drafts, target, eventAt, lengthMin]);
 
   /** A typed start time: read it forgivingly; if it isn't a time coming up soon, put the old one back and say how. */
   const commitTime = () => {
     if (timeText === null) return;
+    const problem = timeText.trim() === "" ? null : timeEntryProblem(timeText, Date.now());
     const t = parseTimeEntry(timeText, Date.now());
-    const ok = t !== null && t - Date.now() <= MAX_AHEAD_MS;
-    if (ok) setEventAt(t);
-    setTimeHint(!ok && timeText.trim() !== "");
+    if (!problem && t !== null) {
+      setEventAt(t);
+      setLinkExpired(false);
+    }
+    setTimeProblem(problem);
     setTimeText(null);
   };
 
@@ -236,11 +241,6 @@ export function Setup({
     if (eventAt === null && hadTime.current) firstStartRef.current?.focus();
     hadTime.current = eventAt !== null;
   }, [eventAt]);
-
-  // The hosted demo only runs five-minute "Something else" warm-ups.
-  useEffect(() => {
-    if (demo) setMode("quick");
-  }, [demo]);
 
   // Keep the preview honest as the clock moves.
   useEffect(() => {
@@ -286,28 +286,37 @@ export function Setup({
   const m = MODES.find((x) => x.id === mode)!;
   const eventWord = m.event;
   /**
-   * The screen's clock moves every 5 s. If the start time has passed, or come too close,
-   * since then, show that instead of starting: a passed time is never dropped silently.
+   * The screen's clock moves every 5 s. If the start time has passed, or the plan has changed
+   * (Lock in only now, or too late), since then, show that instead of starting: what starts is
+   * always what the screen said. A short plan a 15 s step shorter is the same plan: it starts.
    */
   const startsAsShown = (): boolean => {
     const t = Date.now();
     const p = eventMs !== null && eventMs <= t;
-    if (p === passed && (planAt(t, p).kind === "too-late") === (plan.kind === "too-late")) return true;
+    if (p === passed && sameRounds(planAt(t, p), plan)) return true;
     setNow(t);
     return false;
   };
+  // A rest session has its own plan (two checks around quiet time), so it decides its own button.
+  const restPlan = useMemo(
+    () => (proof ? planSession({ mode, lengthMin: length, eventStartsAtMs: passed ? null : eventMs, nowMs: now + PREFLIGHT_ALLOWANCE_SEC * 1000, rest: true }) : null),
+    [proof, mode, length, eventMs, passed, now],
+  );
+  const heading = planHeading(plan);
 
+  // The session ends on the conductor's clock, which can let a closing sentence finish: "about" three minutes, never later than that by more than a few seconds.
   let note: string;
   if (passed) note = "That time has already passed. Change it or clear it, or start without a set time: the warm-up then simply runs its length.";
-  else if (eventMs === null) note = `Add your start time and the warm-up will end 3 minutes before it.`;
+  else if (eventMs === null) note = linkExpired ? "The start time in your calendar link has passed. Set a new one, or start without one." : `Add your start time and the warm-up aims to finish about 3 minutes before it.`;
   else if (plan.kind === "full" && eventMs - plan.endsAtMs > 4 * 60_000)
-    note = `Start by ${timeOfDay(warmupWindow(length, eventMs).startMs)} to finish three minutes before your ${eventWord}. Starting now, you're done at ${timeOfDay(plan.endsAtMs)}.`;
-  else if (plan.kind === "full") note = `Done at ${timeOfDay(plan.endsAtMs)}, three minutes before your ${eventWord}.`;
-  else if (plan.kind === "shrunk") note = `Short on time: a ${clock(plan.totalSec)} warm-up that still ends 3 minutes before your ${eventWord}.`;
-  else if (plan.kind === "lockin-only") note = `Just enough time to lock in your key points before your ${eventWord}.`;
+    note = `Start by ${timeOfDay(warmupWindow(length, eventMs, { proof }).startMs)} to finish about three minutes before your ${eventWord}. Starting now, you're done around ${timeOfDay(plan.endsAtMs)}.`;
+  else if (plan.kind === "full") note = `Done around ${timeOfDay(plan.endsAtMs)}, about three minutes before your ${eventWord}.`;
+  else if (plan.kind === "shrunk") note = `Short on time: a ${clock(plan.totalSec)} warm-up that still aims to finish about 3 minutes before your ${eventWord}.`;
+  else if (plan.kind === "lockin-only") note = `Time for your key points before your ${eventWord}.`;
   else note = `Your ${eventWord} is very close. Take a breath: you're ready.`;
 
-  const canCalendar = eventMs !== null && !passed;
+  // The calendar entry's reminder is the warm-up's start: once that has passed, a reminder would arrive too late.
+  const canCalendar = eventMs !== null && !passed && calendarReminderOk(length, eventMs, now, { proof });
   const bestLine =
     best === null
       ? ""
@@ -333,40 +342,71 @@ export function Setup({
           <div className={s.stack} style={{ paddingTop: 16 }}>
             <div className={s.intro}>
               <h1 className={s.hero}>Warm up out loud, right before it counts.</h1>
-              {returning ? (
-                <details className={s.more}>
-                  <summary>How it works</summary>
-                  <p className={s.body}>
-                    A 5 to 15 minute warm-up you do by talking with an AI voice partner, just before anything where you&apos;ll have to think and speak at once. It starts as an easy
-                    chat, builds to quick questions on your own material, and finishes three minutes before you start.
-                  </p>
-                </details>
-              ) : (
-                <>
-                  <p className={s.lead}>
-                    Vocal Warmup is a 5 to 15 minute warm-up you do by talking with an AI voice partner. Use it just before anything where you&apos;ll have to think and speak at
-                    once: a talk, an exam, a pitch, an interview, a hard conversation.
-                  </p>
-                  <p className={s.body}>It starts as an easy chat, builds to quick questions on your own material, and finishes three minutes before you start.</p>
-                </>
-              )}
-            </div>
-            <fieldset className={s.radios}>
-              <legend className={s.q}>What&apos;s coming up?</legend>
-              <div className={s.modePills} style={{ marginTop: 12 }}>
-                {MODES.map((x) => (
-                  <label key={x.id} className={`${s.radio} ${s.modePill}`}>
-                    <input type="radio" name="mode" checked={mode === x.id} disabled={demo && x.id !== "quick"} onChange={() => setMode(x.id)} />
-                    <Check />
-                    {x.name}
-                  </label>
-                ))}
-              </div>
-              <p className={s.body} style={{ marginTop: 12 }}>
-                {BLURB[mode]}
+              <p className={s.lead}>
+                {demo ? "Five minutes" : "Five, ten or fifteen minutes"} of conversation and quick questions with an AI voice partner. Finish by saying what matters.
               </p>
-            </fieldset>
-            {demo && <p className={s.fine}>This is the hosted demo: five-minute warm-ups for anything, a few a day. The longer modes run when you host Vocal Warmup yourself.</p>}
+              <details className={s.more}>
+                <summary>How it works</summary>
+                <p className={s.body}>
+                  Use it just before anything where you&apos;ll have to think and speak at once: a talk, an exam, a pitch, an interview, a hard conversation. It starts as an easy
+                  chat, builds to quick questions on your own material, and aims to finish about three minutes before you start. Everything below is optional.
+                </p>
+              </details>
+            </div>
+            {/*
+              Start is always on screen, at the foot, in your colour: someone with five minutes can begin
+              at once, and everything after it is optional. It comes here in the reading and Tab order
+              for the same reason.
+            */}
+            <div className={s.startBar} data-start-bar>
+              <div className={s.col}>
+                {blocked && (
+                  <p className={s.notice} role="alert" style={{ margin: "0 0 10px" }}>
+                    {blocked}
+                  </p>
+                )}
+                <div className={s.startRow}>
+                  <span className={`${s.startSummary} ${s.num}`}>{passed ? "No start time" : heading}</span>
+                  <button
+                    className={s.primary}
+                    disabled={plan.kind === "too-late"}
+                    onClick={() =>
+                      startsAsShown() &&
+                      onStart({
+                        mode,
+                        lengthMin: length as LengthMin,
+                        // A passed time only gets here through the button that says so.
+                        eventStartsAtMs: passed ? null : eventMs,
+                        material: material.trim(),
+                        keyPoints: points.map((p) => p.trim()).filter(Boolean),
+                        presentationTargetSec: target,
+                      })
+                    }
+                  >
+                    {passed ? "Start without a set time" : "Start my warm-up"} <Arrow />
+                  </button>
+                </div>
+              </div>
+            </div>
+            {demo ? (
+              <p className={s.fine}>This is the hosted demo: five-minute warm-ups for anything, a few a day. Other modes and lengths run when you host Vocal Warmup yourself.</p>
+            ) : (
+              <fieldset className={s.radios}>
+                <legend className={s.q}>What&apos;s coming up?</legend>
+                <div className={s.modePills} style={{ marginTop: 12 }}>
+                  {MODES.map((x) => (
+                    <label key={x.id} className={`${s.radio} ${s.modePill}`}>
+                      <input type="radio" name="mode" checked={mode === x.id} onChange={() => setMode(x.id)} />
+                      <Check />
+                      {x.name}
+                    </label>
+                  ))}
+                </div>
+                <p className={s.body} style={{ marginTop: 12 }}>
+                  {BLURB[mode]}
+                </p>
+              </fieldset>
+            )}
             <fieldset className={s.radios} aria-describedby="plan-note">
               <legend className={s.q}>
                 When does your {eventWord} start? <span className={s.optional}>Optional</span>
@@ -375,7 +415,16 @@ export function Setup({
                 <>
                   <div className={s.modePills} style={{ marginTop: 12 }}>
                     {QUICK_STARTS.map((q, i) => (
-                      <button key={q.min} ref={i === 0 ? firstStartRef : undefined} type="button" className={s.outline} onClick={() => setEventAt(roundToStep(Date.now() + q.min * 60_000))}>
+                      <button
+                        key={q.min}
+                        ref={i === 0 ? firstStartRef : undefined}
+                        type="button"
+                        className={s.outline}
+                        onClick={() => {
+                          setEventAt(quickStartAt(q.min, Date.now()));
+                          setLinkExpired(false);
+                        }}
+                      >
                         {q.label}
                       </button>
                     ))}
@@ -397,7 +446,7 @@ export function Setup({
                       inputMode="text"
                       autoComplete="off"
                       aria-label="Start time. Type a time, like 2:30 pm"
-                      aria-describedby={timeHint ? "time-hint" : undefined}
+                      aria-describedby={timeProblem ? "time-hint" : undefined}
                       value={timeText ?? timeOfDay(eventAt)}
                       onChange={(e) => setTimeText(e.target.value)}
                       onBlur={commitTime}
@@ -415,9 +464,9 @@ export function Setup({
                   </div>
                   <div className={s.rowWrap} style={{ marginTop: 4 }}>
                     <p className={s.body}>{passed ? "That time has passed." : untilWords(eventAt - now)}</p>
-                    {timeHint && (
+                    {timeProblem && (
                       <p id="time-hint" className={s.body} role="status">
-                        Type a time like 2:30 pm.
+                        {timeProblem === "too_far" ? "That's more than 12 hours away. Vocal Warmup is for something coming up soon." : "Type a time like 2:30 pm."}
                       </p>
                     )}
                     <button type="button" className={s.text} onClick={() => setEventAt(null)}>
@@ -432,6 +481,7 @@ export function Setup({
                 What should the questions be about? <span className={s.optional}>Optional</span>
               </span>
               <span className={s.body}>Paste anything: notes, an outline, a job post, a syllabus. Your partner&apos;s questions come from it.</span>
+              <span className={s.fine}>What you paste goes to OpenAI a moment later, to suggest key points and write the questions. It isn&apos;t kept on a server; the questions are kept on this device, so the same material isn&apos;t sent twice.</span>
               <textarea
                 className={s.material}
                 value={material}
@@ -445,13 +495,10 @@ export function Setup({
                 }}
                 rows={4}
               />
-              <span className={s.fine}>
-                <span aria-live="polite">
-                  {materialState(material) === "short"
-                    ? "Too short to write questions from yet: add a few more words, like who it's with or what you want from it. Start now and you get general questions."
-                    : "Leave it empty and you get good general questions."}
-                </span>{" "}
-                What you paste goes to OpenAI a moment later, to suggest key points and write the questions. It isn&apos;t kept on a server.
+              <span className={s.fine} aria-live="polite">
+                {materialState(material) === "short"
+                  ? `Too short to write questions from yet: ${MIN_MATERIAL_CHARS - material.trim().length} more characters, like who it's with or what you want from it. Nothing is sent until then; start now and you get general questions.`
+                  : "Leave it empty and you get good general questions."}
               </span>
             </label>
           </div>
@@ -461,26 +508,22 @@ export function Setup({
       <section className={s.band} aria-label="The warm-up">
         <div className={`${s.col} ${s.bandPad}`}>
           <div className={s.bandRow}>
-            <h2 className={s.q}>
-              Your{" "}
-              <span className={s.num} style={{ whiteSpace: "nowrap" }}>
-                {length}-minute
-              </span>{" "}
-              warm-up
-            </h2>
-            <fieldset className={s.radios}>
-              <legend className={s.srOnly}>Minutes</legend>
-              <div className={s.discs}>
-                {([5, 10, 15] as LengthMin[]).map((l) => (
-                  <label key={l} className={`${s.radio} ${s.disc}`}>
-                    <input type="radio" name="minutes" aria-label={`${l} minutes`} checked={length === l} disabled={demo && l !== 5} onChange={() => setLength(l)} />
-                    <span className={s.num} aria-hidden>
-                      {l}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <h2 className={`${s.q} ${s.num}`}>{heading}</h2>
+            {!demo && (
+              <fieldset className={s.radios}>
+                <legend className={s.srOnly}>Minutes</legend>
+                <div className={s.discs}>
+                  {([5, 10, 15] as LengthMin[]).map((l) => (
+                    <label key={l} className={`${s.radio} ${s.disc}`}>
+                      <input type="radio" name="minutes" aria-label={`${l} minutes`} checked={length === l} onChange={() => setLength(l)} />
+                      <span className={s.num} aria-hidden>
+                        {l}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
           </div>
           {plan.rounds.length > 0 && (
             <>
@@ -510,9 +553,9 @@ export function Setup({
                   </ul>
                 </details>
               ) : (
-                plan.kind !== "rest" && (
+                promisesScore(plan) && (
                   <p className={s.body} style={{ marginBottom: 12 }}>
-                    At the end you get a Warm-up score for how quickly and smoothly you answered. The app works it out from timing, never the AI.
+                    At the end you get a Warm-up score for how quickly and smoothly you answered, once you&apos;ve answered a few questions. The app works it out from timing, never the AI.
                   </p>
                 )
               )}
@@ -526,13 +569,13 @@ export function Setup({
               className={s.outline}
               disabled={!canCalendar}
               aria-describedby={canCalendar ? undefined : "cal-hint"}
-              onClick={() => eventMs !== null && downloadIcs({ mode, lengthMin: length as LengthMin, eventStartsAtMs: eventMs, origin: window.location.origin, nowMs: Date.now() })}
+              onClick={() => eventMs !== null && downloadIcs({ mode, lengthMin: length as LengthMin, eventStartsAtMs: eventMs, origin: window.location.origin, nowMs: Date.now(), proof })}
             >
               Add to calendar
             </button>
             {!canCalendar && (
               <span id="cal-hint" className={s.fine}>
-                Needs your start time.
+                {eventMs === null || passed ? "Needs your start time." : "Too close for a reminder: the warm-up should start now."}
               </span>
             )}
           </div>
@@ -630,7 +673,8 @@ export function Setup({
               )}
             </fieldset>
 
-            {mode === "presentation" && (
+            {/* The opening is given in Game speed: no target to set when there's no Game speed. */}
+            {mode === "presentation" && promisesScore(plan) && (
               <fieldset className={s.radios}>
                 <legend className={s.q}>How long should your opening be?</legend>
                 <p className={s.body} style={{ margin: "8px 0 10px" }}>
@@ -650,39 +694,15 @@ export function Setup({
             )}
 
             {bestLine && <p className={s.body}>{bestLine}</p>}
-            {blocked && (
-              <p className={s.notice} role="alert">
-                {blocked}
-              </p>
-            )}
-
-            <button
-              className={s.primary}
-              disabled={plan.kind === "too-late"}
-              onClick={() =>
-                startsAsShown() &&
-                onStart({
-                  mode,
-                  lengthMin: length as LengthMin,
-                  // A passed time only gets here through the button that says so.
-                  eventStartsAtMs: passed ? null : eventMs,
-                  material: material.trim(),
-                  keyPoints: points.map((p) => p.trim()).filter(Boolean),
-                  presentationTargetSec: target,
-                })
-              }
-            >
-              {passed ? "Start without a set time" : "Start my warm-up"} <Arrow />
-            </button>
-            <p className={s.body} style={{ marginTop: -8 }}>
-              Next: a quick mic check, then a short countdown, then your partner says hello. Use headphones, somewhere you can talk out loud.
+            <p className={s.body}>
+              After Start: a quick mic check, then a short countdown, then your partner says hello. Use headphones, somewhere you can talk out loud.
               {onPhone && " Vocal Warmup was built and tested on a laptop; on a phone it may not work as well yet."}
             </p>
             {proof && (
               <div className={s.rowWrap}>
                 <button
                   className={s.outline}
-                  disabled={plan.kind === "too-late" || passed}
+                  disabled={!restPlan || restPlan.kind === "too-late" || passed}
                   onClick={() => startsAsShown() && onStart({ mode, lengthMin: length as LengthMin, eventStartsAtMs: eventMs, material: "", keyPoints: [], presentationTargetSec: target, rest: true })}
                 >
                   Run a rest session instead
@@ -691,10 +711,13 @@ export function Setup({
               </div>
             )}
             <p className={s.fine}>
-              Nothing is stored on a server. What goes to OpenAI: your voice while your partner is listening, short recordings from the drills, your material, and what you say in
-              Lock in as text, to check your key points. <Link href="/settings">More in Settings</Link>.{" "}
+              Nothing is stored on a server. What goes to OpenAI: your voice while your partner is listening, short recordings from the drills, your material, your key points
+              and the questions your partner asks, and what you say in Lock in as text, to check your key points. What you type here stays in this tab; each session, with the
+              points you used, is kept on this device. <Link href="/settings">More in Settings</Link>.{" "}
               {lab && <a href="/lab">Voice lab</a>}
             </p>
+            {/* Room for the Start bar, so the last lines can scroll clear of it. */}
+            <div className={s.barSpace} aria-hidden />
           </div>
         </div>
       </section>

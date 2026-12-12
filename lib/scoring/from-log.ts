@@ -60,6 +60,15 @@ export function answersFromLog(log: LogEvent[], t: Thresholds = DEFAULT_THRESHOL
     if (e.data?.action === "resume" && pauses.length && pauses[pauses.length - 1].to === Infinity) pauses[pauses.length - 1].to = e.t;
   }
   const paused = (tMs: number) => pauses.some((p) => tMs >= p.from && tMs < p.to);
+  // The browser wouldn't play the partner's voice (until the user tapped Enable sound): nothing was heard to answer.
+  const unheard: { from: number; to: number }[] = [];
+  for (const e of log) {
+    if (e.type !== "note") continue;
+    if (e.data?.sound === "blocked") unheard.push({ from: e.t, to: Infinity });
+    if (e.data?.sound === "on" && unheard.length && unheard[unheard.length - 1].to === Infinity) unheard[unheard.length - 1].to = e.t;
+  }
+  // The microphone stopped (unplugged, Bluetooth dropped): an answer it cut off wasn't heard to its end.
+  const micEnds = log.filter((e) => e.type === "error" && e.data?.code === "mic_ended").map((e) => e.t);
   // The voice's own words, as counts (never text): tells "mm-hm" from a short question.
   const aiWords = log.filter((e) => e.type === "ai_transcript" && typeof e.data?.words === "number");
   const saidIn = (fromMs: number, toMs: number): AiSaid | null => {
@@ -81,10 +90,12 @@ export function answersFromLog(log: LogEvent[], t: Thresholds = DEFAULT_THRESHOL
   if (aiOpen) ai.push({ start: aiOpen.at, end: Infinity, t: aiOpen.t, tEnd: Infinity, backchannel: false });
   for (const a of ai) a.backchannel = SPOKEN.has(roundAt(a.t)) && isBackchannel(a, segments, saidIn(a.t, a.tEnd));
 
-  const answers: Answer[] = [];
+  // Each start of an answer, with the stretch of log time its transcript can come from.
+  type Window = { from: number; t: number; to: number; partnerEnd: number; answer: Answer | null };
+  const windows: Window[] = [];
   for (const e of log) {
     if (e.type !== "response_start" || e.at === undefined || typeof e.data?.seconds !== "number") continue;
-    if (paused(e.t)) continue;
+    if (paused(e.t) || unheard.some((u) => e.t >= u.from && e.t < u.to)) continue;
     const onset = w(e.at);
     const responseSec = clock ? clock.between(e.at - (e.data.seconds as number), e.at) : (e.data.seconds as number);
     const inRound = roundAt(e.t);
@@ -101,22 +112,36 @@ export function answersFromLog(log: LogEvent[], t: Thresholds = DEFAULT_THRESHOL
     const spanSec = segs.length ? Math.max(speechSec, segs[segs.length - 1].end - onset) : 0;
     let longPauses = 0;
     for (let i = 1; i < segs.length; i++) if (segs[i].start - segs[i - 1].end > t.longPauseSec) longPauses++;
-    // Transcript fragments arrive a little after the words; give them a short tail.
-    const tEnd = Math.min(next ? next.t + 2000 : Infinity, cut);
-    const said = transcripts.filter((x) => x.t >= e.t - 1500 && x.t < tEnd);
-    // Proof mode's number checks and rests aren't answers: they never count toward a score or the dial.
+    // Transcript fragments arrive a little after the words: a short tail after the partner's next turn begins,
+    // and a short lookback before this start was logged.
+    const window: Window = { from: e.t - 1500, t: e.t, to: Math.min(next ? next.t + 2000 : Infinity, cut), partnerEnd: next ? next.tEnd : Infinity, answer: null };
+    windows.push(window);
+    // Not an answer (its window still claims its own words, so they aren't counted in the answer before it):
+    // a mic that stopped mid-answer, Proof mode's checks and rests, and a freeze in Game speed
+    // (the voice has already offered to skip it or try another angle).
+    if (micEnds.some((m) => m >= e.t && (!next || m < next.t))) continue;
     if (inRound === "check1" || inRound === "check2" || inRound === "rest") continue;
-    // A freeze in Game speed (the voice has already offered to skip it or try another angle) never counts against them.
     if (inRound === "game" && responseSec >= FREEZE_SEC) continue;
-    answers.push({
-      round: inRound,
-      responseSec,
-      // Count words once over the joined text: live deltas can split a word in two.
-      words: said.length ? words(joinTranscript(said.map((x) => x.data!.text as string))) : null,
-      speechSec,
-      spanSec,
-      longPauses,
-    });
+    window.answer = { round: inRound, responseSec, words: null, speechSec, spanSec, longPauses };
+  }
+
+  // Each fragment counts toward one answer at most. Where an answer's tail meets the next one's lookback, it
+  // belongs to the later answer once it arrived after the partner's turn between them ended, or after the later
+  // answer was logged; before that it's a late piece of the earlier one.
+  const said = new Map<Window, string[]>();
+  for (const x of transcripts) {
+    const hits = windows.filter((win) => x.t >= win.from && x.t < win.to);
+    if (!hits.length) continue;
+    let owner = hits[0];
+    for (const later of hits.slice(1)) if (x.t >= Math.min(later.t, owner.partnerEnd)) owner = later;
+    said.set(owner, [...(said.get(owner) ?? []), x.data!.text as string]);
+  }
+  const answers: Answer[] = [];
+  for (const win of windows) {
+    if (!win.answer) continue;
+    const text = said.get(win);
+    // Count words once over the joined text: live deltas can split a word in two.
+    answers.push({ ...win.answer, words: text?.length ? words(joinTranscript(text)) : null });
   }
   return answers;
 }
@@ -147,17 +172,43 @@ export function scoreInputFromLog(mode: Mode, log: LogEvent[], thresholds?: Thre
  * transcript fragments after the last Lock in round start. GPT-Live sends
  * deltas that carry their own spacing; turn-level transcripts don't.
  */
+/** Words arrive a little after they're said: a fragment this soon after Pause was said before it. */
+const LATE_TRANSCRIPT_MS = 1500;
+
+/**
+ * What the user said in Lock in, every active stretch in order: a Lock in paused and
+ * resumed is one Lock in. What's said while paused is left out; words split across
+ * fragments stay whole within a stretch.
+ */
 export function lockInTranscript(log: LogEvent[]): string {
-  let from = -1;
-  log.forEach((e, i) => {
-    if (e.type === "note" && e.data?.round === "lockin") from = i;
-  });
-  if (from < 0) return "";
-  const parts = log
-    .slice(from + 1)
-    .filter((e) => e.type === "user_transcript" && typeof e.data?.text === "string")
-    .map((e) => e.data!.text as string);
-  return joinTranscript(parts);
+  const stretches: string[][] = [];
+  let inLock = false;
+  let current: string[] | null = null;
+  let pausedAt: number | null = null;
+  const open = () => {
+    current = [];
+    stretches.push(current);
+  };
+  for (const e of log) {
+    if (e.type === "note" && typeof e.data?.round === "string") {
+      const lock = e.data.round === "lockin";
+      if (lock && !inLock) open();
+      if (!lock) current = null;
+      inLock = lock;
+    } else if (e.type === "note" && e.data?.action === "pause") {
+      pausedAt = e.t;
+    } else if (e.type === "note" && e.data?.action === "resume") {
+      pausedAt = null;
+      if (inLock) open();
+    } else if (e.type === "user_transcript" && inLock && current && typeof e.data?.text === "string") {
+      if (pausedAt !== null && e.t - pausedAt > LATE_TRANSCRIPT_MS) continue;
+      (current as string[]).push(e.data.text as string);
+    }
+  }
+  return stretches
+    .map((parts) => joinTranscript(parts))
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Proof mode: the longest string said backwards in each check (null when a check didn't run). */

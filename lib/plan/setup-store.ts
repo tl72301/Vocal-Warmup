@@ -1,4 +1,4 @@
-import type { Mode } from "@/lib/conductor/plan";
+import type { LengthMin, Mode } from "@/lib/conductor/plan";
 
 /**
  * What's typed on Home, kept for this visit only (sessionStorage, this tab),
@@ -25,6 +25,8 @@ export interface SavedSetup {
   presentationTargetSec: number;
   /** The start time chosen this visit (epoch ms), so a reload or "Warm up again" keeps it. */
   eventAt?: number | null;
+  /** The length chosen this visit, so Back from the mic check keeps it. */
+  lengthMin?: LengthMin;
 }
 
 /** Set once a warm-up has been started on this device: Home then skips the long introduction. */
@@ -72,6 +74,7 @@ export function loadSetup(): SavedSetup | null {
       drafts,
       presentationTargetSec: typeof v.presentationTargetSec === "number" ? v.presentationTargetSec : 60,
       eventAt: typeof v.eventAt === "number" && v.eventAt > Date.now() ? v.eventAt : null,
+      lengthMin: v.lengthMin === 5 || v.lengthMin === 10 || v.lengthMin === 15 ? v.lengthMin : undefined,
     };
   } catch {
     return null;

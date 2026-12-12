@@ -59,8 +59,10 @@ try {
     scorecard: { warmup: r.scorecard.warmup, gain: r.scorecard.gain, sub: r.scorecard.sub, paceWpm: r.scorecard.paceWpm }, calls, pageErrors: errors,
   };
   const fails = [];
-  if (Math.abs(out.offsetSec) > 10) fails.push(`ended ${out.offsetSec}s off plan`);
-  if (out.reason !== "time") fails.push(`reason ${out.reason}`);
+  // Lock in's last exchange done: the closing line came early (never late).
+  const early = out.reason === "lockin_done";
+  if (early ? out.offsetSec > 10 : Math.abs(out.offsetSec) > 10) fails.push(`ended ${out.offsetSec}s off plan`);
+  if (out.reason !== "time" && !early) fails.push(`reason ${out.reason}`);
   if (out.userTurnsHeard < 2) fails.push(`only ${out.userTurnsHeard} user turns transcribed`);
   if (calls.turn < 2 || calls.speak < 2) fails.push("the partner did not reply");
   if (out.liveSec !== 0) fails.push("budget mode used live minutes");

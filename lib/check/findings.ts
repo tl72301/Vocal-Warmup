@@ -1,14 +1,15 @@
 import { ANSWER_WINDOW_SEC, CUT_IN_AFTER_SEC, FREEZE_SEC, LAST_QUESTION_SEC, OPENER_GRACE_SEC, OPENER_MIN_SEC, START_LEVEL } from "@/lib/game/game-speed";
 import { loggedDecisions, openerWindowFor, replayDecisions, type Decisions } from "./replay";
 import { factsOf, roundAt, turnsOf, type ExportedSession, type Facts, type NumbersFile, type Round, type Sound, type Turn } from "./session";
-import { REPLY_MAX_SEC } from "@/lib/session/wind-down";
+import { LOCKIN_STALL_SEC, REPLY_MAX_SEC, UNANSWERED_SEC } from "@/lib/session/wind-down";
 
 /**
  * Checks an exported session ("Download my numbers") for the glitches real
  * sessions have shown: an answer that was never measured, an opening that
  * wasn't caught or was cut into, a long answer that was never moved on (or
  * one cut into when no other question could fit), an opening lost to a pause,
- * a silence before the next round, too few answers for a score, a late end.
+ * a silence before the next round or after Lock in's last words, a partner
+ * turn that runs long, too few answers for a score, a late end.
  * Decisions are checked twice: as the
  * session ran (its log), and as today's code would decide on the same sounds
  * (lib/check/replay.ts), so a file shows both the bug and whether it is fixed.
@@ -41,6 +42,10 @@ const ANSWER_WITHIN_SEC = 6;
 const SAME_SEC = 0.15;
 /** Silence before the next round, after the partner wrapped up, that a person notices. */
 const DEAD_AIR_SEC = 4;
+/** A partner turn this long is more than the "one or two short sentences" it is asked for. */
+const LONG_TURN_SEC = 12;
+/** A sound counts as mid-sentence at a moment when it began this long before it and ran this long past it. */
+const CUT_MARGIN_SEC = 0.3;
 
 const ROUND_NAMES: Record<string, string> = { loosen: "Loosen up", speed: "Speed", game: "Game speed", lockin: "Lock in", check1: "Number check", check2: "Number check", rest: "Rest" };
 
@@ -91,7 +96,7 @@ function measuredAt(f: Facts, d: Decisions, t: number) {
 /** The level of the prompt the partner was voicing at time t: the last one handed to it before then. */
 function askedLevel(d: Decisions, t: number): number {
   let level = START_LEVEL;
-  for (const s of d.steps) if ((s.step === "ask" || s.step === "queue" || s.step === "nudge") && s.t <= t && typeof s.level === "number") level = s.level;
+  for (const s of d.steps) if ((s.step === "ask" || s.step === "queue" || s.step === "nudge" || s.step === "pick_up") && s.t <= t && typeof s.level === "number") level = s.level;
   return level;
 }
 
@@ -217,12 +222,40 @@ export function decisionFindings(s: ExportedSession, f: Facts, d: Decisions): Fi
     if (w.start < r.windDown || w.q) continue;
     // Speech after the wrap-up is owed a response, unless it was a short reply to it ("thanks!").
     const after = sounds.filter((x) => !x.ai && x.end > w.end + 0.3);
-    const from = Math.min(...after.map((x) => x.start));
+    // The session times a reply from the first sound the mic picked up after the wrap-up, a breath included.
+    const from = Math.min(...f.user.filter((u) => u.end > w.end + 0.3 && u.start < at).map((x) => x.start));
     const to = Math.max(w.end, ...after.map((x) => x.end));
-    if (after.length && (from < w.end - 0.2 || to - from > REPLY_MAX_SEC)) continue;
-    if (at - to < DEAD_AIR_SEC) continue;
-    const whose = after.length ? "your reply to the partner's wrap-up" : "the partner wrapped up";
+    const owed = after.length > 0 && (from < w.end - 0.2 || to - from > REPLY_MAX_SEC);
+    // More than a short reply is owed a response; with none, the next round starts a few seconds later.
+    if (at - to < (owed ? UNANSWERED_SEC + 0.5 : DEAD_AIR_SEC)) continue;
+    const whose = !after.length ? "the partner wrapped up" : owed ? "what you said after the partner's wrap-up" : "your reply to the partner's wrap-up";
     out.push({ severity: "problem", code: "dead_air", t: to, text: `${where(f, to)}: ${secs(at - to)} of silence after ${whose}, before ${ROUND_NAMES[n.id] ?? n.id} started.` });
+  }
+
+  // Silence at the end of Lock in: the partner reflected back what they said, then nothing until the closing line.
+  const lastRound = f.rounds[f.rounds.length - 1];
+  if (lastRound?.id === "lockin") {
+    let i = f.rounds.length - 1;
+    while (i > 0 && f.rounds[i].resumed && f.rounds[i - 1].id === "lockin") i--;
+    const lockStart = f.rounds[i].start;
+    const said = f.user.filter((u) => substantial(u) && u.start >= lockStart && u.start < lastRound.end);
+    // The closing line (today's code may bring it forward), Finish or End, or the session's end.
+    const ends = s.timeline.filter((e) => e.type === "note" && e.t >= lockStart && (e.data?.closing === true || e.data?.action === "skip" || e.data?.action === "end")).map((e) => e.t);
+    const at = Math.min(f.end, ...ends, ...d.closes.filter((t) => t >= lockStart));
+    const turns = said.length ? turnsOf(f).filter((p) => p.prompt && p.start >= said[0].start && p.start < at) : [];
+    const w = turns[turns.length - 1];
+    if (w && !w.q && w.end < at) {
+      const after = f.user.filter((u) => substantial(u) && u.end > w.end + 0.3 && u.start < at);
+      const from = Math.min(...after.map((x) => x.start));
+      const to = Math.max(w.end, ...after.map((x) => x.end));
+      const owed = after.length > 0 && (from < w.end - 0.2 || to - from > REPLY_MAX_SEC);
+      if (!owed && at - to >= DEAD_AIR_SEC)
+        out.push({ severity: "problem", code: "lockin_silence", t: to, text: `${where(f, to)}: ${secs(at - to)} of silence after the partner answered your Lock in, before the warm-up closed.` });
+    }
+    // They had the last word and nothing came back at all: the round's remaining time in silence.
+    const last = said[said.length - 1];
+    if (last && !f.ai.some((a) => a.end > last.end + 0.3 && a.start < at) && at - last.end >= LOCKIN_STALL_SEC + 2)
+      out.push({ severity: "problem", code: "lockin_silence", t: last.end, text: `${where(f, last.end)}: ${secs(at - last.end)} of silence after you finished, before the warm-up closed.` });
   }
 
   // Enough Game speed answers for a Warm-up score (across a pause, too).
@@ -247,6 +280,16 @@ export function sessionNotes(s: ExportedSession, f: Facts): Finding[] {
   // A few words at most: the voice's own words can come back transcribed.
   const blips = f.user.filter((u) => u.end - u.start < 1.2 && u.words <= 3 && f.ai.some((a) => u.start >= a.start && u.start <= a.start + ECHO_WITHIN_SEC && a.end > u.start));
   if (blips.length) out.push({ severity: "note", code: "echo", t: blips[0].start, text: `${blips.length} short sound${blips.length === 1 ? "" : "s"} from the mic just as the partner began, of a few words at most (likely its own voice from the speakers), first at ${where(f, blips[0].start)}.` });
+  // The partner is asked for one or two short sentences; a long turn in a spoken round leaves the user listening.
+  const long = turnsOf(f).filter((p) => p.end - p.start >= LONG_TURN_SEC && SPOKEN.has(roundAt(f, p.start)?.id ?? ""));
+  if (long.length) {
+    const top = long.reduce((a, b) => (b.end - b.start > a.end - a.start ? b : a));
+    out.push({ severity: "note", code: "long_turn", t: top.start, text: `The partner talked for ${secs(LONG_TURN_SEC)} or more ${long.length} time${long.length === 1 ? "" : "s"}, longest ${secs(top.end - top.start)} at ${where(f, top.start)}.` });
+  }
+  // The closing line asked for while the partner was mid-sentence: its last words were cut off.
+  const closing = s.timeline.find((e) => e.type === "note" && e.data?.closing === true && e.data?.voice === true);
+  if (closing && f.ai.some((a) => a.start < closing.t - CUT_MARGIN_SEC && a.end > closing.t + CUT_MARGIN_SEC))
+    out.push({ severity: "note", code: "closing_cut", t: closing.t, text: `${where(f, closing.t)}: the closing line came while the partner was mid-sentence.` });
   const ducks = s.timeline.filter((e) => e.type === "note" && e.data?.bargeInDuck === true);
   if (ducks.length) out.push({ severity: "note", code: "barge_mute", t: ducks[0].t, text: `The partner was muted on this device ${ducks.length} time${ducks.length === 1 ? "" : "s"} because you seemed to talk over it, first at ${where(f, ducks[0].t)}.` });
   for (const r of f.rounds.filter((x) => x.id === "game")) {

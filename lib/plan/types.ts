@@ -33,6 +33,9 @@ export interface QuestionBank {
 export function pickQuestion(bank: QuestionBank, level: number, used: Set<string>): BankQuestion | null {
   const left = bank.questions.filter((q) => !used.has(q.text));
   if (!left.length) return null;
-  const byDistance = [...left].sort((a, b) => Math.abs(levelOf(a.difficulty) - level) - Math.abs(levelOf(b.difficulty) - level) || (levelOf(a.difficulty) > level ? 1 : -1));
+  // Nearest level first; at the same distance the easier side; otherwise the bank's own order (the sort is stable),
+  // so a planner can put the question someone is most likely to hear first.
+  const above = (q: BankQuestion) => (levelOf(q.difficulty) > level ? 1 : 0);
+  const byDistance = [...left].sort((a, b) => Math.abs(levelOf(a.difficulty) - level) - Math.abs(levelOf(b.difficulty) - level) || above(a) - above(b));
   return byDistance[0];
 }

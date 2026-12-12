@@ -122,7 +122,7 @@ export function Settings() {
           <h2 className={s.label}>Cost guard</h2>
           <fieldset className={s.radios} style={{ marginTop: 10 }}>
             <legend className={s.body} style={{ fontWeight: 700, marginBottom: 8 }}>
-              Most live-voice minutes in a day
+              Most live-voice minutes in a day, on this device
             </legend>
             <div className={s.discs}>
               {DAILY_CAP_CHOICES.map((c) => (
@@ -139,7 +139,9 @@ export function Settings() {
             {usedMin === null ? "Checking today's use…" : `Used today: ${usedMin} of ${settings.dailyCapMin} minutes.`}
           </p>
           <p className={s.fine} style={{ marginTop: 4 }}>
-            One warm-up can use at most {SESSION_LIVE_CAP_SEC / 60} live-voice minutes. A ten-minute warm-up uses about eight.
+            One warm-up can use at most {SESSION_LIVE_CAP_SEC / 60} live-voice minutes. A ten-minute warm-up uses about eight. This limit is yours: it&apos;s kept in this
+            browser and only stops a warm-up from starting here.
+            {demo ? " The hosted demo's own limits are kept on its server and apply as well." : ""}
           </p>
         </div>
       </section>
@@ -170,18 +172,25 @@ export function Settings() {
           </div>
           <div className={s.setting}>
             <h3>Your data</h3>
-            <p className={s.fine}>Scores, timings and transcripts are stored only on this device. The download holds numbers only, never your words.</p>
+            <p className={s.fine}>
+              <strong>On this device:</strong> each session (timings, scores, transcript and the key points you started it with), and the questions written from your
+              material (the last 20). What you type on Home stays in that tab until you close it. The download holds numbers only, never your words.
+            </p>
             <p className={s.fine} style={{ marginTop: 8 }}>
-              What goes to OpenAI, because a warm-up can&apos;t work without it:
+              <strong>Sent to OpenAI</strong>, because a warm-up can&apos;t work without it:
             </p>
             <ul className={s.plainList}>
               <li>Your voice, while your partner is listening. Nothing is sent before the first round or while it&apos;s muted.</li>
               <li>Short recordings from the drills and number checks, to turn them into text.</li>
               <li>The material you paste, a moment after you paste it, to suggest key points and write the questions.</li>
+              <li>Your key points and those questions, as your partner&apos;s instructions during the session.</li>
               <li>What you named in a sprint, and what you said in Lock in, as text, for a yes or no on each.</li>
               <li>In budget mode: a recording of each turn, and the recent conversation as text.</li>
             </ul>
-            <p className={s.fine}>Nothing is kept on Vocal Warmup&apos;s server.</p>
+            <p className={s.fine}>
+              <strong>Counted:</strong> Vocal Warmup&apos;s server keeps none of this. To enforce its limits it counts requests per visitor by a keyed hash of the address and the
+              date, never the address. Your daily live-voice limit above is counted on this device.
+            </p>
             <div className={s.rowWrap} style={{ marginTop: 6 }}>
               <button className={s.outline} onClick={() => void downloadNumbers()}>
                 Download my numbers

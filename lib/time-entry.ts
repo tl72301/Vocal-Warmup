@@ -28,3 +28,18 @@ export function parseTimeEntry(text: string, nowMs: number): number | null {
   // "2:30" with no am or pm: whichever comes first from now.
   return Math.min(at(h % 12), at((h % 12) + 12));
 }
+
+/** Vocal Warmup is for what's coming up soon: a start time no further ahead than this. */
+export const MAX_AHEAD_MS = 12 * 3600_000;
+
+/** Why a typed start time can't be used, or null when it can. */
+export function timeEntryProblem(text: string, nowMs: number): "not_a_time" | "too_far" | null {
+  const t = parseTimeEntry(text, nowMs);
+  if (t === null) return "not_a_time";
+  return t - nowMs > MAX_AHEAD_MS ? "too_far" : null;
+}
+
+/** "In 15 min": that long from now, to the minute (a quick pick keeps its interval; ± then moves in 5-minute steps). */
+export function quickStartAt(min: number, nowMs: number): number {
+  return Math.round((nowMs + min * 60_000) / 60_000) * 60_000;
+}

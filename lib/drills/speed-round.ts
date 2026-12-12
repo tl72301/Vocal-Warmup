@@ -116,10 +116,17 @@ export class SpeedRound {
       if (this.stopped) break;
       const duration = Math.min(SPRINT_SEC, left() - 2);
       this.d.onLog("drill", { kind: "sprint_start", category: cat.name, durationSec: duration });
-      const blob = await this.record(cat.name, duration);
+      const rec = await this.record(cat.name, duration);
+      // Cut short (Pause, Skip, End): dropped before anything is uploaded. A part of a sprint
+      // isn't a sprint, and its count would be read as 30 seconds' worth.
+      if (!rec.complete) {
+        this.d.onLog("drill", { kind: "sprint_cancelled", category: cat.name, recordedSec: +rec.recordedSec.toFixed(1) });
+        break;
+      }
       this.d.onLog("drill", { kind: "sprint_end", category: cat.name });
       await this.play(LINES.sprintDone.id);
-      if (blob) void this.count(cat.name, blob, duration);
+      // Counted in the background: a sprint that ran to the end still counts if the round stops meanwhile.
+      if (rec.blob) void this.count(cat.name, rec.blob, duration);
     }
 
     if (!this.stopped && left() > 8) {
@@ -161,14 +168,16 @@ export class SpeedRound {
     return began !== null;
   }
 
-  private async record(category: string, sec: number): Promise<Blob | null> {
+  /** Records for `sec` seconds; `complete` only if it ran to the end (not stopped part-way). */
+  private async record(category: string, sec: number): Promise<{ blob: Blob | null; complete: boolean; recordedSec: number }> {
     const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t));
+    const began = this.d.now();
     let rec: MediaRecorder;
     try {
       rec = new MediaRecorder(this.d.mic, type ? { mimeType: type, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
     } catch {
       await this.wait(sec);
-      return null;
+      return { blob: null, complete: !this.stopped, recordedSec: this.d.now() - began };
     }
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
@@ -186,10 +195,13 @@ export class SpeedRound {
       this.d.onState({ kind: "sprint", category, endsAt, bursts });
       await this.wait(0.05);
     }
+    // Whether it ran its length is decided when the loop ends, not when the recorder stops.
+    const complete = !this.stopped && this.d.now() >= endsAt;
+    const recordedSec = Math.min(sec, this.d.now() - began);
     if (rec.state !== "inactive") rec.stop();
     await done;
     this.recorder = null;
-    return chunks.length ? new Blob(chunks, { type: rec.mimeType || type || "audio/webm" }) : null;
+    return { blob: chunks.length ? new Blob(chunks, { type: rec.mimeType || type || "audio/webm" }) : null, complete, recordedSec };
   }
 
   private async count(category: string, blob: Blob, durationSec: number): Promise<void> {
@@ -227,8 +239,10 @@ export const speedApi: SpeedApi = {
   },
   async segment(category, chunk) {
     const r = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "segment", category, chunk }) });
-    const j = (await r.json()) as { items?: string[] };
-    return j.items ?? [chunk];
+    const j = (await r.json()) as { items?: string[]; error?: string };
+    // A failed split is a failure, not "one item": the sprint is then left unmeasured.
+    if (!r.ok || !Array.isArray(j.items)) throw new Error(j.error ?? "split failed");
+    return j.items;
   },
   async check(category, items) {
     if (!items.length) return [];

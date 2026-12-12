@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { builtinBank } from "@/content/game";
 import { LINES } from "@/content/drills";
-import { CLOSING_LINES, GAME_OFFER_END, gameMoveOn, gameNext, gameNudge, gameStart, roundInstruction, voiceBackground } from "@/content/rounds";
+import { CLOSING_LINES, GAME_OFFER_END, gameMoveOn, gameNext, gameNudge, gamePickUp, gameStart, roundInstruction, voiceBackground } from "@/content/rounds";
 import { DIFFICULTY } from "@/lib/plan/types";
 import { ROUND_ORDER, type Mode } from "@/lib/conductor/plan";
 
@@ -44,6 +44,7 @@ describe("round content", () => {
       gameNext(long, false, { afterOpening: true }),
       gameNudge(long),
       gameNudge(null),
+      gamePickUp(long),
       gameMoveOn(true),
       gameMoveOn(false, { opener: true, mode: "presentation" }),
       gameMoveOn(false),
@@ -56,7 +57,14 @@ describe("round content", () => {
 
   it("Game speed lines that make the voice speak tell it never to grade", () => {
     const p = { kind: "question" as const, text: "Tell me about a project.", level: 2 };
-    for (const t of [gameStart("interview", p, { resumed: false }), gameNudge(p), gameMoveOn(false), gameMoveOn(true), GAME_OFFER_END]) expect(t).toMatch(/Never grade, rate or count/);
+    for (const t of [gameStart("interview", p, { resumed: false }), gameNudge(p), gamePickUp(p), gameMoveOn(false), gameMoveOn(true), GAME_OFFER_END]) expect(t).toMatch(/Never grade, rate or count/);
+  });
+
+  it("picking up after a silence: a few warm words and the question, never a remark about the pause", () => {
+    const t = gamePickUp({ kind: "question", text: "What would you cut first?", level: 2 });
+    expect(t).toMatch(/waiting for you/);
+    expect(t).toMatch(/ask this, instead of any question you were still holding: "What would you cut first\?"/);
+    expect(t).toMatch(/Don't mention the pause/);
   });
 
   it("back from a pause mid-opening, the voice invites them to carry on: it asks nothing and stays silent through it", () => {

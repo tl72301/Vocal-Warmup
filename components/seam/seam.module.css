@@ -336,6 +336,47 @@
   padding-bottom: 30px;
 }
 
+/* Home's Start: fixed at the foot of the screen in your colour, under a line of light. */
+.startBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  background: var(--yours);
+  color: var(--ink);
+  border-top: 6px solid var(--light);
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+}
+
+.startRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.startRow .primary {
+  flex: 1 1 240px;
+  width: auto;
+  min-height: 56px;
+}
+
+.startSummary {
+  flex: 1 1 auto;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* A focused field never ends up under the Start bar. */
+:root:has(.startBar) {
+  scroll-padding-bottom: 150px;
+}
+
+.barSpace {
+  height: 110px;
+}
+
 /* Home's opening: what Vocal Warmup is, before anything is asked. */
 .intro {
   display: grid;
@@ -883,7 +924,9 @@
   flex: 1;
   min-height: 0;
   padding-top: 34px;
-  overflow: hidden;
+  /* On a short screen whatever doesn't fit scrolls; the controls below never move. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .turn {
@@ -1163,9 +1206,26 @@
   align-items: start;
 }
 
-.keyPoints li[data-said="false"],
-.keyPoints li[data-said="unknown"] {
+.keyPoints li:not([data-state="heard"]) {
   font-weight: 500;
+}
+
+/* What the check made of each point, in words: never colour alone. */
+.pointState {
+  display: block;
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+  opacity: 0.9;
+}
+
+.tickBox[data-state="checking"] {
+  border-style: dashed;
+}
+
+.tickBox[data-state="unavailable"] {
+  border-style: dotted;
 }
 
 .keyPoints .tickBox {

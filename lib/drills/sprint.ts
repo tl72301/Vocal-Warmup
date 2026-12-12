@@ -27,7 +27,11 @@ export async function scoreSprint(category: string, transcript: string, deps: Sp
     const text = cleanChunk(raw);
     if (!text) continue;
     if (looksLikeSeveralItems(text)) {
-      const parts = await deps.segment(category, text).catch(() => [text]);
+      // A split that fails would leave the run-on to be checked as one item, an undercount nobody sees:
+      // the sprint is left unmeasured instead. One that finds nothing verbatim keeps the chunk as said.
+      const parts = await deps.segment(category, text).catch(() => {
+        throw new Error("sprint split failed");
+      });
       for (const p of parts.length ? parts : [text]) {
         const t = cleanChunk(p);
         if (t) items.push({ text: t, key: itemKey(t) });
@@ -40,8 +44,15 @@ export async function scoreSprint(category: string, transcript: string, deps: Sp
   const seen = new Set<string>();
   for (const i of items) if (i.key && !seen.has(i.key)) (seen.add(i.key), distinct.push(i));
   const checks = await deps.check(category, distinct.map((i) => i.text));
+  // One verdict per item, by position or by text; an item the check left out leaves the sprint unmeasured.
+  const byText = new Map(checks.filter((c) => typeof c?.item === "string" && typeof c.valid === "boolean").map((c) => [c.item.trim().toLowerCase(), c.valid]));
   const verdicts = new Map<string, boolean>();
-  distinct.forEach((i, k) => verdicts.set(i.key, checks[k]?.valid === true));
+  for (const [k, i] of distinct.entries()) {
+    const at = checks[k];
+    const v = at && typeof at.valid === "boolean" && at.item?.trim().toLowerCase() === i.text.trim().toLowerCase() ? at.valid : byText.get(i.text.trim().toLowerCase());
+    if (typeof v !== "boolean") throw new Error("sprint check incomplete");
+    verdicts.set(i.key, v);
+  }
   return { category, transcript, items, verdicts: Object.fromEntries(verdicts), count: countValid(items, verdicts) };
 }
 

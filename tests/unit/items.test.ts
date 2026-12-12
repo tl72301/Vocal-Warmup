@@ -56,4 +56,21 @@ describe("scoreSprint", () => {
     });
     expect(r.count).toBe(4);
   });
+
+  // A failed or incomplete check leaves the sprint unmeasured: never a silent undercount or zero.
+  it("a split that fails leaves the sprint unmeasured instead of checking the whole run-on as one item", async () => {
+    const check = async (_c: string, items: string[]) => items.map((item) => ({ item, valid: true }));
+    await expect(scoreSprint("animals", "dog cat horse zebra", { segment: async () => Promise.reject(new Error("offline")), check })).rejects.toThrow(/split/);
+  });
+
+  it("a check that leaves items out leaves the sprint unmeasured", async () => {
+    await expect(
+      scoreSprint("animals", "Dog, cat, horse.", { segment: async (_c, chunk) => [chunk], check: async () => [{ item: "Dog", valid: true }] }),
+    ).rejects.toThrow(/check/);
+  });
+
+  it("a split that finds nothing verbatim keeps the chunk as it was said", async () => {
+    const r = await scoreSprint("animals", "dog cat horse zebra", { segment: async () => [], check: async (_c, items) => items.map((item) => ({ item, valid: false })) });
+    expect(r.items.map((i) => i.text)).toEqual(["dog cat horse zebra"]);
+  });
 });

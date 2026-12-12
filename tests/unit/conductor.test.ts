@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Conductor, GRACE_SEC, type Effect, type TickInput } from "@/lib/conductor/conductor";
+import { Conductor, GRACE_SEC, VOICE_FINISH_SEC, type Effect, type TickInput } from "@/lib/conductor/conductor";
 import { GATE_SCENARIOS, simulate } from "@/lib/conductor/simulate";
 
 const WALL = Date.UTC(2026, 10, 28, 14, 0, 0);
@@ -66,7 +66,7 @@ describe("Conductor", () => {
     const during = run(c, 40.1, 70).filter((x) => x.e.type === "release_voice").map((x) => x.t);
     expect(during).toEqual([60]);
     // Connect comes before the resumed round, so its instructions queue on the new voice.
-    expect(c.resume(70).map((e) => e.type)).toEqual(["duck_ai", "set_voice_input", "connect_voice", "start_round"]);
+    expect(c.resume(70).map((e) => e.type)).toEqual(["paused", "duck_ai", "set_voice_input", "connect_voice", "start_round"]);
     expect(run(c, 70.1, 71).filter((x) => x.e.type === "connect_voice")).toEqual([]);
   });
 
@@ -225,6 +225,50 @@ describe("Conductor", () => {
     expect(fin.at - fin.plannedEnd).toBeLessThanOrEqual(GRACE_SEC);
   });
 
+  it("closes once Lock in's reflection is done: the closing line now, ended as done, not as wrapped up", () => {
+    const c = started({ mode: "quick", lengthMin: 5, eventStartsAtMs: null });
+    run(c, 0, 5);
+    const lock = () => c.schedule.find((r) => r.id === "lockin")!;
+    run(c, 5.1, lock().start + 20);
+    expect(c.schedule[c.index].id).toBe("lockin");
+    const endAt = c.endAt;
+    const t = lock().start + 20.1;
+    expect(c.finishLockIn(t)).toBe(true);
+    expect(c.phase).toBe("closing");
+    const fx = run(c, t, t + 12);
+    expect(fx.map((x) => x.e.type)).toContain("say_closing");
+    expect(fx.find((x) => x.e.type === "say_closing")!.t).toBeLessThan(t + 0.2);
+    const fin = fx.find((x) => x.e.type === "finished")!.e as Extract<Effect, { type: "finished" }>;
+    expect(fin.reason).toBe("lockin_done");
+    expect(fin.at).toBeLessThan(endAt);
+    expect(fx.filter((x) => x.e.type === "chime").map((x) => (x.e as Extract<Effect, { type: "chime" }>).kind)).toEqual(["end"]);
+  });
+
+  it("doesn't close Lock in early when it isn't the last round, while paused, or with the closing line moments away", () => {
+    const proof = new Conductor({ mode: "interview", lengthMin: 10, eventStartsAtMs: null, proof: true });
+    proof.beginPreflight();
+    proof.startCountdown(0);
+    run(proof, 0, 5);
+    const pl = () => proof.schedule.find((r) => r.id === "lockin")!;
+    run(proof, 5.1, pl().start + 20);
+    expect(proof.finishLockIn(pl().start + 20.1)).toBe(false);
+    expect(proof.phase).toBe("round");
+    const c = started({ mode: "quick", lengthMin: 5, eventStartsAtMs: null });
+    run(c, 0, 5);
+    const lock = () => c.schedule.find((r) => r.id === "lockin")!;
+    run(c, 5.1, lock().start + 10);
+    c.pause(lock().start + 10);
+    expect(c.finishLockIn(lock().start + 11)).toBe(false);
+    c.resume(lock().start + 12);
+    run(c, lock().start + 12, c.closingAt - 2);
+    expect(c.finishLockIn(c.closingAt - 1.9)).toBe(false);
+    expect(c.phase).toBe("round");
+    // Not before Lock in.
+    const g = started({ mode: "quick", lengthMin: 5, eventStartsAtMs: null });
+    run(g, 0, 100);
+    expect(g.finishLockIn(100.1)).toBe(false);
+  });
+
   it("never hands over early into a number check, or while paused", () => {
     const c = new Conductor({ mode: "interview", lengthMin: 10, eventStartsAtMs: null, proof: true });
     c.beginPreflight();
@@ -272,6 +316,43 @@ describe("Conductor", () => {
     expect(fin.at).toBeLessThanOrEqual(fin.plannedEnd + GRACE_SEC + 0.1);
     const said = fx.find((x) => x.e.type === "say_closing")!;
     expect(said.t).toBeCloseTo(303 + GRACE_SEC - 7, 1);
+  });
+
+  it("lets the voice finish the sentence it is in before the closing line", () => {
+    const c = started({ mode: "quick", lengthMin: 5, eventStartsAtMs: null });
+    // The voice is reflecting back Lock in's points from 294 to 298.2; the line is due at 296.
+    const voice = (t: number) => ({ ai: { speaking: t >= 294 && t < 298.2, lastStart: t >= 294 ? 294 : null, lastEnd: t >= 298.2 ? 298.2 : null } });
+    const fx = run(c, 0, 400, voice);
+    const said = fx.find((x) => x.e.type === "say_closing")!;
+    expect(said.t).toBeCloseTo(298.2, 1);
+  });
+
+  it("doesn't wait long for a voice that keeps talking: the line still ends about on time", () => {
+    const c = started({ mode: "quick", lengthMin: 5, eventStartsAtMs: null });
+    const voice = (t: number) => ({ ai: { speaking: t >= 290, lastStart: t >= 290 ? 290 : null, lastEnd: null } });
+    const fx = run(c, 0, 400, voice);
+    const said = fx.find((x) => x.e.type === "say_closing")!;
+    expect(said.t).toBeCloseTo(296 + VOICE_FINISH_SEC, 1);
+    expect(said.t).toBeLessThanOrEqual(303 - 3);
+    const fin = fx.find((x) => x.e.type === "finished")!.e as Extract<Effect, { type: "finished" }>;
+    expect(fin.at).toBeLessThanOrEqual(fin.plannedEnd + GRACE_SEC);
+  });
+
+  it("doesn't wait for the voice when the user ends the session or a number check is the last round", () => {
+    const c = started({ mode: "quick", lengthMin: 5, eventStartsAtMs: null });
+    const talking = { ai: { speaking: true, lastStart: 280, lastEnd: null } };
+    run(c, 0, 285, (t) => (t >= 280 ? talking : {}));
+    c.endNow(285.1);
+    expect(c.tick(at(285.2, talking)).some((e) => e.type === "say_closing")).toBe(true);
+
+    // A number check ends the session by code: a clip that happens to be playing doesn't hold the line.
+    const p = started({ mode: "quick", lengthMin: 5, eventStartsAtMs: null, proof: true });
+    const fx = run(p, 0, 600, () => ({ ai: { speaking: true, lastStart: 0, lastEnd: null } }));
+    const last = fx.filter((x) => x.e.type === "start_round").map((x) => (x.e as Extract<Effect, { type: "start_round" }>).round.id).pop();
+    expect(last).toBe("check2");
+    const said = fx.find((x) => x.e.type === "say_closing")!;
+    const fin = fx.find((x) => x.e.type === "finished")!.e as Extract<Effect, { type: "finished" }>;
+    expect(said.t).toBeCloseTo(fin.plannedEnd - 7, 1);
   });
 
   it("closes as soon as the closing line has been spoken", () => {

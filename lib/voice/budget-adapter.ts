@@ -67,6 +67,17 @@ export class BudgetAdapter implements VoiceAdapter {
     this.h.onReady?.({ sessionId: "budget", createMs: 0, connectMs: performance.now() - t0 });
   }
 
+  /** "Enable sound": start playback from the user's tap, after the browser refused to autoplay it. */
+  async resumePlayback(): Promise<boolean> {
+    if (!this.audio) return false;
+    try {
+      await this.audio.play();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /* ---------- Recording: one clip per user turn ---------- */
 
   private startRec(): void {

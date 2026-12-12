@@ -24,6 +24,9 @@ const EVENT: Record<Mode, string> = {
 
 const GREETING =
   "Greet the user now in one short, warm sentence, introduce yourself as their warm-up partner, and ask what they're getting ready for.";
+/** Their material already says what's ahead: asking them to repeat it is a chore, not a warm-up. */
+const GREETING_KNOWN =
+  "Greet the user now in one short, warm sentence, introduce yourself as their warm-up partner, and ask one easy question about what's ahead, using the background you have. Don't read it back to them.";
 
 const ROUND_TEXT: Record<CoreRound, (mode: Mode) => string> = {
   loosen: () =>
@@ -31,8 +34,7 @@ const ROUND_TEXT: Record<CoreRound, (mode: Mode) => string> = {
   speed: () =>
     "Round: Speed. In one short sentence, say you're picking up the pace. Then ask quick, light questions that each take a few seconds to answer and switch topic every time: favorites, quick opinions, simple everyday facts, would-you-rather. One short sentence per question. After each answer react with at most two words, then ask the next one. Never mention how quick they were.",
   game: (mode) => `${GAME[mode]} ${NOTICE}`,
-  lockin: (mode) =>
-    `Round: Lock in. In one short sentence, say it's time to lock in. Ask them to say, out loud, the three things they most want to land in their ${EVENT[mode]}, one at a time. Listen without interrupting. When they finish, repeat their three points back in a few words each, using their own words. If there's still time after that, invite them to say each point once more, shorter, the way they'd say it for real, then tell them warmly that they're ready and that they can finish whenever they like. Keep it calm and unhurried; don't fill quiet moments with chatter.`,
+  lockin: (mode) => lockIn(mode, [], { sec: 45, only: false }),
 };
 
 /** Plain Game speed instructions. Sessions drive Game speed with the engine and gameStart() below. */
@@ -50,18 +52,50 @@ const GAME: Record<Mode, string> = {
 const ALWAYS =
   "Do not say round names, numbers or times. Go straight into your sentence: do not open with a short sound like 'mm' and then pause. Never grade, rate or count their answers.";
 
-export function roundInstruction(mode: Mode, round: RoundId, opts: { first: boolean; resumed?: boolean; keyPoints?: string[] }): string {
+export function roundInstruction(
+  mode: Mode,
+  round: RoundId,
+  opts: { first: boolean; resumed?: boolean; keyPoints?: string[]; lockInSec?: number; lockInOnly?: boolean; knowsWhatsAhead?: boolean },
+): string {
   if (opts.resumed) return `The user paused and is back. Pick up where you left off in this round with one short, easy sentence. ${ALWAYS}`;
-  const intro = opts.first ? `${GREETING} After they answer, follow this round. ` : "";
   // The number checks and the rest are run by code; the voice has no part in them.
   if (round === "check1" || round === "check2" || round === "rest") return "";
-  const body = round === "lockin" && opts.keyPoints?.length ? lockInWithPoints(mode, opts.keyPoints) : ROUND_TEXT[round](mode);
+  // A Lock in on its own has no time for introductions: the point is invited at once.
+  const only = round === "lockin" && !!opts.lockInOnly;
+  const intro = opts.first && !only ? `${opts.knowsWhatsAhead ? GREETING_KNOWN : GREETING} After they answer, follow this round. ` : "";
+  const body = round === "lockin" ? lockIn(mode, opts.keyPoints ?? [], { sec: opts.lockInSec ?? 45, only }) : ROUND_TEXT[round](mode);
   return `${intro}${body} ${ALWAYS}`;
 }
 
-function lockInWithPoints(mode: Mode, points: string[]): string {
+const POINTS = ["", "one point", "two points", "three points"];
+/** A Lock in this long has room to say the points a second time; a shorter one ends after the first. */
+const SECOND_PASS_SEC = 90;
+
+/**
+ * Lock in asks for as many points as they confirmed (none typed: one idea), reflects back only
+ * what they said in one short sentence, and ends on "You're ready." (the app closes a beat
+ * later). No second pass in a short Lock in; in a long one only if there's clearly time.
+ */
+function lockIn(mode: Mode, typed: string[], o: { sec: number; only: boolean }): string {
+  const points = typed.slice(0, 3);
+  const n = points.length;
+  const them = n > 1 ? "them" : "it";
+  const again = o.sec >= SECOND_PASS_SEC ? ` Only if there's clearly time left after that, invite them to say ${n > 1 ? "each one" : "it"} once more, shorter, the way they'd say it for real.` : "";
+  // The app listens for "You're ready." at the end of a turn (lib/session/wind-down.ts endsReady) and closes a beat later.
+  // In a real session the reflection on three points ran fourteen seconds: a stated limit keeps it to a breath.
+  const brief = n > 1 ? " Name each point in a couple of their own words; don't retell them." : "";
+  const finish = `When they finish, reflect back only what they actually said, in one short sentence of at most fifteen words, using a few of their own words; don't add to it or fill in anything they left out.${brief}${again} Then end with the words "You're ready." and stop there: the app takes it from there a moment later. Never say "ready" before that, not even "when you're ready". Keep it calm; don't fill quiet moments with chatter.`;
+  if (n === 0) {
+    const ask = o.only
+      ? `Start right away, with no greeting or introduction. Say, in these words or very close: "Say the one thing you want them to remember, just as you'll say it in the room."`
+      : `Round: Lock in. In one short sentence, say it's time to lock in. Ask them to say, out loud, the one thing they most want to land in their ${EVENT[mode]}, just as they'll say it.`;
+    return `${ask} Listen without interrupting. ${finish}`;
+  }
   const list = points.map((p, i) => `${i + 1}) ${p}`).join(" ");
-  return `Round: Lock in. In one short sentence, say it's time to lock in. Ask them to say, out loud, the three things they most want to land in their ${EVENT[mode]}, one at a time. They wrote these down beforehand: ${list}. Don't read them out first: let them say them. If they get stuck on one, give a small hint from the list. When they finish, repeat their three points back in a few words each, using their own words. If there's still time after that, invite them to say each point once more, shorter, the way they'd say it for real, then tell them warmly that they're ready and that they can finish whenever they like. Keep it calm and unhurried; don't fill quiet moments with chatter.`;
+  const ask = o.only
+    ? `Start right away, with no greeting or introduction. Say, in these words or very close: "Say your ${n === 1 ? "point" : POINTS[n]}, just as you'll say ${them} in the room."`
+    : `Round: Lock in. In one short sentence, say it's time to lock in. Ask them to say, out loud, the ${POINTS[n]} they wrote down to land in their ${EVENT[mode]}${n > 1 ? ", one at a time" : ""}.`;
+  return `${ask} They wrote ${n === 1 ? "it" : "these"} down beforehand: ${list}. Don't read ${them} out first: let them say ${them}. If they get stuck, give a small hint from the list. Don't wait for more than ${n === 1 ? "this one" : `these ${n}`}. Listen without interrupting. ${finish}`;
 }
 
 /**
@@ -109,10 +143,13 @@ export function gameStart(mode: Mode, first: Prompt, opts: { resumed: boolean; c
       ? `The user is back. In one short, easy sentence, welcome them back, then ask: ${quote(first.text)}`
       : `Round: Game speed. In one short sentence, say it's time for game speed, then ask: ${quote(first.text)}`;
   // In a real test, a two-second pause into the opening let the voice take the turn.
+  // The general opener asks for a first sentence: hold for it (and for more, if they go on), not for a long speech.
   const hold =
-    first.kind === "opener"
-      ? " This is their opening: let them give all of it. Stay completely silent while they speak and through their pauses, even long ones, with no 'mm-hm' or other sounds. Only speak once they clearly finish or say they're done. Never cut into their opening."
-      : "";
+    first.kind !== "opener"
+      ? ""
+      : mode === "quick"
+        ? " This is their opening line: let them say all of it, and if they carry on past the first sentence, let them, without interrupting and with no 'mm-hm' or other sounds. Speak once they clearly stop."
+        : " This is their opening: let them give all of it. Stay completely silent while they speak and through their pauses, even long ones, with no 'mm-hm' or other sounds. Only speak once they clearly finish or say they're done. Never cut into their opening.";
   return `${lead}${hold} From now on the app gives you each next question as context. Ask them one at a time, in your own natural words, keeping their meaning. ${NOTICE} Then ask the next one. ${GAME_STYLE[mode]} ${ALWAYS}`;
 }
 
@@ -120,7 +157,9 @@ export function gameStart(mode: Mode, first: Prompt, opts: { resumed: boolean; c
  * Silent context (thinking.append) while they answer: what to ask next. `afterOpening`: they're giving
  * their opening, so the question waits until all of it is done, not the first pause.
  */
-export function gameNext(p: Prompt, replace = false, opts: { afterOpening?: boolean } = {}): string {
+export function gameNext(p: Prompt, replace = false, opts: { afterOpening?: boolean; mode?: Mode } = {}): string {
+  if (opts.afterOpening && !replace && opts.mode === "quick")
+    return `Next, once they've said their opening line and clearly stopped (if they carry on, let them): thank them for it in a few words and ask: ${quote(p.text)}`;
   if (opts.afterOpening && !replace)
     return `Next, once they have finished their whole opening: wait until they say they're done or clearly stop for good. A pause of a few seconds, even after a full sentence, is not the end; stay silent through it. Then thank them warmly for the opening in a few words and ask: ${quote(p.text)}`;
   if (replace) return `Change of plan: drop the question you were given to ask next. Instead, once they finish this answer, acknowledge it in a few words, then ask: ${quote(p.text)}`;
@@ -132,6 +171,16 @@ export function gameNext(p: Prompt, replace = false, opts: { afterOpening?: bool
 export function gameNudge(p: Prompt | null): string {
   const easier = p ? ` Then offer an easier one instead: ${quote(p.text)}` : " Then rephrase your question more simply.";
   return `They've gone quiet. In one short, kind sentence, say there's no rush and that it's fine to skip that one or come at it from a different angle.${easier} ${ALWAYS}`;
+}
+
+/**
+ * They spoke last and nobody has said anything for a few seconds
+ * (instructions.append, the voice speaks now). The voice may have had nothing
+ * new to ask, or may be waiting for more: either way it picks the
+ * conversation up, without pointing at the silence.
+ */
+export function gamePickUp(p: Prompt): string {
+  return `They've finished speaking and are waiting for you. Say a few warm words about what they just said, then ask this, instead of any question you were still holding: ${quote(p.text)} Don't mention the pause. ${ALWAYS}`;
 }
 
 /**

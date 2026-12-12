@@ -23,7 +23,7 @@ describe("Add to calendar", () => {
     expect(ics).toContain("DTEND:20261203T142700Z");
     expect(ics).toContain("DTSTAMP:20261203T090000Z");
     expect(ics).toContain("SUMMARY:Vocal Warmup: warm up for your interview");
-    expect(ics).toMatch(/URL:https:\/\/vocalwarmup\.example\/\?mode=interview&len=10&at=\d\d%3A\d\d/);
+    expect(ics.replace(/\r\n /g, "")).toContain("URL:https://vocalwarmup.example/?mode=interview&len=10&at=2026-12-03T14%3A30Z");
     expect(ics.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
     expect(ics).not.toMatch(/[^\r]\n/);
   });
@@ -34,8 +34,10 @@ describe("Add to calendar", () => {
   });
 
   it("round-trips the link, and drops anything unexpected", () => {
-    const link = sessionLink("https://x.test", { mode: "presentation", lengthMin: 15, at: "09:05" });
-    expect(parseSessionLink(new URL(link).search)).toEqual({ mode: "presentation", lengthMin: 15, at: "09:05" });
+    const link = sessionLink("https://x.test", { mode: "presentation", lengthMin: 15, atMs: EVENT });
+    expect(parseSessionLink(new URL(link).search)).toEqual({ mode: "presentation", lengthMin: 15, atMs: EVENT });
+    // Links made before the instant was carried still open.
+    expect(parseSessionLink("?mode=presentation&len=15&at=09:05")).toEqual({ mode: "presentation", lengthMin: 15, at: "09:05" });
     expect(parseSessionLink("?mode=hack&len=7&at=25:99")).toEqual({});
     expect(parseSessionLink("?mode=quick")).toEqual({ mode: "quick" });
     expect(parseSessionLink("")).toEqual({});

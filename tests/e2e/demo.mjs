@@ -53,8 +53,8 @@ try {
   await page.goto(`${base}/?voice=mock`, { waitUntil: "load" });
   await page.waitForTimeout(1500);
   const home = await page.evaluate(() => ({
-    quick: document.querySelector('input[name="mode"]:checked')?.closest("label")?.textContent.trim(),
-    disabled: [...document.querySelectorAll('input[name="mode"]:disabled')].length,
+    // The demo has one mode and one length, so Home offers no choice of either.
+    choices: document.querySelectorAll('input[name="mode"], input[name="minutes"]').length,
     note: document.body.textContent.includes("This is the hosted demo"),
     lab: !!document.querySelector('a[href="/lab"]'),
     heading: [...document.querySelectorAll("h2")].map((h) => h.textContent.trim()).find((t) => /warm-up$/.test(t)) ?? null,
@@ -64,7 +64,7 @@ try {
       .filter((x) => /^\d+:\d\d$/.test(x))
       .reduce((a, x) => a + Number(x.split(":")[0]) * 60 + Number(x.split(":")[1]), 0),
   }));
-  check("Home offers five-minute 'Something else' warm-ups only, and says why", home.quick === "Something else" && home.disabled === 3 && home.note && !home.lab, JSON.stringify(home));
+  check("Home offers five-minute 'Something else' warm-ups only, and says why", home.choices === 0 && home.note && !home.lab, JSON.stringify(home));
   // The preview once showed a ten-minute plan under a five-minute heading.
   check("the rounds Home previews add up to the five minutes it starts", /5-minute/.test(home.heading ?? "") && home.roundsSec === 300, `${home.heading}, ${home.roundsSec} s`);
   await page.screenshot({ path: join(root, "test-results/screenshots/demo-home.png"), fullPage: true });

@@ -49,4 +49,9 @@ export interface VoiceAdapter {
   fadeOut(sec: number): void;
   /** Graceful close; resolves when the server confirms or after a timeout. */
   close(timeoutMs?: number): Promise<void>;
+  /**
+   * Try to play the voice again after the browser refused to autoplay it. Call from a tap
+   * (the gesture is what lets it play). True when it plays.
+   */
+  resumePlayback?(): Promise<boolean>;
 }

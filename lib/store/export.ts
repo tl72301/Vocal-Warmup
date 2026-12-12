@@ -5,7 +5,7 @@ import { scoreSession } from "@/lib/scoring/score";
 import { sessionsFor } from "./db";
 
 /** Event fields that are labels, not content: safe to export. Everything else that's text is dropped. */
-const LABELS = new Set(["round", "step", "kind", "why", "action", "code", "handover", "advance", "next", "which", "bank", "reason", "finished", "category", "model"]);
+const LABELS = new Set(["round", "step", "kind", "why", "action", "code", "handover", "advance", "next", "which", "bank", "reason", "finished", "category", "model", "sound"]);
 
 /**
  * The session's timeline as numbers and labels only: when each round, answer,

@@ -26,6 +26,8 @@ import type { Mode, RoundId } from "@/lib/conductor/plan";
  *   14 and 16; everything scored 100).
  * Warm-up gain ((Speed+Flow)/2 in Game speed minus the same in round 1) is
  * still computed for the numbers export, and not shown.
+ * Flow without word counts (no transcript) is partial: its number is kept, and the
+ * score is marked and left out of bests (partialParts, read from stored fields).
  */
 
 /** Bumped when scores stop being comparable with older stored ones. */
@@ -238,8 +240,18 @@ export function missingParts(mode: Mode, card: Pick<Scorecard, "sub">): ScoredPa
   return (Object.keys(PART_NAMES) as ScoredPart[]).filter((k) => w[k] > 0 && card.sub[k] === null);
 }
 
-/** A Warm-up score built from every part its mode weighs: the only kind compared as a personal best. */
-export const isComplete = (mode: Mode, card: Pick<Scorecard, "warmup" | "sub">): boolean => card.warmup !== null && missingParts(mode, card).length === 0;
+/**
+ * Parts measured only in part. Flow without word counts (no transcript) rests on pauses
+ * alone: its number stands, but a score built on it isn't compared with complete ones.
+ * Read from the stored scorecard, so older sessions are judged the same way without rewriting them.
+ */
+export function partialParts(mode: Mode, card: Pick<Scorecard, "sub" | "paceWpm">): ScoredPart[] {
+  return WEIGHTS[mode].flow > 0 && card.sub.flow !== null && card.paceWpm === null ? ["flow"] : [];
+}
+
+/** A Warm-up score built from every part its mode weighs, each fully measured: the only kind compared as a personal best. */
+export const isComplete = (mode: Mode, card: Pick<Scorecard, "warmup" | "sub" | "paceWpm">): boolean =>
+  card.warmup !== null && missingParts(mode, card).length === 0 && partialParts(mode, card).length === 0;
 
 /** The live dial: Speed and Flow over the last three answers, 0–1. Never shown as a number. */
 export function dialValue(answers: Answer[], t: Thresholds = DEFAULT_THRESHOLDS): number | null {

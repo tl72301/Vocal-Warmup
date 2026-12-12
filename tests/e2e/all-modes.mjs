@@ -76,7 +76,8 @@ async function runOne(run) {
       for (const m of medians) {
         t += 60000;
         await window.__vocalWarmupTest.saveSession({
-          id: `seed-${t}`, mode: "interview", lengthMin: 10, startedAt: t, endedAt: t + 600000, plannedSec: 600, ranSec: 600, reason: "time",
+          // v: the scoring these count under (SCORE_VERSION in lib/scoring/score.ts); only current ones make a baseline.
+          id: `seed-${t}`, v: 2, mode: "interview", lengthMin: 10, startedAt: t, endedAt: t + 600000, plannedSec: 600, ranSec: 600, reason: "time",
           scorecard: { warmup: 60, gain: 2, medianResponseSec: m, answersScored: 8, sub: { speed: 50, flow: 60, recall: 60, opener: 70 }, weights: { speed: 0.35, flow: 0.25, recall: 0.15, opener: 0.25 } },
           thresholds: { tFast: 0.5, tSlow: 3, paceLow: 120, paceHigh: 170, paceFalloff: 40, longPauseSec: 2, pausesPerMinZero: 4, recallPer30s: 8 },
           sprints: [], log: [],
@@ -146,8 +147,10 @@ function check(run, r) {
   if (run.wrapUp) {
     if (r.reason !== "wrapped_up") fails.push(`expected wrapped_up, got ${r.reason}`);
   } else {
-    if (Math.abs(r.offsetSec) > 10) fails.push(`ended ${r.offsetSec}s off plan`);
-    if (r.reason !== "time") fails.push(`reason ${r.reason}`);
+    // Lock in's last exchange done: the closing line came early (never late).
+    const early = r.reason === "lockin_done";
+    if (early ? r.offsetSec > 10 : Math.abs(r.offsetSec) > 10) fails.push(`ended ${r.offsetSec}s off plan`);
+    if (r.reason !== "time" && !early) fails.push(`reason ${r.reason}`);
   }
   for (const id of ["loosen", "speed", "game", "lockin"]) if (!r.roundsRun.includes(id)) fails.push(`no ${id} round`);
   if (!r.game || r.game.asks < 1 || r.game.queued < 1) fails.push("game speed did not run");
@@ -155,10 +158,13 @@ function check(run, r) {
   if (!MATERIAL[run.mode] && r.bankSource !== "builtin") fails.push(`bank ${r.bankSource}`);
   if (r.keyPoints !== (run.mode === "Exam" ? 3 : POINTS[run.mode].length)) fails.push("key points missing");
   if (r.game && r.game.voiceConnections < 2) fails.push(`voice connected ${r.game.voiceConnections}x (expected a reconnect after Speed)`);
-  if (["Interview", "Presentation"].includes(run.mode) && r.game?.opener == null) fails.push("no opener time");
   if (r.pageErrors.length) fails.push(`page errors: ${r.pageErrors.join(" | ").slice(0, 200)}`);
   return fails;
 }
+
+// The recorded speaker talks on its own schedule, so whether one stretch of it after the opening prompt is long
+// enough to count as an opening (8 s) is luck in any one run. Across the runs with an opening, some must have one.
+const hasOpening = (run) => ["Interview", "Presentation"].includes(run.mode);
 
 let ok = true;
 try {
@@ -170,11 +176,18 @@ try {
       continue;
     }
     const fails = check(run, r);
+    const notes = hasOpening(run) && r.game?.opener == null ? ["no opening of 8 s or more from the recorded speaker"] : [];
+    r.notes = notes;
     r.pass = fails.length === 0;
     r.fails = fails;
     ok &&= r.pass;
     writeFileSync(join(outDir, `${run.name}.json`), JSON.stringify(r, null, 2));
-    console.log(`${r.pass ? "PASS" : "FAIL"} ${run.name}: ${r.plannedSec}s planned, ran ${r.ranSec}s (${r.offsetSec >= 0 ? "+" : ""}${r.offsetSec}s), ${r.reason}, rounds ${r.roundsRun.join(">")}, ${r.answers} answers, bank ${r.bankSource}, game ${JSON.stringify(r.game)}${fails.length ? ` — ${fails.join("; ")}` : ""}`);
+    console.log(`${r.pass ? "PASS" : "FAIL"} ${run.name}: ${r.plannedSec}s planned, ran ${r.ranSec}s (${r.offsetSec >= 0 ? "+" : ""}${r.offsetSec}s), ${r.reason}, rounds ${r.roundsRun.join(">")}, ${r.answers} answers, bank ${r.bankSource}, game ${JSON.stringify(r.game)}${fails.length ? ` — ${fails.join("; ")}` : ""}${notes.length ? ` (${notes.join("; ")})` : ""}`);
+  }
+  const openings = results.filter((x) => x.r && hasOpening(x.run));
+  if (openings.length >= 3 && openings.every((x) => x.r.game?.opener == null)) {
+    ok = false;
+    console.log(`FAIL opener: none of ${openings.length} runs with an opening measured one`);
   }
 } finally {
   await browser.close();

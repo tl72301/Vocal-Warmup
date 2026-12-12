@@ -1,6 +1,6 @@
 import { builtinBank } from "@/content/game";
 import type { Mode } from "@/lib/conductor/plan";
-import { getStoredBank, storeBank } from "@/lib/store/db";
+import { deletedSince, getStoredBank, storeBank } from "@/lib/store/db";
 import type { QuestionBank } from "./types";
 
 /**
@@ -43,10 +43,12 @@ export async function getBank(mode: Mode, material: string | undefined): Promise
   let p = inflight.get(id);
   if (!p) {
     p = (async () => {
+      const askedAt = Date.now();
       const r = await fetch("/api/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, material: text }) });
       const j = (await r.json().catch(() => ({}))) as { bank?: QuestionBank; error?: string };
       if (!r.ok || !j.bank?.questions?.length) throw new Error(j.error ?? `Couldn't read the material (${r.status})`);
-      void storeBank(id, j.bank);
+      // Deleted everything while it was being written: use it for this session, but don't keep it.
+      if (!deletedSince(askedAt)) void storeBank(id, j.bank);
       return j.bank;
     })().finally(() => inflight.delete(id));
     inflight.set(id, p);

@@ -6,7 +6,8 @@ import { openerWindow } from "@/lib/drills/opener";
 import { GameSpeed, type GameStep } from "@/lib/game/game-speed";
 import { DEFAULT_THRESHOLDS } from "@/lib/scoring/score";
 import { readResponse, type AiWords } from "@/lib/session/respond";
-import { exchangeDone } from "@/lib/session/wind-down";
+import { CLOSING_LEAD_SEC } from "@/lib/conductor/conductor";
+import { exchangeDone, leftUnanswered, lockInDone, readyTurnEnded } from "@/lib/session/wind-down";
 import { clockSamples, type ExportedSession } from "./session";
 
 /** One measured response start, as the session acted on it. */
@@ -44,6 +45,8 @@ export interface Decisions {
   responses: ResponseDecision[];
   steps: StepDecision[];
   advances: AdvanceDecision[];
+  /** Lock in closed once its last exchange was done (session time). */
+  closes: number[];
 }
 
 /** What the session did, as its log shows. */
@@ -51,13 +54,15 @@ export function loggedDecisions(s: ExportedSession): Decisions {
   const responses: ResponseDecision[] = [];
   const steps: StepDecision[] = [];
   const advances: AdvanceDecision[] = [];
+  const closes: number[] = [];
   for (const e of s.timeline) {
     if (e.type === "note" && typeof e.data?.advance === "string") advances.push({ t: e.t, round: e.data.advance });
+    if (e.type === "note" && e.data?.lockinDone === true) closes.push(e.t);
     if (e.type === "response_start" && e.at !== undefined) responses.push({ t: e.t, onset: e.at, seconds: Number(e.data?.seconds ?? 0), backchannel: false });
     if (e.type === "note" && e.data?.backchannel === true && responses.length) responses[responses.length - 1].backchannel = true;
     if (e.type === "game" && typeof e.data?.step === "string") steps.push({ t: e.t, ...(e.data as Omit<StepDecision, "t">) });
   }
-  return { source: "as it ran", responses, steps, advances };
+  return { source: "as it ran", responses, steps, advances, closes };
 }
 
 const TICK_SEC = 0.1;
@@ -73,6 +78,7 @@ export function replayDecisions(s: ExportedSession): Decisions {
   const responses: ResponseDecision[] = [];
   const steps: StepDecision[] = [];
   const advances: AdvanceDecision[] = [];
+  const closes: number[] = [];
 
   // The AI tracker, rebuilt from the logged segments (the frames behind them aren't exported).
   const ai = new AiSpeechTracker();
@@ -104,6 +110,12 @@ export function replayDecisions(s: ExportedSession): Decisions {
   let handoverAt: number | null = null;
   let userLastAt: number | null = null;
   let userFrom: number | null = null;
+  // Lock in as the last round: when the user first spoke, for how long, and whether the voice's last words ended on "ready".
+  const rounds = s.timeline.filter((e) => e.type === "note" && typeof e.data?.round === "string");
+  const lockLast = rounds.length > 0 && rounds[rounds.length - 1].data?.round === "lockin";
+  let lock: { firstAt: number | null; spokeSec: number; readySaid: boolean } | null = null;
+  let aiSaidReady = false;
+  let closingAt: number | null = null;
 
   // The audio clock's reading at session time t, from the samples so far.
   const audioNow = (t: number): number => {
@@ -130,6 +142,9 @@ export function replayDecisions(s: ExportedSession): Decisions {
         case "nudge":
           if (!windingDown) steps.push({ t, step: "nudge", level: st.prompt?.level });
           break;
+        case "pick_up":
+          if (!windingDown) steps.push({ t, step: "pick_up", kind: st.prompt.kind, level: st.prompt.level });
+          break;
         case "move_on":
           if (!windingDown) steps.push({ t, step: "move_on", cutIn: st.cutIn });
           break;
@@ -146,14 +161,30 @@ export function replayDecisions(s: ExportedSession): Decisions {
   const tick = (now: number) => {
     if (userSpeaking) userLastAt = now;
     if (game && aiSpeaking && aiLastStart !== null && now - Math.max(aiLastStart, gameAskAt) >= 1.0) gameAskHeard = true;
-    if (game && !paused) run(game.tick({ now, userSpeaking, aiSpeaking, aiLastEnd, progress: 0, roundProgress: (now - roundStart) / Math.max(1, roundSec), roundLeftSec: roundStart + roundSec - now }), now);
+    if (game && !paused) run(game.tick({ now, userSpeaking, aiSpeaking, aiLastEnd, aiLastStart, progress: 0, roundProgress: (now - roundStart) / Math.max(1, roundSec), roundLeftSec: roundStart + roundSec - now }), now);
     // Once the voice has wrapped up the round and both are quiet, the next round starts (once per round).
     if (!paused && roundId !== null && handoverAt !== null) {
       const from = aiLastStart;
       const aiAsked = from !== null && aiSaid.some((w) => w.q && w.t >= from - 0.5);
-      if (exchangeDone({ now, handoverAt, userSpeaking, aiSpeaking, userLastAt, userFrom, aiStart: aiLastStart, aiEnd: aiLastEnd, aiAsked })) {
+      const state = { now, handoverAt, userSpeaking, aiSpeaking, userLastAt, userFrom, aiStart: aiLastStart, aiEnd: aiLastEnd, aiAsked };
+      if (exchangeDone(state) || leftUnanswered(state)) {
         advances.push({ t: now, round: roundId });
         handoverAt = null;
+      }
+    }
+    // Lock in, the last round: the closing line once the voice has reflected back what they said.
+    if (lock && !paused && closingAt === null && now < roundStart + roundSec - CLOSING_LEAD_SEC - 2) {
+      if (userSpeaking) {
+        if (lock.firstAt === null) lock.firstAt = now;
+        lock.spokeSec += TICK_SEC;
+      }
+      const from = aiLastStart;
+      const aiAsked = from !== null && aiSaid.some((w) => w.q && w.t >= from - 0.5);
+      if (readyTurnEnded({ now, aiSpeaking, aiStart: aiLastStart, aiEnd: aiLastEnd, aiSaidReady, userFirstAt: lock.firstAt })) lock.readySaid = true;
+      const state = { now, userSpeaking, aiSpeaking, userFirstAt: lock.firstAt, userSpokeSec: lock.spokeSec, userLastAt, userFrom, aiStart: aiLastStart, aiEnd: aiLastEnd, aiAsked, aiSaidReady, readySaid: lock.readySaid };
+      if (lockInDone(state)) {
+        closes.push(now);
+        closingAt = now;
       }
     }
   };
@@ -216,6 +247,7 @@ export function replayDecisions(s: ExportedSession): Decisions {
       }
       case "ai_transcript":
         aiSaid.push({ t, words: Number(e.data?.words ?? 0), q: e.data?.q === true });
+        aiSaidReady = e.data?.ready === true;
         break;
       case "note": {
         const d = e.data ?? {};
@@ -225,6 +257,11 @@ export function replayDecisions(s: ExportedSession): Decisions {
           roundSec = Number(d.plannedSec ?? 1);
           roundId = d.round;
           handoverAt = null;
+          if (d.round !== "lockin") lock = null;
+          else if (d.resumed !== true || !lock) {
+            lock = lockLast ? { firstAt: null, spokeSec: 0, readySaid: false } : null;
+            aiSaidReady = false;
+          }
           if (d.round === "game") {
             if (d.resumed === true && game) run((game as GameSpeed).resume(t), t);
             else {
@@ -239,6 +276,7 @@ export function replayDecisions(s: ExportedSession): Decisions {
         // The next round is never a number check or a rest here: those never start early.
         if (typeof d.handover === "string" && d.next !== "check1" && d.next !== "check2" && d.next !== "rest") handoverAt = t;
         if (d.action === "pause") paused = true;
+        if (d.closing === true) closingAt = closingAt ?? t;
         if (d.action === "resume") {
           paused = false;
           windingDown = false;
@@ -248,7 +286,7 @@ export function replayDecisions(s: ExportedSession): Decisions {
       }
     }
   }
-  return { source: "today's code", responses, steps, advances };
+  return { source: "today's code", responses, steps, advances, closes };
 }
 
 /** The opening's window as logged with the round's first question. */
