@@ -49,7 +49,8 @@ class FakeVoice {
   constructor(private readonly hs: import("@/lib/voice/types").VoiceAdapterHandlers) {
     h.world.voices.push(this.calls);
   }
-  async connect() {
+  async connect(_mic: unknown, opts?: { eagerness?: string }) {
+    this.calls.eagerness = opts?.eagerness;
     const n = h.world.nextVoice;
     if (n instanceof Error) throw n;
     if (h.world.autoplayBlocked) this.hs.onWarning?.("Tap to allow audio playback", "autoplay");
@@ -157,6 +158,7 @@ vi.mock("@/lib/audio/clips", () => ({ ClipPlayer: class { stop() {} play() { ret
 const speedRuns: { sprints: number; switchOnly?: boolean }[] = [];
 
 import { SessionController, type SessionSettings } from "@/lib/session/controller";
+import { ROUND_EAGERNESS } from "@/content/rounds";
 import { answersFromLog, lockInTranscript } from "@/lib/scoring/from-log";
 import { timelineOf } from "@/lib/store/export";
 
@@ -415,6 +417,35 @@ async function inSession(o: Partial<SessionSettings> = {}) {
   await advance(3200);
   return c;
 }
+
+describe("how readily the voice replies in a pause", () => {
+  it("each connection asks for the reply timing of the round it serves first: Loosen up at the mic check, Game speed after Speed", async () => {
+    const c = await inSession();
+    expect(voices[0].calls.eagerness).toBe(ROUND_EAGERNESS.loosen);
+    // The five-minute general plan: Loosen up 60 s, then Speed 90 s; the voice is let go for Speed
+    // and comes back 10 s before Game speed.
+    await advance(145_000);
+    expect(voices.length).toBe(2);
+    expect(voices[1].calls.eagerness).toBe(ROUND_EAGERNESS.game);
+    const connected = logOf(c).filter((e) => e.type === "voice_connected");
+    expect(connected).toHaveLength(2);
+    await c.dispose();
+  });
+
+  it("a test override asks for the same reply timing on every connection", async () => {
+    const c = await inSession({ eagerness: "high" });
+    await advance(145_000);
+    expect(voices.map((v) => v.calls.eagerness)).toEqual(["high", "high"]);
+    await c.dispose();
+  });
+
+  it("the log records the model and reply timing the session started with, as labels", async () => {
+    const c = await inSession();
+    const e = logOf(c).find((x) => x.type === "voice_connected")!;
+    expect(Object.keys(e.data!)).toEqual(expect.arrayContaining(["model", "live", "eagerness"]));
+    await c.dispose();
+  });
+});
 
 describe("voice readiness: one deadline from connecting to ready", () => {
   it("the connection is made but the voice never says it's ready: after 15 s it's let go, with a message and Try again", async () => {

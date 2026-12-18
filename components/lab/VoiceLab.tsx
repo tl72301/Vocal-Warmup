@@ -14,7 +14,7 @@ import s from "./lab.module.css";
 type Phase = "idle" | "starting" | "live" | "ending" | "ended" | "error";
 
 const MODELS: { id: VoiceModelId; label: string; note: string }[] = [
-  { id: "gpt-live-1.1", label: "GPT-Live 1.1", note: "default" },
+  { id: "gpt-live", label: "GPT-Live", note: "default" },
   { id: "gpt-realtime-2.1", label: "Realtime 2.1", note: "fallback" },
 ];
 const VOICES = ["marin", "gleam", "meridian", "vesper"];
@@ -50,7 +50,7 @@ interface Info {
 
 export function VoiceLab() {
   const [phase, setPhase] = useState<Phase>("idle");
-  const [model, setModel] = useState<VoiceModelId>("gpt-live-1.1");
+  const [model, setModel] = useState<VoiceModelId>("gpt-live");
   const [voice, setVoice] = useState("marin");
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [who, setWho] = useState<{ ai: boolean; you: boolean }>({ ai: false, you: false });
@@ -185,7 +185,7 @@ export function VoiceLab() {
           void teardown();
         },
       };
-      const adapter: VoiceAdapter = model === "gpt-live-1.1" ? new LiveAdapter(handlers) : new RealtimeAdapter(handlers);
+      const adapter: VoiceAdapter = model === "gpt-live" ? new LiveAdapter(handlers) : new RealtimeAdapter(handlers);
       adapterRef.current = adapter;
       log.add("session_start", { model, voice });
       await adapter.connect(mic, { voice });
@@ -334,7 +334,7 @@ export function VoiceLab() {
         </div>
         <label className={s.select}>
           <span>Voice</span>
-          <select value={voice} disabled={busy || live || model !== "gpt-live-1.1"} onChange={(e) => setVoice(e.target.value)}>
+          <select value={voice} disabled={busy || live || model !== "gpt-live"} onChange={(e) => setVoice(e.target.value)}>
             {VOICES.map((v) => (
               <option key={v} value={v}>
                 {v[0].toUpperCase() + v.slice(1)}

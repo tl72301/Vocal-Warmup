@@ -127,7 +127,9 @@ async function runOne(name, scenario) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const query = live ? "?robot=1" : "?robot=1&voice=mock&partner=messy";
+  // EAGERNESS=low|medium|high: one reply timing for every voice connection (compare runs).
+  const eagerness = /^(low|medium|high)$/.test(process.env.EAGERNESS ?? "") ? `&eagerness=${process.env.EAGERNESS}` : "";
+  const query = (live ? "?robot=1" : "?robot=1&voice=mock&partner=messy") + eagerness;
   await page.goto(`${base}/${query}`, { waitUntil: "load" });
   await page.waitForTimeout(800);
   // The hosted demo has one mode and one length: nothing to choose there.
@@ -167,6 +169,8 @@ async function runOne(name, scenario) {
   const problems = [...new Map([...r.notes, ...r.asRan, ...r.today].filter((x) => x.severity === "problem").map((x) => [x.text, x])).values()];
   const session = JSON.parse(readFileSync(file, "utf8")).sessions.at(-1);
   const game = session.timeline.filter((e) => e.type === "game");
+  // Which model each voice connection got, and how readily it replied in a pause.
+  const voices = session.timeline.filter((e) => e.type === "voice_connected" && e.data?.live).map((e) => `${e.data.live} ${e.data.eagerness ?? "?"}`);
   const codes = new Set([...r.notes, ...r.asRan].map((x) => x.code));
   const wants = [];
   wants.push(["the opening was heard", codes.has("opening")]);
@@ -187,7 +191,7 @@ async function runOne(name, scenario) {
   const missed = wants.filter(([, ok]) => !ok).map(([w]) => w);
   // With the real voice, what it chooses to do varies: only the checker's problems fail a run.
   const pass = problems.length === 0 && (live || missed.length === 0) && errors.length === 0;
-  return { name, pass, problems: problems.map((x) => x.text), missed, pageErrors: errors, report: r, ranSec: session.ranSec, plannedSec: session.plannedSec, reason: session.reason };
+  return { name, pass, problems: problems.map((x) => x.text), missed, pageErrors: errors, report: r, ranSec: session.ranSec, plannedSec: session.plannedSec, reason: session.reason, voices };
 }
 
 let results = [];
@@ -200,7 +204,7 @@ try {
 writeFileSync(join(out, "results.json"), JSON.stringify(results, null, 2));
 const lines = [];
 for (const r of results) {
-  lines.push(`${r.pass ? "PASS" : "FAIL"} ${r.name}${r.error ? `: ${r.error}` : `: ran ${r.ranSec} of ${r.plannedSec} s (${r.reason})`}`);
+  lines.push(`${r.pass ? "PASS" : "FAIL"} ${r.name}${r.error ? `: ${r.error}` : `: ran ${r.ranSec} of ${r.plannedSec} s (${r.reason})${r.voices?.length ? `; voice ${r.voices.join(", ")}` : ""}`}`);
   for (const p of r.problems ?? []) lines.push(`  ✗ ${p}`);
   for (const m of r.missed ?? []) lines.push(`  ${live ? "·" : "✗"} didn't see: ${m}`);
   for (const e of r.pageErrors ?? []) lines.push(`  ✗ page error: ${e}`);

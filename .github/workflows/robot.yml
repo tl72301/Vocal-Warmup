@@ -19,6 +19,10 @@ on:
         description: "Scenarios, comma-separated: pause, echo, resume, short"
         required: false
         default: "pause,echo"
+      eagerness:
+        description: "How readily the voice replies in a pause, for every connection: low, medium or high (empty: the app's choice per round)"
+        required: false
+        default: ""
   # Vercel's commit status. Runs from the default branch's copy of this file.
   status:
 
@@ -92,6 +96,7 @@ jobs:
           VOICE: live
           BASE_URL: ${{ steps.go.outputs.url }}
           ONLY: ${{ steps.go.outputs.only }}
+          EAGERNESS: ${{ inputs.eagerness }}
         run: node tests/robot/run.mjs
       - uses: actions/upload-artifact@v4
         if: always() && steps.go.outputs.run == 'true'

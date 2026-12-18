@@ -11,7 +11,7 @@ type ServerEvent = { type: string; [k: string]: unknown };
  * for `session.closed`.
  */
 export class LiveAdapter implements VoiceAdapter {
-  readonly model = "gpt-live-1.1" as const;
+  readonly model = "gpt-live" as const;
   private pc: RTCPeerConnection | null = null;
   private dc: RTCDataChannel | null = null;
   private audio: HTMLAudioElement | null = null;
@@ -44,25 +44,34 @@ export class LiveAdapter implements VoiceAdapter {
     // The event channel must exist before the offer is created.
     const dc = pc.createDataChannel("oai-events");
     this.dc = dc;
-    let createMs = 0;
-    dc.addEventListener("message", (m) => this.onEvent(JSON.parse(m.data as string) as ServerEvent, t0, () => createMs));
+    let created: { createMs: number; model?: string; eagerness?: string } = { createMs: 0 };
+    dc.addEventListener("message", (m) => this.onEvent(JSON.parse(m.data as string) as ServerEvent, t0, () => created));
     dc.addEventListener("close", () => this.finish("connection_lost", null));
     pc.addEventListener("connectionstatechange", () => {
       if (pc.connectionState === "failed") this.finish("connection_lost", null);
     });
 
-    const n = await negotiate(pc, "/api/live", { voice: opts.voice, purpose: opts.purpose ?? "lab" });
-    createMs = n.createMs;
+    const n = await negotiate(pc, "/api/live", { voice: opts.voice, purpose: opts.purpose ?? "lab", ...(opts.eagerness ? { eagerness: opts.eagerness } : {}) });
+    created = { createMs: n.createMs, model: n.model, eagerness: n.eagerness };
     this.sessionId = n.sessionId;
     // Do not send session.start: the HTTP request already started the session.
   }
 
-  private onEvent(e: ServerEvent, t0: number, createMs: () => number): void {
+  private onEvent(e: ServerEvent, t0: number, created: () => { createMs: number; model?: string; eagerness?: string }): void {
     this.h.onRawEvent?.(e);
     switch (e.type) {
       case "session.started": {
-        const s = e.session as { id?: string } | undefined;
-        this.h.onReady?.({ sessionId: s?.id ?? this.sessionId, createMs: createMs(), connectMs: performance.now() - t0 });
+        // The active settings, as the session reports them (Managing sessions: "Read the active value
+        // from event.session.speech_eagerness on session.started"); what the server asked for otherwise.
+        const s = e.session as { id?: string; model?: unknown; speech_eagerness?: unknown } | undefined;
+        const c = created();
+        this.h.onReady?.({
+          sessionId: s?.id ?? this.sessionId,
+          createMs: c.createMs,
+          connectMs: performance.now() - t0,
+          model: typeof s?.model === "string" ? s.model : c.model,
+          eagerness: typeof s?.speech_eagerness === "string" ? s.speech_eagerness : c.eagerness,
+        });
         break;
       }
       case "session.output_transcript.delta":

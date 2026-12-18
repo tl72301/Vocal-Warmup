@@ -141,6 +141,7 @@ environment variables. Everything else is optional (`.env.example` lists it all)
 | Variable | What it does |
 | --- | --- |
 | `OPENAI_API_KEY` | Required. Server only. |
+| `VOCAL_WARMUP_LIVE_MODEL` | The live voice's model. Default `gpt-live-1.2`; if OpenAI can't serve it, the session starts on `gpt-live-1.1` instead. Set `gpt-live-1.1` to stay on the older model. |
 | `VOCAL_WARMUP_PLAN_MODEL` | Model that writes the question bank. Default `gpt-6-astra`; `gpt-6.1-terra` is about a tenth of the cost. |
 | `VOCAL_WARMUP_SESSION_SEC` | The longest one voice connection may last before the server ends it. Default 720 (12 minutes: the voice steps out for the Speed round, so no warm-up needs longer). |
 | `VOCAL_WARMUP_LIVE_PER_HOUR` | Voice connections per hour across all visitors. Default 60. |

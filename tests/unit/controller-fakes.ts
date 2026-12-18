@@ -97,6 +97,8 @@ export interface FakeVoiceCalls {
   exactly: string[];
   muted: boolean[];
   closed: boolean;
+  /** The reply timing the connection asked for. */
+  eagerness?: string;
 }
 
 /** Everything the fakes create, for the assertions. */

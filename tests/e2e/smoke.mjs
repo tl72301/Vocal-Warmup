@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const base = process.env.BASE_URL ?? "http://localhost:3000";
 const out = process.env.SHOT_DIR ?? ".";
-const model = process.env.MODEL ?? "gpt-live-1.1";
+const model = process.env.MODEL ?? "gpt-live";
 const browser = await chromium.launch({
   args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"],
 });
@@ -25,7 +25,7 @@ page.on("response", async (r) => {
 });
 await page.goto(base, { waitUntil: "networkidle" });
 await page.screenshot({ path: `${out}/smoke-idle.png` });
-if (model !== "gpt-live-1.1") await page.getByRole("radio", { name: /Realtime/ }).click();
+if (model !== "gpt-live") await page.getByRole("radio", { name: /Realtime/ }).click();
 await page.getByRole("button", { name: "Start conversation" }).click();
 await page.waitForTimeout(6000);
 await page.screenshot({ path: `${out}/smoke-starting.png` });

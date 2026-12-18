@@ -1,6 +1,6 @@
 import { builtinBank } from "@/content/game";
 import { LINES, PROOF_LINES } from "@/content/drills";
-import { CLOSING_LINES, GAME_OFFER_END, gameMoveOn, gameNext, gameNudge, gamePickUp, gameStart, roundEnding, roundInstruction, voiceBackground } from "@/content/rounds";
+import { CLOSING_LINES, GAME_OFFER_END, gameMoveOn, gameNext, gameNudge, gamePickUp, gameStart, eagernessFor, roundEnding, roundInstruction, voiceBackground } from "@/content/rounds";
 import { AudioEngine } from "@/lib/audio/engine";
 import { toDb } from "@/lib/audio/detectors";
 import type { Measurement } from "@/lib/audio/turns";
@@ -31,7 +31,7 @@ import { LiveAdapter } from "@/lib/voice/live-adapter";
 import { MockAdapter } from "@/lib/voice/mock-adapter";
 import { RealtimeAdapter } from "@/lib/voice/realtime-adapter";
 import { QueuedVoice } from "@/lib/voice/queued";
-import type { VoiceAdapterHandlers, VoiceModelId } from "@/lib/voice/types";
+import type { Eagerness, VoiceAdapterHandlers, VoiceModelId } from "@/lib/voice/types";
 
 /**
  * Runs one warm-up in the browser: the conductor decides, this carries it out.
@@ -62,6 +62,8 @@ export interface SessionSettings {
   proof?: boolean;
   /** A rest session: the two checks with quiet time between, no warm-up. */
   rest?: boolean;
+  /** One reply timing for every voice connection (a test override, `?eagerness=`); otherwise by round. */
+  eagerness?: Eagerness;
 }
 
 export interface KeyPointResult {
@@ -561,7 +563,8 @@ export class SessionController {
         if (!current() || !self) return;
         onUp();
         this.voiceReadyAt = mono();
-        this.log?.add("voice_connected", { model: settings.voiceModel, createMs: r.createMs, connectMs: Math.round(r.connectMs), gen: this.voiceGen });
+        // Which model and reply timing the session started with, as it reports them (labels only).
+        this.log?.add("voice_connected", { model: settings.voiceModel, live: r.model ?? null, eagerness: r.eagerness ?? null, createMs: r.createMs, connectMs: Math.round(r.connectMs), gen: this.voiceGen });
         // Mute first, then whatever the rounds asked for while it connected.
         self.inner.setInputMuted(this.voiceMuted);
         self.markReady();
@@ -657,7 +660,7 @@ export class SessionController {
     this.voiceReadyAt = null;
     this.set({ voiceError: null, voiceIdle: false });
     // Only the live models bill by the minute; the test voice and budget mode don't.
-    if (settings.voiceModel === "gpt-live-1.1" || settings.voiceModel === "gpt-realtime-2.1") this.liveSince ??= mono();
+    if (settings.voiceModel === "gpt-live" || settings.voiceModel === "gpt-realtime-2.1") this.liveSince ??= mono();
     // A voice that joins mid-session (after the Speed round or a long pause) starts with no memory.
     const background = voiceBackground(this.bank?.context ?? "", this.voiceGen > 1);
     if (background) v.addContext(background);
@@ -671,7 +674,8 @@ export class SessionController {
     });
     this.cancelConnect = cancel;
     try {
-      await Promise.race([Promise.all([v.connect(this.mic!, { voice: settings.voice, purpose: "session" }), ready]), stop]);
+      const eagerness = settings.eagerness ?? eagernessFor(this.conductor?.voiceRound() ?? null);
+      await Promise.race([Promise.all([v.connect(this.mic!, { voice: settings.voice, purpose: "session", eagerness }), ready]), stop]);
       return v === this.voice;
     } catch (err) {
       if (v !== this.voice) return false; // let go while connecting

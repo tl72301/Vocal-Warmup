@@ -435,6 +435,14 @@ describe("the numbers-file checker", () => {
     expect(checkSession(s).today).toEqual([]);
   });
 
+  it("an answer that starts before the partner's end is announced is still an answer, as in the session", () => {
+    // The voice's end is announced 0.35 s after its last sound; the reply began 0.17 s after that sound.
+    const s = session({ rounds: [["loosen", 10, 60]], ai: [[11, 14, 10, true]], user: [[14.17, 20, 12]], responses: [14.17], end: 80 });
+    expect(replayDecisions(s).responses.map((r) => Math.round(r.onset * 100) / 100)).toEqual([14.17]);
+    expect(checkSession(s).asRan).toEqual([]);
+    expect(checkSession(s).today).toEqual([]);
+  });
+
   it("flags a session that ended off its plan, and skips files without a timeline", () => {
     const late = session({ rounds: [["loosen", 10, 60]], ai: [], user: [], ranSec: 316, end: 80 });
     expect(codes(checkSession(late).notes)).toContain("off_time");

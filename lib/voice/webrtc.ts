@@ -16,6 +16,9 @@ export interface Negotiated {
   sessionId: string | null;
   sdp: string;
   createMs: number;
+  /** The model and reply timing the server started the session with (GPT-Live). */
+  model?: string;
+  eagerness?: string;
 }
 
 /**
@@ -34,10 +37,10 @@ export async function negotiate(pc: RTCPeerConnection, endpoint: string, body: R
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...body, sdp }),
   });
-  const data = (await r.json().catch(() => ({}))) as { error?: string; sessionId?: string | null; sdp?: string; createMs?: number };
+  const data = (await r.json().catch(() => ({}))) as { error?: string; sessionId?: string | null; sdp?: string; createMs?: number; model?: string; eagerness?: string };
   if (!r.ok || !data.sdp) throw new Error(data.error ?? `Session request failed (${r.status})`);
   await pc.setRemoteDescription({ type: "answer", sdp: data.sdp });
-  return { sessionId: data.sessionId ?? null, sdp: data.sdp, createMs: data.createMs ?? 0 };
+  return { sessionId: data.sessionId ?? null, sdp: data.sdp, createMs: data.createMs ?? 0, model: data.model, eagerness: data.eagerness };
 }
 
 function waitForIceGathering(pc: RTCPeerConnection, timeoutMs: number): Promise<void> {

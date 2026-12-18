@@ -1,8 +1,10 @@
-import { isVoice, liveSession } from "@/lib/voice/session-config";
+import { isEagerness, isVoice, liveModels, liveSession } from "@/lib/voice/session-config";
+import { createLiveSession } from "@/lib/voice/live-create";
+import { setting } from "@/lib/setting";
 import { after } from "next/server";
 import { holdThenEnd, liveHoldDeps, selfOrigin } from "@/lib/server/deadline";
 import { DEMO, DEMO_SESSION_SEC, LAB, LAB_SESSION_SEC, SESSION_SEC, guard } from "@/lib/server/limits";
-import { MAX_SDP_BYTES, json, openAiKey, sameOrigin, upstreamError } from "@/lib/voice/server";
+import { MAX_SDP_BYTES, json, openAiKey, sameOrigin } from "@/lib/voice/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +15,8 @@ export const maxDuration = 300;
  * Opens a GPT-Live WebRTC session. The browser sends its SDP offer; we add the
  * session config and the API key server-side and return OpenAI's SDP answer.
  * Docs: POST /v1/live/sessions with { session, transport: { type: "webrtc", sdp } }.
+ * The model is the server's (VOCAL_WARMUP_LIVE_MODEL can roll it back); the browser may choose
+ * the voice and how readily it replies in a pause (`eagerness`), nothing else.
  * Nothing about the conversation passes through or is stored here.
  */
 export async function POST(req: Request): Promise<Response> {
@@ -22,7 +26,7 @@ export async function POST(req: Request): Promise<Response> {
 
   const raw = await req.text();
   if (raw.length > MAX_SDP_BYTES) return json({ error: "Offer too large" }, 413);
-  let body: { sdp?: unknown; voice?: unknown; purpose?: unknown };
+  let body: { sdp?: unknown; voice?: unknown; purpose?: unknown; eagerness?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
@@ -36,21 +40,17 @@ export async function POST(req: Request): Promise<Response> {
   const limited = await guard(req, "live");
   if (limited) return limited;
 
+  const eagerness = isEagerness(body.eagerness) ? body.eagerness : undefined;
+
   const started = Date.now();
-  const r = await fetch("https://api.openai.com/v1/live/sessions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ session: liveSession(voice, purpose), transport: { type: "webrtc", sdp: body.sdp } }),
-  });
-  const text = await r.text();
-  if (!r.ok) {
-    const e = upstreamError(r.status, text);
-    console.error("live session creation failed", r.status, e.code ?? "");
-    return json(e, r.status >= 500 ? 502 : r.status);
+  const result = await createLiveSession(key, body.sdp, (model) => liveSession(voice, purpose, { model, eagerness }), liveModels(setting("LIVE_MODEL")));
+  if (!result.ok) {
+    console.error("live session creation failed", result.status, result.code ?? "");
+    return json({ status: result.status, error: result.error, code: result.code }, result.status >= 500 ? 502 : result.status);
   }
-  const result = JSON.parse(text) as { session: { id: string }; transport: { sdp: string } };
+  for (const p of result.passed) console.warn("live session: fell back from", p.model, p.status, p.code ?? "");
   // The browser is untrusted, so the server ends every session itself at a deadline, in every mode.
-  const id = result.session.id;
+  const id = result.sessionId;
   const deadline = Date.now() + (DEMO ? DEMO_SESSION_SEC : purpose === "session" ? SESSION_SEC : LAB_SESSION_SEC) * 1000;
   const origin = selfOrigin(req);
   after(async () => {
@@ -58,5 +58,5 @@ export async function POST(req: Request): Promise<Response> {
     if (how === "ended_early") console.error("live deadline: hand-over failed, session ended early");
     if (how === "left_open") console.warn("live deadline: this deployment is behind a login wall, so the session is left to the browser's caps");
   });
-  return json({ sessionId: result.session.id, sdp: result.transport.sdp, model: "gpt-live-1.1", createMs: Date.now() - started }, 201);
+  return json({ sessionId: id, sdp: result.sdp, model: result.model, eagerness: eagerness ?? "medium", createMs: Date.now() - started }, 201);
 }

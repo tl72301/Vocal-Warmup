@@ -8,12 +8,17 @@
  * the audio engine measures it from the playback stream (`onRemoteStream`).
  */
 
-export type VoiceModelId = "gpt-live-1.1" | "gpt-realtime-2.1" | "mock" | "budget";
+/** "gpt-live": the server chooses which GPT-Live model (lib/voice/session-config.ts); the session logs the one it got. */
+export type VoiceModelId = "gpt-live" | "gpt-realtime-2.1" | "mock" | "budget";
+
+/** How readily the voice replies in a pause, fixed for a connection (GPT-Live `speech_eagerness`). */
+export type Eagerness = "low" | "medium" | "high";
 
 export interface VoiceAdapterHandlers {
   /** The AI voice's media stream. Play it, and feed it to the audio engine. */
   onRemoteStream?: (stream: MediaStream) => void;
-  onReady?: (info: { sessionId: string | null; createMs: number; connectMs: number }) => void;
+  /** `model` and `eagerness`: what the session actually started with, when the model reports it. */
+  onReady?: (info: { sessionId: string | null; createMs: number; connectMs: number; model?: string; eagerness?: string }) => void;
   /** Transcript fragments. `final` is set when the model marks a turn complete (Realtime only). */
   onTranscript?: (who: "ai" | "user", text: string, final: boolean) => void;
   /** Cumulative billed voice seconds (GPT-Live). */
@@ -29,6 +34,8 @@ export interface ConnectOptions {
   voice: string;
   /** "session": silent until the first round's instructions; "lab": greets at once. */
   purpose?: "lab" | "session";
+  /** GPT-Live only; left out, the API's default ("medium"). */
+  eagerness?: Eagerness;
 }
 
 export interface VoiceAdapter {

@@ -7,7 +7,7 @@ import { SessionController } from "@/lib/session/controller";
 import { markWarmedUp } from "@/lib/plan/setup-store";
 import { useSettings } from "@/lib/settings";
 import { liveSecToday } from "@/lib/store/db";
-import type { VoiceModelId } from "@/lib/voice/types";
+import type { Eagerness, VoiceModelId } from "@/lib/voice/types";
 import { TopBar } from "@/components/seam/TopBar";
 import s from "@/components/seam/seam.module.css";
 import { Countdown } from "./Countdown";
@@ -24,7 +24,8 @@ export function VocalWarmup({ demo = false, lab = false }: { demo?: boolean; lab
   const snap = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const settings = useSettings();
   const override = useVoiceOverride();
-  const voiceModel: VoiceModelId = override ?? (settings.budget ? "budget" : "gpt-live-1.1");
+  const eagerness = useEagernessOverride();
+  const voiceModel: VoiceModelId = override ?? (settings.budget ? "budget" : "gpt-live");
   const voiceTag = TAGS[voiceModel] ?? null;
   const [usedLiveSec, setUsedLiveSec] = useState(0);
   // The hosted demo runs five-minute "Something else" warm-ups only, and the voice lab is off on
@@ -72,7 +73,7 @@ export function VocalWarmup({ demo = false, lab = false }: { demo?: boolean; lab
       return;
     }
     // The daily cost guard (Settings) applies to the live voice only.
-    if (voiceModel === "gpt-live-1.1" || voiceModel === "gpt-realtime-2.1") {
+    if (voiceModel === "gpt-live" || voiceModel === "gpt-realtime-2.1") {
       const plan = planSession({ mode: choice.mode, lengthMin: choice.lengthMin, eventStartsAtMs: choice.eventStartsAtMs, nowMs: Date.now(), proof: settings.proof, rest: choice.rest });
       if (usedLiveSec + estimateLiveSec(plan) > settings.dailyCapMin * 60) {
         setBlocked(`This would pass the daily limit you set on this device: ${settings.dailyCapMin} live-voice minutes. You can raise it, or switch on budget mode, in Settings.`);
@@ -80,7 +81,7 @@ export function VocalWarmup({ demo = false, lab = false }: { demo?: boolean; lab
       }
     }
     setBlocked(null);
-    void controller.begin({ ...choice, voiceModel, voice: settings.voice, captions: settings.captions, proof: settings.proof && !choice.rest });
+    void controller.begin({ ...choice, voiceModel, eagerness, voice: settings.voice, captions: settings.captions, proof: settings.proof && !choice.rest });
   };
 
   const again = () => {
@@ -172,6 +173,16 @@ function unsupported(): string | null {
 }
 
 /** `?voice=mock` (no network) or `?voice=realtime` (fallback model); otherwise Settings decide. */
+/** `?eagerness=low|medium|high`: one reply timing for every voice connection (tests compare them). */
+function useEagernessOverride(): Eagerness | undefined {
+  const [value, setValue] = useState<Eagerness | undefined>(undefined);
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get("eagerness");
+    if (v === "low" || v === "medium" || v === "high") setValue(v);
+  }, []);
+  return value;
+}
+
 function useVoiceOverride(): VoiceModelId | null {
   const [model, setModel] = useState<VoiceModelId | null>(null);
   useEffect(() => {

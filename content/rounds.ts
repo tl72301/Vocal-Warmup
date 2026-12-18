@@ -1,5 +1,6 @@
 import type { CoreRound, Mode, RoundId } from "@/lib/conductor/plan";
 import type { Prompt } from "@/lib/game/game-speed";
+import type { Eagerness } from "@/lib/voice/types";
 
 /**
  * What the voice is told at each round change (sent with
@@ -204,6 +205,20 @@ export function gameMoveOn(cutIn: boolean, opts: { opener?: boolean; mode?: Mode
 export const GAME_OFFER_END = `When they finish this answer, tell them in one short, warm sentence that they sound sharp and ready, and that they can tap Wrap up to finish now, or keep going. Then ask the next question as usual. If they say they'd like to stop, tell them to tap Wrap up. ${ALWAYS}`;
 
 /** Background for the voice at connect: what Game speed is about (from their material). */
+/**
+ * How readily the voice replies in a pause, by the first round a connection serves (GPT-Live's
+ * `speech_eagerness`, fixed for the connection's life). "low" everywhere: measured with the real
+ * voice, the default ("medium") took the turn while they were only pausing several times a session,
+ * mostly in Loosen up, and "low" hardly ever did, with replies no more than a few tenths of a second
+ * later. The voice speaking into an opening after a short pause happened either way: the opening's
+ * protection covers that. Speed is run by code; its value is never used.
+ */
+export const ROUND_EAGERNESS: Record<CoreRound, Eagerness> = { loosen: "low", speed: "low", game: "low", lockin: "low" };
+
+export function eagernessFor(round: RoundId | null): Eagerness {
+  return round && round in ROUND_EAGERNESS ? ROUND_EAGERNESS[round as CoreRound] : "low";
+}
+
 export function voiceBackground(context: string, reconnect: boolean): string {
   const again = reconnect
     ? "You have already been warming up with this person for a few minutes: a friendly chat, then quick drills run by the app. Carry on as the same partner, and stay silent until the next round's instructions arrive. "

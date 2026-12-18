@@ -149,6 +149,15 @@ export class Conductor {
     return plan.kind !== "too-late" && !!r && !isByCode(r.id);
   }
 
+  /**
+   * The spoken round a voice connected now would serve first: the current round if the voice
+   * speaks in it, else the next one it does; before the rounds, the plan's first spoken round.
+   */
+  voiceRound(): RoundId | null {
+    const ids = this.index >= 0 ? this.schedule.slice(this.index).map((r) => r.id) : (this.preflightPlan?.rounds ?? this.plan?.rounds ?? []).map((r) => r.id);
+    return ids.find((id) => !isByCode(id)) ?? null;
+  }
+
   /** Whether this session uses the live voice at all (an extra speed round runs by code only). */
   get needsVoice(): boolean {
     return this.opts.only?.round !== "speed" && !this.opts.rest;

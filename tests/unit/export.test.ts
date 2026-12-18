@@ -29,4 +29,9 @@ describe("the numbers export's timeline", () => {
       { t: 2, type: "note", data: { advance: "game", next: "lockin" } },
     ]);
   });
+
+  it("keeps which voice model answered and how readily it replied in a pause", () => {
+    const log: LogEvent[] = [{ t: 500, type: "voice_connected", data: { model: "gpt-live", live: "gpt-live-1.2", eagerness: "low", createMs: 812, connectMs: 1400, gen: 2 } }];
+    expect(timelineOf(log)[0]).toEqual({ t: 0.5, type: "voice_connected", data: { model: "gpt-live", live: "gpt-live-1.2", eagerness: "low", createMs: 812, connectMs: 1400, gen: 2 } });
+  });
 });

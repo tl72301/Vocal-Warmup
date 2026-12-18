@@ -7,8 +7,34 @@
  * are rate-limited (lib/server/deadline.ts, lib/server/limits.ts).
  */
 
-export const LIVE_MODEL = "gpt-live-1.1";
+/** The voice model, then the one to fall back to if it can't start a session (lib/voice/live-create.ts). */
+export const LIVE_MODEL = "gpt-live-1.2";
+export const LIVE_FALLBACK = "gpt-live-1.1";
+/** Models a deployment may choose with VOCAL_WARMUP_LIVE_MODEL (a rollback without a new build). */
+export const LIVE_MODELS = ["gpt-live-1.2", "gpt-live-1.1", "gpt-live-1"] as const;
+export type LiveModel = (typeof LIVE_MODELS)[number];
 export const REALTIME_MODEL = "gpt-realtime-2.1";
+
+export function isLiveModel(v: unknown): v is LiveModel {
+  return typeof v === "string" && (LIVE_MODELS as readonly string[]).includes(v);
+}
+
+/** The models to try, in order: the deployment's choice (or the default), then the fallback. */
+export function liveModels(chosen?: string): LiveModel[] {
+  const first = isLiveModel(chosen) ? chosen : LIVE_MODEL;
+  return first === LIVE_FALLBACK ? [first] : [first, LIVE_FALLBACK];
+}
+
+/**
+ * How readily the voice starts a reply during a pause (`speech_eagerness`, fixed for a session's
+ * life). "low" gives the speaker more time to finish a thought; "medium" is the API's default.
+ */
+export const EAGERNESS = ["low", "medium", "high"] as const;
+export type Eagerness = (typeof EAGERNESS)[number];
+
+export function isEagerness(v: unknown): v is Eagerness {
+  return typeof v === "string" && (EAGERNESS as readonly string[]).includes(v);
+}
 
 /** Voices offered in the app. All are listed for GPT-Live in the Managing sessions guide. */
 export const VOICES = ["marin", "gleam", "meridian", "vesper"] as const;
@@ -80,10 +106,12 @@ const LIVE_CLIENT_EVENTS = [
   "session.input_audio.unmute",
 ];
 
-export function liveSession(voice: Voice, purpose: SessionPurpose = "lab") {
+export function liveSession(voice: Voice, purpose: SessionPurpose = "lab", opts: { model?: LiveModel; eagerness?: Eagerness } = {}) {
   const lab = purpose === "lab";
   return {
-    model: LIVE_MODEL,
+    model: opts.model ?? LIVE_MODEL,
+    // Left out, the API uses "medium".
+    ...(opts.eagerness ? { speech_eagerness: opts.eagerness } : {}),
     instructions: lab ? WARMUP_PERSONA : SESSION_PERSONA,
     input: lab ? [{ type: "message", role: "developer", content: [{ type: "input_text", text: WARMUP_GREETING }] }] : [],
     audio: { output: { voice } },

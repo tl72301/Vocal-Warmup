@@ -82,8 +82,10 @@ export function replayDecisions(s: ExportedSession): Decisions {
 
   // The AI tracker, rebuilt from the logged segments (the frames behind them aren't exported).
   const ai = new AiSpeechTracker();
-  const aiOpen = (start: number | null) => {
-    (ai as unknown as { open: unknown }).open = start === null ? null : { start, lastActive: Infinity, activeSec: 1, confirmed: true };
+  // The live tracker knows a sound's last loud frame before it announces the end (after a hangover), so a
+  // reply that starts in that window is measured; the replay takes that frame from the logged end.
+  const aiOpen = (start: number | null, lastActive = Infinity) => {
+    (ai as unknown as { open: unknown }).open = start === null ? null : { start, lastActive, activeSec: 1, confirmed: true };
   };
   const turns = new TurnTracker(ai);
 
@@ -200,6 +202,17 @@ export function replayDecisions(s: ExportedSession): Decisions {
 
   const tl = s.timeline;
   const samples = clockSamples(tl);
+  // Each AI sound's logged end (back-dated to its last loud frame), by its start.
+  const aiEndAfter = new Map<(typeof tl)[number], number>();
+  let openStart: (typeof tl)[number] | null = null;
+  for (const e of tl) {
+    if (e.at === undefined) continue;
+    if (e.type === "ai_audio_start") openStart = e;
+    else if (e.type === "ai_audio_end" && openStart) {
+      aiEndAfter.set(openStart, e.at);
+      openStart = null;
+    }
+  }
   let next = tl.length ? tl[0].t : 0;
   for (const e of tl) {
     for (; next + TICK_SEC <= e.t; next += TICK_SEC) tick(next);
@@ -227,7 +240,7 @@ export function replayDecisions(s: ExportedSession): Decisions {
         break;
       case "ai_audio_start":
         if (at === undefined) break;
-        aiOpen(at);
+        aiOpen(at, aiEndAfter.get(e) ?? Infinity);
         aiOpenAt = at;
         aiSpeaking = true;
         aiLastStart = toMono(t, at);
