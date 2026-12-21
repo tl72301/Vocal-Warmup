@@ -1,6 +1,7 @@
 {
   "sampleRate": 48000,
   "syncBurstTime": 1,
+  "endBurstTime": 199.476,
   "syncBurst": {
     "freqHz": 1000,
     "durationSec": 0.06,
@@ -9,8 +10,8 @@
     "phase": "sine from 0 at syncBurstTime, no fade-in"
   },
   "micFile": "build/mic.wav",
-  "durationSec": 201.476,
-  "durationSamples": 9670848,
+  "durationSec": 203.476,
+  "durationSamples": 9766848,
   "labeling": {
     "windowMs": 2,
     "hopMs": 1,

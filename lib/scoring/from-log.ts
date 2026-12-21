@@ -2,6 +2,10 @@ import type { Mode, RoundId } from "@/lib/conductor/plan";
 import type { LogEvent } from "@/lib/events/log";
 import { FREEZE_SEC } from "@/lib/game/game-speed";
 import { ClockMap } from "@/lib/audio/clock";
+import { factsOf, openingsOf, type RoundOpening } from "@/lib/check/session";
+import { inOpening } from "@/lib/drills/opening";
+import { openerWindow } from "@/lib/drills/opener";
+import { timelineOf } from "@/lib/events/timeline";
 import { isBackchannel, joinTranscript, type AiSaid, type Span } from "./backchannel";
 
 /** The session's clock samples, if it logged any (older sessions have none). */
@@ -18,14 +22,27 @@ import { DEFAULT_THRESHOLDS, type Answer, type Opener, type Sprint, type Thresho
  * An answer is a measured response start, plus the user's speech up to the
  * next time the AI (or a drill prompt) starts sounding. In the spoken rounds a
  * backchannel ("mm-hm" while they pause) neither ends an answer nor starts one.
+ *
+ * Game speed's opening is theirs to give, not a timed reply: the opening, what
+ * carries it on and any false start before it are marked (`opening`) and stay
+ * out of the score. What the opening was is read in one place for the score,
+ * the scorecard and the checker (openingsFromLog).
  */
+
+/** Each Game speed opening in the log, by the shared definition, with how to place an audio time on its clock. */
+export function openingsFromLog(log: readonly LogEvent[], mode?: Mode): { openings: RoundOpening[]; sessionTime: (audio: number) => number } {
+  const timeline = timelineOf(log);
+  const f = factsOf({ timeline });
+  return { openings: openingsOf(timeline, f, mode), sessionTime: f.sessionTime };
+}
 
 /** Rounds where the live voice talks with the user (backchannels happen here). */
 const SPOKEN = new Set<RoundId | null>(["loosen", "game", "lockin", null]);
 
 const words = (s: string) => (s.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length;
 
-export function answersFromLog(log: LogEvent[], t: Thresholds = DEFAULT_THRESHOLDS): Answer[] {
+export function answersFromLog(log: LogEvent[], t: Thresholds = DEFAULT_THRESHOLDS, mode?: Mode): Answer[] {
+  const { openings, sessionTime } = openingsFromLog(log, mode);
   // Round markers (session-clock ms).
   const rounds: { t: number; id: RoundId }[] = [];
   for (const e of log) {
@@ -123,6 +140,8 @@ export function answersFromLog(log: LogEvent[], t: Thresholds = DEFAULT_THRESHOL
     if (inRound === "check1" || inRound === "check2" || inRound === "rest") continue;
     if (inRound === "game" && responseSec >= FREEZE_SEC) continue;
     window.answer = { round: inRound, responseSec, words: null, speechSec, spanSec, longPauses };
+    // The opening, what carried it on, a false start before it: theirs to give, not a timed reply.
+    if (inRound === "game" && openings.some((o) => inOpening(o.read, sessionTime(e.at as number)))) window.answer.opening = true;
   }
 
   // Each fragment counts toward one answer at most. Where an answer's tail meets the next one's lookback, it
@@ -152,7 +171,20 @@ export function sprintsFromLog(log: LogEvent[]): Sprint[] {
     .map((e) => ({ category: String(e.data!.category ?? ""), count: e.data!.count as number, durationSec: Number(e.data!.durationSec ?? 30) }));
 }
 
-export function openerFromLog(log: LogEvent[]): Opener | null {
+/**
+ * The opening's length, when it had a target to set it beside: how long they spoke
+ * for it, by the shared definition. Logs from before the target was logged with the
+ * ask fall back to the length the session noted at the time.
+ */
+export function openerFromLog(log: LogEvent[], mode?: Mode): Opener | null {
+  const { openings } = openingsFromLog(log, mode);
+  const read = [...openings].reverse().find((o) => o.timed && o.read.opening);
+  if (read?.read.opening) {
+    const ask = log.find((e) => e.type === "game" && e.data?.step === "ask" && Math.abs(e.t / 1000 - read.round.start) < 0.5);
+    const { openerMin, openerMax } = (ask?.data ?? {}) as { openerMin?: number; openerMax?: number };
+    const window: [number, number] = typeof openerMin === "number" && typeof openerMax === "number" ? [openerMin, openerMax] : ((mode && openerWindow(mode)) ?? [60, 90]);
+    return { seconds: read.read.opening.seconds, window };
+  }
   const e = [...log].reverse().find((x) => x.type === "opener" && typeof x.data?.seconds === "number");
   if (!e) return null;
   const win = e.data!.window as [number, number] | undefined;
@@ -164,7 +196,7 @@ export function openerFromLog(log: LogEvent[]): Opener | null {
 }
 
 export function scoreInputFromLog(mode: Mode, log: LogEvent[], thresholds?: Thresholds) {
-  return { mode, answers: answersFromLog(log, thresholds), sprints: sprintsFromLog(log), opener: openerFromLog(log), thresholds };
+  return { mode, answers: answersFromLog(log, thresholds, mode), sprints: sprintsFromLog(log), opener: openerFromLog(log, mode), thresholds };
 }
 
 /**
@@ -220,4 +252,21 @@ export function proofFromLog(log: LogEvent[]): { before: number | null; after: n
     return e && typeof e.data?.span === "number" ? (e.data.span as number) : null;
   };
   return { before: span("before"), after: span("after") };
+}
+
+/**
+ * How many seconds of the user's speech the detector heard in the whole session. Evidence about
+ * the microphone's signal: next to nothing heard is the only reason the app ever mentions it.
+ */
+export function heardSecFromLog(log: readonly LogEvent[]): number {
+  let open: number | null = null;
+  let total = 0;
+  for (const e of log) {
+    if (e.type === "speech_start" && typeof e.at === "number") open ??= e.at;
+    else if (e.type === "speech_end" && typeof e.at === "number" && open !== null) {
+      total += Math.max(0, e.at - open);
+      open = null;
+    }
+  }
+  return total;
 }

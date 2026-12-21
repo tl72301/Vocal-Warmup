@@ -54,6 +54,10 @@ const LAYOUT = {
   noiseLeadAfterPrevAnswerMs: 500,
   noiseTailMs: 1000,
   noiseFadeMs: 200,
+  // A second burst after the last answer. The harness places every answer on the audio clock from
+  // the first burst alone; where this one lands says whether the recording and the audio clock stayed
+  // in step for the whole run. If they didn't, the ground truth is off and the run proves nothing.
+  endBurstAfterMs: 2000,
   endSilenceMs: 4000,
   noiseSeed: 0x0d0c0de,
 };
@@ -649,18 +653,19 @@ async function main() {
   const last = cases[cases.length - 1];
   const lastClipEnd = S(last.onsetMs) - msOf(last.al.onset) * (MIC_RATE / 1000) + last.a.length * (MIC_RATE / CLIP_RATE);
   const lastNoiseEnd = last.c.noise?.type && last.c.noise.type !== 'none' ? S(last.answerEndMs + LAYOUT.noiseTailMs) : 0;
-  const totalMs = Math.ceil(Math.max(lastClipEnd, lastNoiseEnd, S(last.answerEndMs)) / S(1)) + LAYOUT.endSilenceMs;
+  const endBurstMs = Math.ceil(Math.max(lastClipEnd, lastNoiseEnd, S(last.answerEndMs)) / S(1)) + LAYOUT.endBurstAfterMs;
+  const totalMs = endBurstMs + LAYOUT.endSilenceMs;
   const total = S(totalMs);
   const speech = new Float64Array(total);
   const noise = new Float64Array(total);
   const mic = new Float64Array(total);
 
-  // sync burst: sin from phase 0 at exactly syncBurstTime, no fade-in, linear fade-out
-  {
+  // sync bursts: sin from phase 0 at exactly syncBurstTime (and again at endBurstTime), no fade-in, linear fade-out
+  for (const startMs of [burstStartMs, endBurstMs]) {
     const b = LAYOUT.burst;
     const n = S(b.ms);
     const fade = S(b.fadeOutMs);
-    const start = S(burstStartMs);
+    const start = S(startMs);
     for (let i = 0; i < n; i++) {
       const g = i >= n - fade ? (n - i) / fade : 1;
       mic[start + i] = b.amp * g * Math.sin((2 * Math.PI * b.freq * i) / MIC_RATE);
@@ -726,6 +731,7 @@ async function main() {
   const manifest = {
     sampleRate: MIC_RATE,
     syncBurstTime: LAYOUT.syncBurstTime,
+    endBurstTime: endBurstMs / 1000,
     syncBurst: { freqHz: LAYOUT.burst.freq, durationSec: LAYOUT.burst.ms / 1000, amplitude: LAYOUT.burst.amp, fadeOutSec: LAYOUT.burst.fadeOutMs / 1000, phase: 'sine from 0 at syncBurstTime, no fade-in' },
     micFile: 'build/mic.wav',
     durationSec: totalMs / 1000,

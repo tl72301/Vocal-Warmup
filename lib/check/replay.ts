@@ -1,4 +1,6 @@
-import { builtinBank } from "@/content/game";
+import { builtinBank, generalBank } from "@/content/game";
+import { QUESTION_SETS, type QuestionSet } from "@/lib/plan/cue";
+import type { QuestionBank } from "@/lib/plan/types";
 import { AiSpeechTracker, type DetectorEvent } from "@/lib/audio/detectors";
 import { TurnTracker } from "@/lib/audio/turns";
 import type { ClockSample } from "@/lib/audio/clock";
@@ -280,7 +282,7 @@ export function replayDecisions(s: ExportedSession): Decisions {
             else {
               windingDown = false;
               const window = openerWindowFor(s, tl, t);
-              game = new GameSpeed({ mode: s.mode, bank: builtinBank(s.mode), thresholds: s.thresholds ?? DEFAULT_THRESHOLDS, sharpSec: null, openerWindow: window });
+              game = new GameSpeed({ mode: s.mode, bank: bankFor(s, tl, t), thresholds: s.thresholds ?? DEFAULT_THRESHOLDS, sharpSec: null, openerWindow: window });
               run(game.start(t), t);
             }
           }
@@ -300,6 +302,19 @@ export function replayDecisions(s: ExportedSession): Decisions {
     }
   }
   return { source: "today's code", responses, steps, advances, closes };
+}
+
+/**
+ * A bank shaped like the one the round ran on: the general set the session logged, or the mode's
+ * built-in questions (a material bank has their shape); an opening only if the round began with one.
+ */
+function bankFor(s: ExportedSession, tl: ExportedSession["timeline"], t: number): QuestionBank {
+  const set = [...tl].reverse().find((e) => e.type === "note" && e.t <= t + 0.5 && typeof e.data?.set === "string")?.data?.set;
+  const general = typeof set === "string" && (QUESTION_SETS as readonly string[]).includes(set);
+  const preset = builtinBank(s.mode);
+  const base: QuestionBank = general ? generalBank(set as QuestionSet) : { source: "builtin", context: "", opener: preset.opener, questions: preset.questions, keyPoints: [] };
+  const ask = tl.find((e) => e.type === "game" && e.data?.step === "ask" && Math.abs(e.t - t) < 0.5);
+  return ask && ask.data?.kind !== "opener" ? { ...base, opener: "" } : base;
 }
 
 /** The opening's window as logged with the round's first question. */

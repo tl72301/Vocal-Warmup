@@ -1,24 +1,25 @@
-import { builtinBank } from "@/content/game";
+import { builtinBank, generalBank } from "@/content/game";
 import { LINES, PROOF_LINES } from "@/content/drills";
-import { CLOSING_LINES, GAME_OFFER_END, gameMoveOn, gameNext, gameNudge, gamePickUp, gameStart, eagernessFor, roundEnding, roundInstruction, voiceBackground } from "@/content/rounds";
+import { CLOSING_LINES, GAME_OFFER_END, gameMoveOn, gameNext, gameNudge, gamePickUp, gameStart, eagernessFor, roundEnding, roundInstruction, voiceBackground, type Hold } from "@/content/rounds";
 import { AudioEngine } from "@/lib/audio/engine";
 import { toDb } from "@/lib/audio/detectors";
 import type { Measurement } from "@/lib/audio/turns";
 import { ClipPlayer } from "@/lib/audio/clips";
 import { CLOSING_LEAD_SEC, COUNTDOWN_SEC, Conductor, PREFLIGHT_ALLOWANCE_SEC, type Effect, type ScheduledRound } from "@/lib/conductor/conductor";
 import { CLOCK_SAMPLE_SEC, type ClockSample } from "@/lib/audio/clock";
-import type { Span } from "@/lib/scoring/backchannel";
+import { joinTranscript, type Span } from "@/lib/scoring/backchannel";
 import { isByCode, isCheck, lessThan, planHeading, planSession, sameRounds, type LengthMin, type SessionPlan, type Mode, type RoundId } from "@/lib/conductor/plan";
 import { ProofRunner, type ProofState } from "@/lib/proof/runner";
 import { SpeedRound, speedApi, type SpeedState } from "@/lib/drills/speed-round";
-import { OpenerTimer, openerWindow } from "@/lib/drills/opener";
+import { openerWindow } from "@/lib/drills/opener";
 import { pointsSaid, type KeyPointsCheck } from "@/lib/drills/points";
 import { GameSpeed, type GameStep, type Prompt } from "@/lib/game/game-speed";
 import { getBank, hasMaterial } from "@/lib/plan/client";
+import { SET_LABEL, readCue, situationOf, type Cue, type QuestionSet } from "@/lib/plan/cue";
 import type { QuestionBank } from "@/lib/plan/types";
-import { clockFromLog, answersFromLog, lockInTranscript, proofFromLog, scoreInputFromLog } from "@/lib/scoring/from-log";
+import { clockFromLog, answersFromLog, lockInTranscript, openerFromLog, proofFromLog, scoreInputFromLog } from "@/lib/scoring/from-log";
 import { SCORE_VERSION, DEFAULT_THRESHOLDS, dialValue, scoreSession, type Scorecard, type Sprint, type Thresholds } from "@/lib/scoring/score";
-import { bestsFor, saveSession, thresholdsFor, updateSession, visibleNow } from "@/lib/store/db";
+import { bestsFor, saveSession, sessionCount, thresholdsFor, updateSession, visibleNow } from "@/lib/store/db";
 import { EventLog, type LogEvent } from "@/lib/events/log";
 import { SESSION_LIVE_CAP_SEC, loadSettings } from "@/lib/settings";
 import { BARGE_RELEASE_SEC, bargeDue, shouldDuck } from "@/lib/session/barge";
@@ -190,7 +191,8 @@ const EMPTY: Snapshot = {
 
 /** The chime, unless the user turned it off in Settings. */
 const chime = (kind: Parameters<typeof playChime>[0]) => {
-  if (loadSettings().chimes) playChime(kind);
+  const { chimes, chimeTone } = loadSettings();
+  if (chimes) playChime(kind, chimeTone);
 };
 
 /** Captions keep roughly the partner's current sentence or two. */
@@ -225,8 +227,9 @@ export class SessionController {
   /** What the voice's mic input should be (applied when a new voice gets ready). */
   private voiceMuted = true;
   private bank: QuestionBank | null = null;
+  /** How many warm-ups this device has kept: varies the built-in questions from visit to visit. */
+  private visit = 0;
   private game: GameSpeed | null = null;
-  private opener = new OpenerTimer();
   /** The queued prompt, shown as the caption once the voice starts speaking it. */
   private captionNext: Prompt | null = null;
   /** The user's own quickest session median, once they have three sessions (for the early-end offer). */
@@ -360,6 +363,9 @@ export class SessionController {
       this.thresholds = r.thresholds;
       this.sharpSec = r.sharpSec;
     });
+    void sessionCount()
+      .then((n) => (this.visit = n))
+      .catch(() => undefined);
     // The question bank: built from the material while the mic check and first rounds run.
     const t0 = performance.now();
     void getBank(settings.mode, settings.material)
@@ -476,6 +482,8 @@ export class SessionController {
     const ctx = this.ctx;
     // Any stopped state: phones report "interrupted" after a call, not "suspended".
     if (ctx && ctx.state !== "running" && ctx.state !== "closed") await ctx.resume().catch(() => undefined);
+    // Still held by the device (the call isn't over): the offer stays, to tap again or to clear by itself.
+    if (ctx && this.ctx === ctx && (ctx.state as string) !== "running" && ctx.state !== "closed") return;
     const ok = (await this.voice?.resumePlayback()) ?? true;
     if (!ok) return;
     this.engineBlocked = false;
@@ -662,7 +670,7 @@ export class SessionController {
     // Only the live models bill by the minute; the test voice and budget mode don't.
     if (settings.voiceModel === "gpt-live" || settings.voiceModel === "gpt-realtime-2.1") this.liveSince ??= mono();
     // A voice that joins mid-session (after the Speed round or a long pause) starts with no memory.
-    const background = voiceBackground(this.bank?.context ?? "", this.voiceGen > 1);
+    const background = voiceBackground(this.whatsAhead(), this.voiceGen > 1);
     if (background) v.addContext(background);
     // One deadline from the first request to the voice saying it's ready: a connection
     // that negotiates but never starts its session has failed too.
@@ -815,32 +823,76 @@ export class SessionController {
     const c = this.conductor;
     const r = c?.schedule.find((x) => x.id === id);
     const lock = { keyPoints: settings.keyPoints, lockInSec: r ? Math.max(0, r.end - Math.max(r.start, mono())) : undefined, lockInOnly: c?.plan?.kind === "lockin-only" };
-    // Their material already told the voice what's ahead: the greeting doesn't ask them to say it again.
-    const knowsWhatsAhead = this.bank?.source === "material" && !!this.bank.context?.trim();
+    // Their material, or a note that names the kind of moment, already says what's ahead: the greeting doesn't ask again.
+    const knowsWhatsAhead = (this.bank?.source === "material" && !!this.bank.context?.trim()) || (settings.mode === "quick" && situationOf(settings.material) !== null);
+    const set = this.generalSet();
     const text = fresh
-      ? `The user is back after a short pause. ${roundInstruction(settings.mode, id, { first: false, ...lock })}`
-      : roundInstruction(settings.mode, id, { first: o.first, resumed: o.resumed, knowsWhatsAhead, ...lock });
+      ? `The user is back after a short pause. ${roundInstruction(settings.mode, id, { first: false, set, ...lock })}`
+      : roundInstruction(settings.mode, id, { first: o.first, resumed: o.resumed, knowsWhatsAhead, set, ...lock });
     this.roundVoiceGen = this.voiceGen;
     this.voice?.instruct(text, { speak: true });
   }
 
+  /**
+   * What the app can tell about what's ahead in a general warm-up: a few words typed on Home, what
+   * they said in the chat so far, a start time. Read on this device; the words go nowhere.
+   */
+  private cue(): Cue {
+    const s = this.snap.settings;
+    const said = joinTranscript((this.log?.events ?? []).filter((e) => e.type === "user_transcript").map((e) => String(e.data?.text ?? "")));
+    return readCue({ typed: s?.material, said: said ? [said] : [], hasEventTime: s?.eventStartsAtMs != null });
+  }
+
+  /**
+   * A general warm-up's built-in question set: what is known so far, and fixed once Game speed has
+   * begun on it. Null with a preset, or when the questions come from their material.
+   */
+  private generalSet(): QuestionSet | null {
+    const s = this.snap.settings;
+    if (!s || s.mode !== "quick" || this.bank?.source === "material") return null;
+    if (this.bankInUse && this.bank?.set) return this.bank.set;
+    return this.cue().set;
+  }
+
+  /**
+   * How the opening is held. A built-in set says what its first prompt asks for; an opening written
+   * from their notes is theirs to give in full (it may run to several sentences with pauses), so the
+   * voice waits through its pauses. Otherwise by the mode.
+   */
+  private hold(): Hold | undefined {
+    return this.bank?.openerStyle ?? (this.bank?.source === "material" ? "full" : undefined);
+  }
+
+  /** What a voice that joins is told is ahead: the material's summary, or the kind of moment in the app's fixed words. */
+  private whatsAhead(): string {
+    if (this.bank?.source === "material") return this.bank.context ?? "";
+    const set = this.generalSet();
+    return set ? SET_LABEL[set] : "";
+  }
+
   private startGame(): void {
     const settings = this.snap.settings!;
-    if (!this.bank) {
-      this.bank = builtinBank(settings.mode);
-      if (hasMaterial(settings.material)) this.log?.add("error", { code: "plan_not_ready" });
+    if (!this.bankInUse && this.bank?.source !== "material") {
+      if (!this.bank && hasMaterial(settings.material)) this.log?.add("error", { code: "plan_not_ready" });
+      if (settings.mode === "quick") {
+        // The later questions fit what is known by now (typed, or said in the chat); nothing known is a path of its own.
+        const cue = this.cue();
+        this.bank = generalBank(cue.set, this.visit);
+        this.log?.add("note", { set: cue.set, cue: cue.from });
+      } else this.bank ??= builtinBank(settings.mode);
     }
+    const bank = (this.bank ??= builtinBank(settings.mode));
     // From here the bank is fixed: one that arrives later doesn't change the questions mid-round.
     this.bankInUse = true;
-    // Say so, once, when the questions aren't from their material after all.
-    if (hasMaterial(settings.material) && this.bank.source !== "material" && !this.saidGeneral) {
+    // Say so, once, when the questions aren't from their material after all. The round carries on either way.
+    if (hasMaterial(settings.material) && bank.source !== "material" && !this.saidGeneral) {
       this.saidGeneral = true;
-      this.flashNotice("Your material couldn't be read in time, so these are general questions.", 12);
+      this.flashNotice("Your notes weren't read in time, so your partner is using built-in questions.", 12);
     }
-    const window = openerWindow(settings.mode, settings.presentationTargetSec);
+    const window = bank.set ? null : openerWindow(settings.mode, settings.presentationTargetSec);
     this.game = new GameSpeed({
       mode: settings.mode,
-      bank: this.bank,
+      bank,
       thresholds: this.thresholds,
       sharpSec: this.sharpSec,
       openerWindow: window,
@@ -858,11 +910,8 @@ export class SessionController {
         case "ask":
           this.gameAskHeard = false;
           this.gameAskAt = mono();
-          this.voice?.instruct(gameStart(settings.mode, st.prompt, { resumed: st.resumed, carryOn: st.carryOn }), { speak: true });
-          const win = st.prompt.kind === "opener" ? openerWindow(settings.mode, settings.presentationTargetSec) : null;
-          // Back from a pause mid-opening: the same opening goes on, and the welcome-back isn't its end.
-          if (win && st.carryOn && this.opener.armed) this.opener.carryOn();
-          else if (win) this.opener.arm();
+          this.voice?.instruct(gameStart(settings.mode, st.prompt, { resumed: st.resumed, carryOn: st.carryOn, hold: this.hold(), set: this.bank?.set }), { speak: true });
+          const win = st.prompt.kind === "opener" && !this.bank?.set ? openerWindow(settings.mode, settings.presentationTargetSec) : null;
           this.roundVoiceGen = this.voiceGen;
           // On screen once the voice is heard asking it (tick), never before: until then the screen waits.
           this.captionNext = st.prompt;
@@ -873,9 +922,9 @@ export class SessionController {
         case "queue":
           // The round is about to end: no new question, so it ends on a finished answer.
           if (this.windingDown) break;
-          this.voice?.addContext(gameNext(st.prompt, !!st.replace, { afterOpening: this.game?.answeringOpener ?? false, mode: settings.mode }));
+          this.voice?.addContext(gameNext(st.prompt, !!st.replace, { afterOpening: this.game?.answeringOpener ?? false, mode: settings.mode, hold: this.hold() }));
           this.captionNext = st.prompt;
-          this.log?.add("game", { step: "queue", kind: st.prompt.kind, level: st.prompt.level, text: st.prompt.text, replace: !!st.replace });
+          this.log?.add("game", { step: "queue", kind: st.prompt.kind, level: st.prompt.level, text: st.prompt.text, replace: !!st.replace, ...(st.prompt.free ? { free: true } : {}) });
           break;
         case "nudge":
           // In the round's last seconds the voice is wrapping up: no new question on top of that.
@@ -940,22 +989,12 @@ export class SessionController {
     }
   }
 
-  /** Game speed is over (next round, closing): time the opener with what we have. */
+  /** Game speed is over (next round, closing). The opening's length is read from the log afterwards, in one place. */
   private endGame(): void {
     if (!this.game) return;
     this.game = null;
-    const s = this.engine ? this.opener.flush(this.engine.now()) : null;
-    if (s !== null) this.logOpener(s);
     this.captionNext = null;
     this.set({ prompt: null, offerEnd: false });
-  }
-
-  private logOpener(seconds: number): void {
-    const settings = this.snap.settings;
-    if (!settings) return;
-    const window = openerWindow(settings.mode, settings.presentationTargetSec);
-    const span = this.opener.span;
-    this.log?.add("opener", { seconds: +seconds.toFixed(2), window, ...(span ? { startAt: +span.start.toFixed(3), endAt: +span.end.toFixed(3) } : {}) });
   }
 
   /** The user took the early-end offer. */
@@ -1203,8 +1242,6 @@ export class SessionController {
     // Audio-clock time to session time.
     const toMono = (at: number) => mono() - (this.engine!.now() - at);
     this.log?.add(e.type, undefined, e.at);
-    const opener = this.opener.onEvent(e.type, e.at);
-    if (opener !== null) this.logOpener(opener);
     if (e.type === "speech_start") {
       this.speechOpen = e.at;
       // The voice's next words begin a new turn; whether the last one ended on "ready" stands until then.
@@ -1355,7 +1392,7 @@ export class SessionController {
     let dial = this.snap.dial;
     if (responses !== this.responsesSeen && this.log) {
       this.responsesSeen = responses;
-      dial = dialValue(answersFromLog(this.log.events, this.thresholds), this.thresholds);
+      dial = dialValue(answersFromLog(this.log.events, this.thresholds, this.snap.settings?.mode), this.thresholds);
     }
     this.set({
       micLevel: this.level,
@@ -1423,7 +1460,7 @@ export class SessionController {
       moveOns: g.filter((x) => x.data?.step === "move_on").length,
       offers: g.filter((x) => x.data?.step === "offer_end").length,
       levels: g.filter((x) => x.data?.step === "level").map((x) => x.data!.to as number),
-      opener: (log.find((x) => x.type === "opener")?.data?.seconds as number | undefined) ?? null,
+      opener: openerFromLog(log, c.opts.mode)?.seconds ?? null,
       voiceConnections: log.filter((x) => x.type === "voice_connected").length,
       userTurnsHeard: log.filter((x) => x.type === "user_transcript").length,
       proofTrials: log.filter((x) => x.type === "proof_trial").length,

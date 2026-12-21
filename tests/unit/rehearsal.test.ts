@@ -38,9 +38,11 @@ describe("the general opener (no material)", () => {
     }
   });
 
-  it("then a question they might hear, then one easy takeaway", () => {
-    const [opener, first, second] = sequence(bank);
+  it("then a follow-up on it, a question they might hear, and one easy takeaway", () => {
+    const [opener, followUp, first, second] = sequence(bank);
     expect(opener).toBe(bank.opener);
+    // The voice makes the follow-up from their words; this one is for when nothing stands out.
+    expect(followUp).toBe(bank.openerFollowUp);
     expect(first).toMatch(/likely to (ask|hear)/i);
     expect(second).toMatch(/remember/i);
   });

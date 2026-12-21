@@ -77,7 +77,7 @@ async function runOne(run) {
         t += 60000;
         await window.__vocalWarmupTest.saveSession({
           // v: the scoring these count under (SCORE_VERSION in lib/scoring/score.ts); only current ones make a baseline.
-          id: `seed-${t}`, v: 2, mode: "interview", lengthMin: 10, startedAt: t, endedAt: t + 600000, plannedSec: 600, ranSec: 600, reason: "time",
+          id: `seed-${t}`, v: 3, mode: "interview", lengthMin: 10, startedAt: t, endedAt: t + 600000, plannedSec: 600, ranSec: 600, reason: "time",
           scorecard: { warmup: 60, gain: 2, medianResponseSec: m, answersScored: 8, sub: { speed: 50, flow: 60, recall: 60, opener: 70 }, weights: { speed: 0.35, flow: 0.25, recall: 0.15, opener: 0.25 } },
           thresholds: { tFast: 0.5, tSlow: 3, paceLow: 120, paceHigh: 170, paceFalloff: 40, longPauseSec: 2, pausesPerMinZero: 4, recallPer30s: 8 },
           sprints: [], log: [],
@@ -159,11 +159,15 @@ function check(run, r) {
   if (r.keyPoints !== (run.mode === "Exam" ? 3 : POINTS[run.mode].length)) fails.push("key points missing");
   if (r.game && r.game.voiceConnections < 2) fails.push(`voice connected ${r.game.voiceConnections}x (expected a reconnect after Speed)`);
   if (r.pageErrors.length) fails.push(`page errors: ${r.pageErrors.join(" | ").slice(0, 200)}`);
+  // The recorded speaker answers in a few seconds every time, also when asked for a long opening:
+  // those are answers, and a session full of them has a score.
+  if (r.answers >= 10 && r.scorecard?.warmup == null) fails.push(`${r.answers} answers measured but no Warm-up score`);
   return fails;
 }
 
-// The recorded speaker talks on its own schedule, so whether one stretch of it after the opening prompt is long
-// enough to count as an opening (8 s) is luck in any one run. Across the runs with an opening, some must have one.
+// The recorded speaker talks on its own schedule and in short stretches: it rarely gives an opening of
+// 8 s or more as its first or second reply, so a run without one is noted, not failed. (Openings are
+// exercised by the robot speaker, tests/robot/run.mjs.)
 const hasOpening = (run) => ["Interview", "Presentation"].includes(run.mode);
 
 let ok = true;
@@ -183,11 +187,6 @@ try {
     ok &&= r.pass;
     writeFileSync(join(outDir, `${run.name}.json`), JSON.stringify(r, null, 2));
     console.log(`${r.pass ? "PASS" : "FAIL"} ${run.name}: ${r.plannedSec}s planned, ran ${r.ranSec}s (${r.offsetSec >= 0 ? "+" : ""}${r.offsetSec}s), ${r.reason}, rounds ${r.roundsRun.join(">")}, ${r.answers} answers, bank ${r.bankSource}, game ${JSON.stringify(r.game)}${fails.length ? ` — ${fails.join("; ")}` : ""}${notes.length ? ` (${notes.join("; ")})` : ""}`);
-  }
-  const openings = results.filter((x) => x.r && hasOpening(x.run));
-  if (openings.length >= 3 && openings.every((x) => x.r.game?.opener == null)) {
-    ok = false;
-    console.log(`FAIL opener: none of ${openings.length} runs with an opening measured one`);
   }
 } finally {
   await browser.close();

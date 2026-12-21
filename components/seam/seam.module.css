@@ -715,7 +715,7 @@
 }
 
 .point::placeholder {
-  color: rgba(21, 18, 43, 0.62);
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
 }
 
 .point:focus-visible,
@@ -1168,7 +1168,7 @@
   display: block;
   height: 6px;
   border-radius: 6px;
-  background: rgba(21, 18, 43, 0.16);
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
   overflow: hidden;
 }
 
@@ -1208,6 +1208,12 @@
 
 .keyPoints li:not([data-state="heard"]) {
   font-weight: 500;
+}
+
+/* Their own reminders, with no check beside them: flush left and at full weight. */
+.keyPoints li[data-state="plain"] {
+  grid-template-columns: 1fr;
+  font-weight: 600;
 }
 
 /* What the check made of each point, in words: never colour alone. */
@@ -1282,7 +1288,7 @@
   gap: 4px 18px;
   align-items: center;
   padding: 14px 0;
-  border-bottom: 2px solid rgba(21, 18, 43, 0.14);
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .sessions li:last-child {
@@ -1336,7 +1342,7 @@
 .proofTable td {
   text-align: right;
   padding: 8px 0 8px 10px;
-  border-bottom: 2px solid rgba(21, 18, 43, 0.14);
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 14%, transparent);
   font-weight: 500;
 }
 
@@ -1416,6 +1422,82 @@
 
 .voicePills .modePill {
   text-transform: capitalize;
+}
+
+/* ---------- Your look: the session screen in miniature, and the choices under it ---------- */
+
+/* The partner's field and the light under it; the person's own field is the section this sits in. */
+.lookPreview {
+  position: relative;
+  height: 112px;
+  margin: 6px 0 4px;
+  background: var(--light);
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+}
+
+.lookPartner,
+.lookYou {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.lookPartner {
+  top: 0;
+  height: 36px;
+}
+
+.lookYou {
+  bottom: 0;
+  height: 24px;
+}
+
+/* A palette as a small picture of the screen: partner above, the light, yours below.
+   Selected: a full ring and a check mark. */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.swatch {
+  width: 52px;
+  height: 64px;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--light);
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.swatch:has(input:checked) {
+  box-shadow: 0 0 0 3px currentColor;
+}
+
+.swatchPartner {
+  flex: 1.15;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--partner);
+  color: #fff;
+}
+
+.swatchPartner svg {
+  display: none;
+}
+
+.swatch:has(input:checked) .swatchPartner svg {
+  display: block;
+}
+
+.swatchYours {
+  flex: 1;
+  width: 100%;
+  margin-top: 7px;
+  background: var(--yours);
 }
 
 .status {

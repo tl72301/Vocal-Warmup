@@ -109,6 +109,17 @@ export async function sessionsFor(mode?: Mode): Promise<StoredSession[]> {
   return all.sort((a, b) => a.startedAt - b.startedAt);
 }
 
+/** How many sessions this device has kept (the built-in questions vary from visit to visit). */
+export async function sessionCount(): Promise<number> {
+  const d = open();
+  if (!d) return 0;
+  try {
+    return await d.sessions.count();
+  } catch {
+    return 0;
+  }
+}
+
 /** Scored by the current scoring: comparable with a session scored today. */
 export const isCurrent = (s: StoredSession): boolean => (s.v ?? 1) === SCORE_VERSION;
 

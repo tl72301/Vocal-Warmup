@@ -121,6 +121,55 @@ describe("SpeechDetector in the real world", () => {
     expect(Math.abs(start!.at - onset)).toBeLessThan(0.021);
   });
 
+  describe("a short first syllable over background talk", () => {
+    // Shaped like a real recording: talk around the user 15 dB under their voice, a first syllable
+    // whose loud part lasts 60 ms, a dip, then the rest of the answer.
+    const onset = 6;
+    const syllable = [-20.4, -15, -15.3, -14.3, -14.5, -14.3, -15.5, -18.9, -21.5, -24.3, -27.2, -27.7, -28.3, -30.2, -30.9];
+    const babble = (t: number) => -34.5 + 1.5 * Math.sin(t * 31) + 1 * Math.sin(t * 77);
+    const micDb = (t: number) => {
+      const i = Math.round((t - onset) * 100);
+      if (i >= 0 && i < syllable.length) return syllable[i];
+      if (t >= onset + 0.24 && t < onset + 0.34) return -6.5;
+      if (t >= onset + 0.34 && t < onset + 1.6) return -12;
+      return babble(t);
+    };
+    // The energy frames start 2 ms into the timeline, so the answer starts at 6.002.
+    const energy = frames(0, 9, micDb, () => QUIET).map((f) => ({ ...f, t: f.t + 0.002 }));
+    const prob = (t: number) => (t >= 1 ? 0.95 : 0.1); // Silero hears the talk around them as speech
+
+    /** The detector with its 32 ms frames starting `offset` seconds after the energy frames. */
+    const startAt = (offset: number) => {
+      const speech = new SpeechDetector();
+      const starts: number[] = [];
+      let nextVad = energy[0].t + offset;
+      for (const f of energy) {
+        speech.pushEnergy(f);
+        while (nextVad + VAD_FRAME_SEC + 0.04 <= f.t) {
+          for (const e of speech.pushVad(nextVad, prob(nextVad))) if (e.type === "speech_start") starts.push(e.at);
+          nextVad += VAD_FRAME_SEC;
+        }
+      }
+      return starts;
+    };
+
+    it("starts the answer at that syllable wherever the speech frames happen to fall", () => {
+      for (let ms = 0; ms < 32; ms += 2) {
+        const starts = startAt(ms / 1000);
+        expect(starts, `frames offset by ${ms} ms`).toHaveLength(1);
+        expect(Math.abs(starts[0] - (onset + 0.002)), `frames offset by ${ms} ms`).toBeLessThan(0.021);
+      }
+    });
+
+    it("gives the same start when the two kinds of frame meet edge to edge, whatever the rounding", () => {
+      for (let ms = 0; ms < 32; ms += 2) {
+        const exact = startAt(ms / 1000);
+        expect(startAt(ms / 1000 + 1e-9), `offset ${ms} ms, a hair late`).toEqual(exact);
+        expect(startAt(ms / 1000 - 1e-9), `offset ${ms} ms, a hair early`).toEqual(exact);
+      }
+    });
+  });
+
   it("does not pull in a burst from long before the answer", () => {
     const cough = 2.0;
     const answer = 3.5; // 1.3 s later: separate

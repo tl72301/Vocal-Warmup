@@ -1,10 +1,48 @@
-:root {
+:root,
+[data-palette="violet"] {
   /* Seam: two fields of colour and the light between them. Violet and peach
      (were cobalt #2438ff and pink #ffc4d4: the same idea and brightness, new hues). */
   --partner: #5a2cff;
   --yours: #ffcdb4;
   --light: #fffaf3;
   --ink: #15122b;
+}
+
+/* The other palettes a person can pick in Settings (lib/look.ts names them). Each keeps the
+   default's contrast or better: white on the partner's field, ink on yours and on the light.
+   Set on the document, or on any element whose subtree should show that palette (the swatches). */
+[data-palette="lagoon"] {
+  --partner: #00606e;
+  --yours: #ffe3a8;
+  --light: #fffcf1;
+  --ink: #06191d;
+}
+
+[data-palette="berry"] {
+  --partner: #a81255;
+  --yours: #c6efd9;
+  --light: #fafff8;
+  --ink: #220a17;
+}
+
+[data-palette="clay"] {
+  --partner: #9e3a14;
+  --yours: #cfe6fb;
+  --light: #fffaf2;
+  --ink: #1c1008;
+}
+
+/* Night, for dim rooms: the light between the fields becomes the dark between them, and the
+   ink turns pale, so every pairing of text and field still holds. */
+[data-palette="night"] {
+  --partner: #4a2ad8;
+  --yours: #5a2740;
+  --light: #15112a;
+  --ink: #f6efff;
+  color-scheme: dark;
+}
+
+:root {
   --font-seam: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 

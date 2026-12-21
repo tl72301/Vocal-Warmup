@@ -1,5 +1,7 @@
 import { ClockMap, type ClockSample } from "@/lib/audio/clock";
 import type { Mode } from "@/lib/conductor/plan";
+import { openerWindow } from "@/lib/drills/opener";
+import { readOpening, type OpeningRead } from "@/lib/drills/opening";
 import type { Thresholds } from "@/lib/scoring/score";
 
 /**
@@ -66,6 +68,8 @@ export interface Facts {
   user: Sound[];
   rounds: Round[];
   end: number;
+  /** An audio-clock time as session time (the base every sound here is in). */
+  sessionTime: (audio: number) => number;
 }
 
 /**
@@ -97,7 +101,7 @@ function fittedSamples(timeline: readonly TimelineEvent[]): ClockSample[] {
   return pts.map(([x]) => ({ audio: x, wall: my + rate * (x - mx) }));
 }
 
-export function factsOf(s: ExportedSession): Facts {
+export function factsOf(s: Pick<ExportedSession, "timeline">): Facts {
   const tl = s.timeline;
   const clock = new ClockMap(clockSamples(tl));
   const toT = (at: number) => (clock.size >= 2 ? clock.toWall(at) : at);
@@ -156,7 +160,7 @@ export function factsOf(s: ExportedSession): Facts {
       if (r && r.windDown === null) r.windDown = e.t;
     }
   }
-  return { clock, clockRate: clock.rate, ai, user, rounds, end };
+  return { clock, clockRate: clock.rate, ai, user, rounds, end, sessionTime: toT };
 }
 
 /** The round running at session time t. */
@@ -187,5 +191,40 @@ export function turnsOf(f: Facts): Turn[] {
     } else out.push({ ...a, prompt: false });
   }
   for (const x of out) x.prompt = x.end - x.start >= 1.2 || x.q || x.words >= 4;
+  return out;
+}
+
+/** A Game speed round that began with an opening, read with the one definition (lib/drills/opening.ts). */
+export interface RoundOpening {
+  /** The round, and when it (with its resumptions after a pause) ended. */
+  round: Round;
+  until: number;
+  /** The opening has a target length. */
+  timed: boolean;
+  read: OpeningRead;
+}
+
+/**
+ * The opening of every Game speed round that asked for one. The scorecard, the scorer and
+ * the checker all read it here, from the same sounds, so they can't disagree about what
+ * the opening was. `mode` only matters for files from before the target was logged with the ask.
+ */
+export function openingsOf(timeline: readonly TimelineEvent[], f: Facts, mode?: Mode): RoundOpening[] {
+  const out: RoundOpening[] = [];
+  const askAt = (t: number) => timeline.find((e) => e.type === "game" && e.data?.step === "ask" && Math.abs(e.t - t) < 0.5);
+  const partner = turnsOf(f);
+  f.rounds.forEach((r, i) => {
+    if (r.id !== "game" || r.resumed) return;
+    const ask = askAt(r.start);
+    if (ask?.data?.kind !== "opener") return;
+    const active: { start: number; end: number; resume?: "carry_on" | "asked_again" | "moved_on" }[] = [{ start: r.start, end: r.end }];
+    for (let k = i + 1; k < f.rounds.length && f.rounds[k].id === "game" && f.rounds[k].resumed; k++) {
+      const again = askAt(f.rounds[k].start);
+      active.push({ start: f.rounds[k].start, end: f.rounds[k].end, resume: again?.data?.carryOn === true ? "carry_on" : again?.data?.kind === "opener" ? "asked_again" : "moved_on" });
+    }
+    const timed = typeof ask.data.openerMin === "number" || (ask.data.openerMin === undefined && !!mode && openerWindow(mode) !== null);
+    const read = readOpening({ askedAt: ask.t, active, user: f.user, partner, timed });
+    if (read) out.push({ round: r, until: active[active.length - 1].end, timed, read });
+  });
   return out;
 }

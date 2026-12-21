@@ -8,6 +8,10 @@
 // line is protected, like an opening it was told to carry on with), and can
 // add the partner's own voice as a short echo when it starts talking. A line
 // can press Pause for a few seconds and then Resume ({ pause: seconds }).
+// In a protected line it holds the floor: if the partner starts talking in one
+// of its pauses, it picks the line up again a second later instead of waiting
+// the pause out. Its log (window.__robotLog) is the ground truth a session is
+// checked against: every clip's start and end, on the page's clock.
 (() => {
   const cfg = window.__robotConfig;
   if (!cfg) return;
@@ -77,8 +81,14 @@
       const g = ctx.createGain();
       g.gain.value = gain;
       src.connect(g).connect(dest);
-      src.onended = () => resolve();
+      // The ground truth: when this clip really sounded (an echo is not the speaker's own line).
+      const mine = !maxSec;
+      src.onended = () => {
+        if (mine) note("clipEnd", { name });
+        resolve();
+      };
       src.start();
+      if (mine) note("clip", { name });
       if (maxSec) {
         g.gain.setValueAtTime(gain, ctx.currentTime + maxSec - 0.08);
         g.gain.linearRampToValueAtTime(0, ctx.currentTime + maxSec);
@@ -88,13 +98,29 @@
     });
   }
 
+  /** A silence inside a line. In a protected line, a partner that starts talking in it is talked over a second later. */
+  const HOLD_FLOOR_SEC = 1;
+  let partnerSpeaking = false;
+  async function pause(sec, protect) {
+    const until = now() + sec;
+    let heldFrom = null;
+    while (now() < until) {
+      if (protect && partnerSpeaking && heldFrom === null) heldFrom = now();
+      if (heldFrom !== null && now() - heldFrom >= HOLD_FLOOR_SEC) {
+        note("hold", { leftSec: +(until - now()).toFixed(2) });
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 25));
+    }
+  }
+
   async function say(items, { protect = false, why = "" } = {}) {
     stop("replaced");
     const me = (line = { id: ++lineId, protect, cancelled: false, src: null, gain: null });
     note("say", { items: items.map((x) => (typeof x === "object" ? `[pause ${x.pause} s]` : x)).join(" "), protect, why });
     for (const it of items) {
       if (me.cancelled) break;
-      if (typeof it === "number") await new Promise((r) => setTimeout(r, it * 1000));
+      if (typeof it === "number") await pause(it, protect);
       else if (typeof it === "object") {
         // Pause the session for a moment, then carry on where it left off.
         press("Pause");
@@ -169,6 +195,7 @@
     const L = window.__vocalWarmupLive;
     if (!L || !ctx) return;
     const t = now();
+    partnerSpeaking = !!L.aiSpeaking;
     if (L.stage === "preflight" && !L.heardYou && !hello && ready) {
       hello = true;
       ready.then(() => say(["hello"], { why: "mic check" }));

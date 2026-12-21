@@ -22,7 +22,7 @@ for (let i = 0; i < 100; i++) {
   await new Promise((r) => setTimeout(r, 200));
 }
 
-const STATES = ["preflight-listening", "preflight-ready", "countdown", "live-loosen", "live-sprint", "live-question", "live-game", "live-sharp", "live-lockin", "live-paused", "closing", "summary", "summary-saved", "summary-unscored", "live-check", "live-check-answer", "live-rest", "summary-proof", "summary-rest", "summary-too-late", "summary-partial", "summary-lockin-only", "summary-unmeasured", "summary-extra", "summary-save-failed", "summary-checking", "summary-check-failed", "live-reconnect", "live-crowded"];
+const STATES = ["preflight-listening", "preflight-ready", "countdown", "live-loosen", "live-sprint", "live-question", "live-game", "live-sharp", "live-lockin", "live-paused", "closing", "summary", "summary-reviewed", "summary-low", "summary-unheard", "summary-saved", "summary-unscored", "live-check", "live-check-answer", "live-rest", "summary-proof", "summary-rest", "summary-too-late", "summary-partial", "summary-lockin-only", "summary-unmeasured", "summary-extra", "summary-save-failed", "summary-checking", "summary-check-failed", "live-reconnect", "live-crowded"];
 const PAGES = [
   ["home", "/?voice=mock"],
   ...STATES.map((k) => [k, `/dev/screens?s=${k}`]),
@@ -38,6 +38,12 @@ const tag = process.env.TAG ?? "";
 // PREFIX: a file-name prefix, so a later run's screenshots don't overwrite an earlier one's.
 const prefix = process.env.PREFIX ?? "screen";
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: W > 600 ? 1 : 2 });
+// PALETTE / EDGE: the look a person can pick in Settings, e.g. PALETTE=night EDGE=stitch PREFIX=night.
+if (process.env.PALETTE || process.env.EDGE) {
+  await ctx.addInitScript((look) => {
+    try { localStorage.setItem("on-deck:settings", JSON.stringify(look)); } catch {}
+  }, { palette: process.env.PALETTE, edge: process.env.EDGE });
+}
 // Something to show on Home and History: a few stored sessions and a filled-in form.
 await ctx.addInitScript(() => {
   try {

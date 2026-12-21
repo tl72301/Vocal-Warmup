@@ -63,6 +63,8 @@ describe("settings", () => {
     expect(sanitize({ voice: "robot", captions: "yes", dailyCapMin: -4, budget: 1 })).toEqual(DEFAULT_SETTINGS);
     expect(sanitize({ voice: "vesper", captions: true, chimes: false, hideScore: true, dailyCapMin: 40, budget: true, proof: true })).toEqual({
       voice: "vesper", captions: true, chimes: false, hideScore: true, dailyCapMin: 40, budget: true, proof: true,
+      // The look wasn't given: it keeps its defaults.
+      palette: "violet", edge: "ripple", chimeTone: "bell",
     });
     expect(sanitize({}).proof).toBe(false);
   });

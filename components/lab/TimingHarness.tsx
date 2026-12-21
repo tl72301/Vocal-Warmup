@@ -19,6 +19,12 @@
  *   audio takes. Each question carries a 4 ms marker click 1 s before it, and
  *   the click's arrival on the analyzer gives the ground truth for that case.
  *
+ * The ground truth rests on the rig: the recording and the audio clock have to
+ * stay in step, and the partner's channel has to carry sound. The run checks
+ * both (lib/lab/rig.ts: a second sync burst at the end of the recording, the
+ * audio clock against the real one, the markers) and reports a rig that failed
+ * as a setup failure, with no verdict on the cases.
+ *
  * Driven by tests/timing/run-timing.mjs through window.__harness.
  */
 
@@ -28,6 +34,7 @@ import type { EngineFrame } from "@/lib/audio/engine";
 import { AudioEngine } from "@/lib/audio/engine";
 import type { DetectorEvent } from "@/lib/audio/detectors";
 import type { Measurement } from "@/lib/audio/turns";
+import { clockStats, endMarker, replayDifferences, rigReport, type ReplayDifference, type RigEvidence, type RigReport } from "@/lib/lab/rig";
 
 interface Clip {
   file: string;
@@ -48,6 +55,8 @@ interface Case {
 interface Manifest {
   sampleRate: number;
   syncBurstTime: number;
+  /** A second burst after the last answer (older recordings have none). */
+  endBurstTime?: number;
   durationSec: number;
   cases: Case[];
 }
@@ -75,11 +84,20 @@ export interface HarnessResult {
   syncAt: number;
   loopbackDelayMs: number | null;
   latencies: { output: number; base: number; input: number };
+  /** Whether the rig itself held: if not, the cases prove nothing either way. */
+  rig: RigReport;
+  /** Cases a replay of this run's own recording measures differently: there should be none. */
+  replayDiffers: ReplayDifference[];
   cases: CaseResult[];
   extraMeasurements: Measurement[];
   events: DetectorEvent[];
   /** Raw analyzer output, for offline replay of the detectors: [t, mic, ai] and [t, p]. */
   trace: { frames: number[][]; vad: number[][] };
+}
+
+export interface HarnessOptions {
+  /** Send silence into the WebRTC loopback, to see what a dead partner channel reports. */
+  silentLoopback?: boolean;
 }
 
 const TOLERANCE_MS = 150;
@@ -88,7 +106,7 @@ const MARKER_SEC = 0.004;
 
 declare global {
   interface Window {
-    __harness?: { run: (mode: "direct" | "webrtc") => Promise<HarnessResult> };
+    __harness?: { run: (mode: "direct" | "webrtc", opts?: HarnessOptions) => Promise<HarnessResult> };
     __harnessProgress?: { phase: string; done: number; total: number };
   }
 }
@@ -111,7 +129,7 @@ function withMarker(ctx: AudioContext, clip: AudioBuffer): { buffer: AudioBuffer
   return { buffer: out, markerAt: 0, clipAt: CLICK_LEAD };
 }
 
-async function loopback(ctx: AudioContext): Promise<{ input: MediaStreamAudioDestinationNode; remote: MediaStream; close: () => void }> {
+async function loopback(ctx: AudioContext): Promise<{ input: MediaStreamAudioDestinationNode; remote: MediaStream; state: () => string; close: () => void }> {
   const input = ctx.createMediaStreamDestination();
   const a = new RTCPeerConnection();
   const b = new RTCPeerConnection();
@@ -125,7 +143,11 @@ async function loopback(ctx: AudioContext): Promise<{ input: MediaStreamAudioDes
   const answer = await b.createAnswer();
   await b.setLocalDescription(answer);
   await a.setRemoteDescription(answer);
-  return { input, remote: await remote, close: () => (a.close(), b.close()) };
+  const stream = await remote;
+  // Give the two ends a moment to connect; a loopback that never does carries no sound at all.
+  const t0 = performance.now();
+  while (b.connectionState !== "connected" && b.connectionState !== "failed" && performance.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50));
+  return { input, remote: stream, state: () => b.connectionState, close: () => (a.close(), b.close()) };
 }
 
 /** Live view of a running harness (frames + measurements), for the scope. */
@@ -135,7 +157,7 @@ const live: { frames: EngineFrame[]; measurements: Measurement[]; speech: { star
   speech: [],
 };
 
-async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
+async function run(mode: "direct" | "webrtc", opts: HarnessOptions = {}): Promise<HarnessResult> {
   const progress = (phase: string, done = 0, total = 0) => (window.__harnessProgress = { phase, done, total });
   progress("loading");
   const manifest = (await (await fetch("/__fixtures/manifest.json")).json()) as Manifest;
@@ -146,6 +168,10 @@ async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
   const measurements: Measurement[] = [];
   let syncAt: number | null = null;
   let armedAt = Infinity;
+  // Every loud sample on the microphone after the opening burst: the closing burst is the last of them.
+  const micHits: number[] = [];
+  // [real seconds, audio-clock seconds], taken together: does the audio clock keep real time?
+  const clock: [number, number][] = [];
   const aiHits: number[] = [];
   let lastAiLoud = -Infinity;
   const traceFrames: number[][] = [];
@@ -168,6 +194,7 @@ async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
       for (const f of fs) {
         traceFrames.push([r6(f.t), r6(f.mic), r6(f.ai), r6(f.micHi ?? 0)]);
         if (syncAt === null && f.micHit > 0 && f.t >= armedAt) syncAt = f.micHit;
+        else if (syncAt !== null && f.micHit > 0) micHits.push(f.micHit);
         // A hit after 0.3 s of no loud AI samples starts a new event (markers sit in silence).
         if (f.aiHit > 0) {
           if (f.aiHit - lastAiLoud > 0.3) aiHits.push(f.aiHit);
@@ -183,9 +210,35 @@ async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
   let aiInput: AudioNode;
   let loopbackDelay: number | null = null;
   let closeLoop = () => {};
+  let mic: MediaStream | null = null;
+  const evidence: RigEvidence = { mode, syncFound: false, endExpected: null, end: null, clock: null };
+  // Every way out of the run, sound rig or not: let go of everything and say what the rig showed.
+  const finish = async (cases: CaseResult[], sync: number | null): Promise<HarnessResult> => {
+    evidence.clock = clockStats(clock);
+    const used = new Set(cases.map((c) => c.detectedOnset));
+    const result: HarnessResult = {
+      mode,
+      sampleRate: ctx.sampleRate,
+      syncAt: sync ?? -1,
+      loopbackDelayMs: loopbackDelay === null ? null : Math.round(loopbackDelay * 1000),
+      latencies: mic ? engine.latencies(mic) : { output: 0, base: 0, input: 0 },
+      rig: rigReport(evidence),
+      replayDiffers: replayDifferences(cases, { frames: traceFrames, vad: traceVad }),
+      cases,
+      extraMeasurements: measurements.filter((m) => m.kind !== "response" || !used.has(m.onset)),
+      events,
+      trace: { frames: traceFrames, vad: traceVad },
+    };
+    mic?.getTracks().forEach((t) => t.stop());
+    closeLoop();
+    await engine.close();
+    progress("done", cases.length, manifest.cases.length);
+    return result;
+  };
   if (mode === "webrtc") {
     const lb = await loopback(ctx);
     closeLoop = lb.close;
+    evidence.loopbackState = lb.state();
     const el = document.createElement("audio");
     el.autoplay = true;
     el.srcObject = lb.remote;
@@ -194,6 +247,12 @@ async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
     await el.play().catch(() => undefined);
     engine.connectAiStream(lb.remote);
     aiInput = lb.input;
+    if (opts.silentLoopback) {
+      const mute = ctx.createGain();
+      mute.gain.value = 0;
+      mute.connect(lb.input);
+      aiInput = mute;
+    }
     // Calibrate the loopback delay with three marker clicks.
     progress("calibrating");
     await new Promise((r) => setTimeout(r, 1500));
@@ -209,7 +268,11 @@ async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
       await new Promise((r) => setTimeout(r, 900));
       if (aiHits.length > before) delays.push(aiHits[aiHits.length - 1] - when);
     }
-    loopbackDelay = delays.length ? delays.sort((p, q) => p - q)[Math.floor(delays.length / 2)] : 0.1;
+    evidence.calibrationSent = 3;
+    evidence.calibrationHeard = delays.length;
+    // A loopback that carries no sound has no delay to measure: stop here instead of guessing one.
+    if (lb.state() !== "connected" || delays.length < 2) return finish([], null);
+    loopbackDelay = delays.sort((p, q) => p - q)[Math.floor(delays.length / 2)];
   } else {
     const g = ctx.createGain();
     engine.connectAiNode(g);
@@ -219,17 +282,20 @@ async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
   // Open the fake microphone now: Chrome starts the file when capture starts.
   progress("syncing");
   armedAt = ctx.currentTime;
-  const mic = await navigator.mediaDevices.getUserMedia({
+  mic = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
   });
   engine.connectMic(mic);
   const t0 = performance.now();
   while (syncAt === null) {
-    if (performance.now() - t0 > 8000) throw new Error("sync burst not found on the microphone");
+    // No opening burst: the microphone isn't the recording. Nothing after this could be placed in time.
+    if (performance.now() - t0 > 8000) return finish([], null);
     await new Promise((r) => setTimeout(r, 20));
   }
   const sync = syncAt as number;
+  evidence.syncFound = true;
   const toCtx = (fileT: number) => sync + (fileT - manifest.syncBurstTime);
+  if (manifest.endBurstTime !== undefined) evidence.endExpected = toCtx(manifest.endBurstTime);
 
   // Schedule every question so it ends `gap` before its answer's onset.
   const truthAiEnd: number[] = [];
@@ -257,9 +323,13 @@ async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
   while (ctx.currentTime < endAt) {
     const done = manifest.cases.filter((c) => toCtx(c.answerOnsetTime) + 1 < ctx.currentTime).length;
     progress("running", done, manifest.cases.length);
+    clock.push([performance.now() / 1000, ctx.currentTime]);
     await new Promise((r) => setTimeout(r, 250));
   }
+  clock.push([performance.now() / 1000, ctx.currentTime]);
   progress("scoring");
+  if (manifest.endBurstTime !== undefined) evidence.end = endMarker(micHits);
+  const markersMissing: number[] = [];
 
   const cases: CaseResult[] = manifest.cases.map((c, i) => {
     const trueOnset = toCtx(c.answerOnsetTime);
@@ -271,7 +341,11 @@ async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
       // quiet before it, so nothing else can arrive first, whatever the delay.
       const sent = markerStarts[i];
       const hit = aiHits.find((h) => h >= sent && h < sent + 3) ?? null;
-      if (hit === null) note = "marker not found";
+      if (hit === null) {
+        // No marker, no ground truth: the case can neither pass nor fail (the time below is only where it was aimed).
+        note = "marker not found: no ground truth";
+        markersMissing.push(c.id);
+      }
       const expected = sent + (loopbackDelay ?? 0);
       trueAiEnd = (hit ?? expected) + CLICK_LEAD + c.question.speechEnd;
     } else {
@@ -282,9 +356,10 @@ async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
       | Extract<Measurement, { kind: "response" }>
       | undefined;
     const ms = (x: number | null, y: number) => (x === null ? null : Math.round((x - y) * 1000));
+    const known = note === undefined;
     const onsetErr = ms(m?.onset ?? null, trueOnset);
-    const aiEndErr = ms(m?.aiEnd ?? null, trueAiEnd);
-    const respErr = ms(m?.seconds ?? null, trueResponse);
+    const aiEndErr = known ? ms(m?.aiEnd ?? null, trueAiEnd) : null;
+    const respErr = known ? ms(m?.seconds ?? null, trueResponse) : null;
     return {
       id: c.id,
       noise: c.noise.type === "none" ? "clean" : `${c.noise.type} ${c.noise.snrDb} dB`,
@@ -303,23 +378,8 @@ async function run(mode: "direct" | "webrtc"): Promise<HarnessResult> {
     };
   });
 
-  const used = new Set(cases.map((c) => c.detectedOnset));
-  const result: HarnessResult = {
-    mode,
-    sampleRate: ctx.sampleRate,
-    syncAt: sync,
-    loopbackDelayMs: loopbackDelay === null ? null : Math.round(loopbackDelay * 1000),
-    latencies: engine.latencies(mic),
-    cases,
-    extraMeasurements: measurements.filter((m) => m.kind !== "response" || !used.has(m.onset)),
-    events,
-    trace: { frames: traceFrames, vad: traceVad },
-  };
-  mic.getTracks().forEach((t) => t.stop());
-  closeLoop();
-  await engine.close();
-  progress("done", manifest.cases.length, manifest.cases.length);
-  return result;
+  if (markersMissing.length) evidence.markersMissing = markersMissing;
+  return finish(cases, sync);
 }
 
 export function TimingHarness() {
@@ -329,9 +389,9 @@ export function TimingHarness() {
   const seen = useRef(0);
   useEffect(() => {
     window.__harness = {
-      run: async (mode) => {
+      run: async (mode, opts) => {
         setRunning(mode);
-        const r = await run(mode);
+        const r = await run(mode, opts);
         setRunning(null);
         setResult(r);
         return r;
@@ -386,19 +446,42 @@ function HarnessReport({ result }: { result: HarnessResult }) {
   const W = 640;
   const H = 120;
   const max = 160;
+  const rig = result.rig;
   return (
     <main style={{ maxWidth: 760, margin: "0 auto", padding: "28px 20px 40px" }}>
       <div style={{ fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--muted)" }}>
         Response-start timing · {result.mode === "webrtc" ? "through a WebRTC loopback" : "direct playback"}
       </div>
-      <h1 style={{ fontSize: 44, fontWeight: 500, margin: "8px 0 4px", lineHeight: 1.05 }}>
-        <span className="tabular">{passed}</span>
-        <span style={{ color: "var(--muted)" }}> / {result.cases.length}</span> within {TOLERANCE_MS} ms
-      </h1>
+      {rig.ok ? (
+        <h1 style={{ fontSize: 44, fontWeight: 500, margin: "8px 0 4px", lineHeight: 1.05 }}>
+          <span className="tabular">{passed}</span>
+          <span style={{ color: "var(--muted)" }}> / {result.cases.length}</span> within {TOLERANCE_MS} ms
+        </h1>
+      ) : (
+        <>
+          <h1 style={{ fontSize: 44, fontWeight: 500, margin: "8px 0 4px", lineHeight: 1.05 }}>Setup failure: no verdict</h1>
+          <ul style={{ margin: "10px 0 16px", paddingLeft: 20, fontSize: 16, lineHeight: 1.5 }}>
+            {rig.problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p style={{ color: "var(--muted)", margin: "0 0 6px" }}>
+        Rig: recording against the audio clock{" "}
+        <span className="tabular" style={{ color: "var(--text)" }}>{rig.micDriftMs === null ? "not measured" : `${Math.round(rig.micDriftMs)} ms`}</span>
+        {rig.clock && (
+          <>
+            {" "}
+            · audio clock at <span className="tabular" style={{ color: "var(--text)" }}>{(rig.clock.audioPerWall * 100).toFixed(2)}%</span> of real time
+          </>
+        )}
+      </p>
       <p style={{ color: "var(--muted)", margin: "0 0 20px" }}>
         Median error <span className="tabular" style={{ color: "var(--text)" }}>{p50} ms</span> · worst{" "}
         <span className="tabular" style={{ color: "var(--text)" }}>{maxErr} ms</span>
         {result.loopbackDelayMs !== null && <> · loopback delay {result.loopbackDelayMs} ms</>} · {result.sampleRate} Hz
+        {result.cases.length > 0 && (result.replayDiffers.length === 0 ? " · a replay of the recording measures the same" : ` · a replay of the recording disagrees on case ${result.replayDiffers.map((d) => d.id).join(", ")}`)}
       </p>
       <svg viewBox={`0 0 ${W} ${H + 24}`} width="100%" role="img" aria-label="Error per test recording in milliseconds; the band shows the 150 ms tolerance.">
         <rect x={0} y={H / 2 - (TOLERANCE_MS / max) * (H / 2)} width={W} height={(TOLERANCE_MS / max) * H} fill="rgba(255,181,71,0.08)" />

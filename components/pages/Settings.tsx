@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CHIME_NAMES, CHIME_TONES, EDGES, EDGE_HINTS, EDGE_NAMES, PALETTES, PALETTE_NAMES, demoLevels } from "@/lib/look";
 import { DAILY_CAP_CHOICES, SESSION_LIVE_CAP_SEC, SETTINGS_VOICES, resetSettings, saveSettings, useSettings } from "@/lib/settings";
+import { chime, unlockChimes } from "@/lib/sound/chime";
 import { deleteAll, liveSecToday } from "@/lib/store/db";
 import { downloadNumbers } from "@/lib/store/export";
+import { Edge, useReducedMotion } from "@/components/seam/Edge";
 import { Check } from "@/components/seam/Icons";
 import { TopBar } from "@/components/seam/TopBar";
 import s from "@/components/seam/seam.module.css";
@@ -27,9 +30,36 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint: strin
 }
 
 /**
+ * The session screen in miniature: the partner's field above, the person's own
+ * below (it runs into the section it sits in), and the two edges taking turns
+ * in the chosen colours and style. Decoration: screen readers skip it.
+ */
+function LookPreview() {
+  const reduce = useReducedMotion();
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (reduce) return;
+    const start = performance.now();
+    const id = setInterval(() => setT((performance.now() - start) / 1000), 80);
+    return () => clearInterval(id);
+  }, [reduce]);
+  const [partner, you] = reduce ? [0.6, 0.6] : demoLevels(t);
+  return (
+    <div className={s.lookPreview} aria-hidden>
+      <div className={`${s.partner} ${s.lookPartner}`}>
+        <Edge side="down" level={partner} />
+      </div>
+      <div className={`${s.you} ${s.lookYou}`}>
+        <Edge side="up" level={you} />
+      </div>
+    </div>
+  );
+}
+
+/**
  * Settings, in the same three parts as everything else: your partner (voice,
  * captions, budget mode, the server's key), the warm-up between you (the cost
- * guard), and you (sound, the score, your data).
+ * guard), and you (your look, the chime, the score, your data).
  */
 export function Settings() {
   const settings = useSettings();
@@ -152,12 +182,78 @@ export function Settings() {
             You
           </h2>
           <div className={s.setting}>
+            <h3>Your look</h3>
+            <p className={s.fine}>Pick what feels good to you. It changes how a warm-up looks and sounds, nothing else, and it&apos;s kept on this device.</p>
+            <LookPreview />
+            <fieldset className={s.radios}>
+              <legend className={s.body} style={{ fontWeight: 700, marginBottom: 10 }}>
+                Colours
+              </legend>
+              <div className={s.swatches}>
+                {PALETTES.map((p) => (
+                  <label key={p} className={`${s.radio} ${s.swatch}`} data-palette={p} title={PALETTE_NAMES[p]}>
+                    <input type="radio" name="palette" aria-label={PALETTE_NAMES[p]} checked={settings.palette === p} onChange={() => saveSettings({ palette: p })} />
+                    <span className={s.swatchPartner} aria-hidden>
+                      <Check />
+                    </span>
+                    <span className={s.swatchYours} aria-hidden />
+                  </label>
+                ))}
+              </div>
+              <p className={s.fine} style={{ marginTop: 10 }}>
+                {PALETTE_NAMES[settings.palette]}.
+              </p>
+            </fieldset>
+            <fieldset className={s.radios} style={{ marginTop: 8 }}>
+              <legend className={s.body} style={{ fontWeight: 700, marginBottom: 8 }}>
+                The edge, while someone speaks
+              </legend>
+              <div className={s.discs}>
+                {EDGES.map((e) => (
+                  <label key={e} className={`${s.radio} ${s.disc}`}>
+                    <input type="radio" name="edge" checked={settings.edge === e} onChange={() => saveSettings({ edge: e })} />
+                    {EDGE_NAMES[e]}
+                  </label>
+                ))}
+              </div>
+              <p className={s.fine} style={{ marginTop: 8 }}>
+                {EDGE_HINTS[settings.edge]} With your device&apos;s reduced-motion setting on, the edge only rises and settles.
+              </p>
+            </fieldset>
+          </div>
+          <div className={s.setting}>
             <Toggle label="Round chime" hint="A soft chime at the start, between rounds and at the end. No other sounds." checked={settings.chimes} onChange={(v) => saveSettings({ chimes: v })} />
+            {settings.chimes && (
+              <fieldset className={s.radios}>
+                <legend className={s.srOnly}>The chime&apos;s sound</legend>
+                <div className={s.discs}>
+                  {CHIME_TONES.map((tone) => (
+                    <label key={tone} className={`${s.radio} ${s.disc}`}>
+                      <input
+                        type="radio"
+                        name="chimeTone"
+                        checked={settings.chimeTone === tone}
+                        onChange={() => saveSettings({ chimeTone: tone })}
+                        // A tap is the preview: the chosen sound plays once, also when it's tapped again.
+                        onClick={() => {
+                          unlockChimes();
+                          chime("round", tone);
+                        }}
+                      />
+                      {CHIME_NAMES[tone]}
+                    </label>
+                  ))}
+                </div>
+                <p className={s.fine} style={{ marginTop: 8 }}>
+                  Tap one to hear it.
+                </p>
+              </fieldset>
+            )}
           </div>
           <div className={s.setting}>
             <Toggle
-              label="Save the score for later"
-              hint="Keep the Warm-up score out of sight until your event has started."
+              label="Keep the numbers out of the way"
+              hint="After a warm-up you see your own points and a calm finish. The score, the chart and which points were heard wait until you tap Review, stay off Home, and, with a start time set, stay out of History until your event has started. Turn this off to see them right away."
               checked={settings.hideScore}
               onChange={(v) => saveSettings({ hideScore: v })}
             />
@@ -184,6 +280,10 @@ export function Settings() {
               <li>Short recordings from the drills and number checks, to turn them into text.</li>
               <li>The material you paste, a moment after you paste it, to suggest key points and write the questions.</li>
               <li>Your key points and those questions, as your partner&apos;s instructions during the session.</li>
+              <li>
+                The kind of moment ahead, as one of a few fixed labels (&ldquo;a job interview&rdquo;, &ldquo;a speech or a toast&rdquo;), when a short note or what you said in the
+                chat names one, so the later questions fit. It&apos;s worked out on this device; a short note itself is never sent.
+              </li>
               <li>What you named in a sprint, and what you said in Lock in, as text, for a yes or no on each.</li>
               <li>In budget mode: a recording of each turn, and the recent conversation as text.</li>
             </ul>
@@ -224,9 +324,6 @@ export function Settings() {
               {confirm ? "This removes your sessions, baselines, saved material and settings from this device. It can't be undone." : (done ?? "")}
             </p>
           </div>
-          <p className={s.fine} style={{ paddingTop: 12 }}>
-            Motion follows your device&apos;s reduced-motion setting.
-          </p>
         </div>
       </section>
     </main>

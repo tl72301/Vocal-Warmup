@@ -10,6 +10,7 @@ import { World, FakeContext, FakeStream, deferred, type Deferred, type FakeVoice
 const h = vi.hoisted(() => ({
   world: null as unknown as import("./controller-fakes").World,
   sharpSec: null as number | null,
+  visits: 0,
   // The saved sessions on this device: an update never creates one.
   stored: new Map<string, Record<string, unknown>>(),
   saves: 0,
@@ -117,6 +118,7 @@ vi.mock("@/lib/store/db", async () => {
   const { DEFAULT_THRESHOLDS } = await import("@/lib/scoring/score");
   return {
     thresholdsFor: async () => ({ thresholds: DEFAULT_THRESHOLDS, sharpSec: h.sharpSec, baselineCount: 0 }),
+    sessionCount: async () => h.visits,
     saveSession: async (x: { id: string }) => {
       h.saves++;
       h.stored.set(x.id, { ...x });
@@ -185,6 +187,7 @@ beforeEach(() => {
   w = new World();
   h.world = w;
   h.sharpSec = null;
+  h.visits = 0;
   h.settings = {};
   voices.length = 0;
   speedRuns.length = 0;
@@ -1015,7 +1018,8 @@ describe("Game speed: what the screen shows and what the voice is told", () => {
     await advance(600);
     expect(c.getSnapshot().prompt).toBeNull();
     await advance(800);
-    expect(c.getSnapshot().prompt?.kind).toBe("opener");
+    // Nothing typed, nothing said: the round opens on a question that works on its own.
+    expect(c.getSnapshot().prompt?.kind).toBe("question");
     await c.dispose();
   });
 
@@ -1125,24 +1129,24 @@ describe("Game speed: what the screen shows and what the voice is told", () => {
     await c.dispose();
   });
 
-  it("a planner that fails: general questions, said once on screen", async () => {
+  it("a planner that fails: built-in questions, said once on screen, and the round goes on", async () => {
     const c = await inSession({ material: "Asking the team to move Friday's deadline back one week to finish testing." });
     await advance(150_500);
-    expect(c.getSnapshot().notice).toMatch(/general questions/);
+    expect(c.getSnapshot().notice).toMatch(/built-in questions/);
     // Failed before Game speed, or still out when it began (the material's hash is real async work): either way, said.
     expect(logOf(c).some((x) => x.type === "error" && (x.data?.code === "plan_failed" || x.data?.code === "plan_not_ready"))).toBe(true);
     expect(c.getSnapshot().results).toBeNull();
     await c.dispose();
   });
 
-  it("a planner that answers after Game speed began: the general questions carry on, and the results say so", async () => {
+  it("a planner that answers after Game speed began: the built-in questions carry on, and the results say so", async () => {
     const plan = deferred<unknown>();
     (fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (url: string) =>
       url === "/api/plan" ? plan.promise : { ok: false, json: async () => ({}), arrayBuffer: async () => new ArrayBuffer(0) },
     );
     const c = await inSession({ material: "Asking the team to move Friday's deadline back one week to finish testing." });
     await advance(150_500);
-    expect(c.getSnapshot().notice).toMatch(/general questions/);
+    expect(c.getSnapshot().notice).toMatch(/built-in questions/);
     const before = voices[voices.length - 1].calls.context.length;
     plan.resolve({
       ok: true,
@@ -1204,6 +1208,26 @@ describe("the audio engine stopped by the device (a call, Siri, the lock screen 
     await c.dispose();
   });
 
+  it("a tap on Enable sound while the device still holds the audio leaves the offer up", async () => {
+    const c = await inSession();
+    const ctx = w.contexts[w.contexts.length - 1];
+    const resume = ctx.resume.bind(ctx);
+    ctx.resume = async () => {
+      throw new Error("held");
+    };
+    ctx.state = "interrupted";
+    await advance(2500);
+    expect(c.getSnapshot().soundBlocked).toBe(true);
+    await c.enableSound();
+    expect(c.getSnapshot().soundBlocked).toBe(true);
+    // One stretch without sound in the log, not an "on" in the middle of the call.
+    expect(notes(c).filter((n) => n.sound).map((n) => n.sound)).toEqual(["blocked"]);
+    ctx.resume = resume;
+    await c.enableSound();
+    expect(c.getSnapshot().soundBlocked).toBe(false);
+    await c.dispose();
+  });
+
   it("Enable sound starts an engine a phone call interrupted, not only a suspended one", async () => {
     const c = await inSession();
     const ctx = w.contexts[w.contexts.length - 1];
@@ -1216,6 +1240,163 @@ describe("the audio engine stopped by the device (a call, Siri, the lock screen 
     await c.enableSound();
     expect(ctx.state).toBe("running");
     expect(c.getSnapshot().soundBlocked).toBe(false);
+    await c.dispose();
+  });
+});
+
+/** Everything one voice connection was told, as one text. */
+const told = (v: FakeVoice) => [...v.calls.instruct, ...v.calls.context].join("\n");
+const gameAsk = (c: SessionController) => logOf(c).find((x) => x.type === "game" && x.data?.step === "ask");
+const setNote = (c: SessionController) => logOf(c).find((x) => x.type === "note" && typeof x.data?.set === "string")?.data;
+
+describe("a general warm-up: the later questions fit what is known, and work when nothing is", () => {
+  it("nothing typed, nothing said: no setup is asked for, and Game speed opens on a question that works on its own", async () => {
+    const c = await inSession();
+    // The partner's hello asks what they're getting ready for, as conversation; nothing is required.
+    expect(voices[0].calls.instruct[0]).toMatch(/ask what they're getting ready for/);
+    await advance(150_500);
+    expect(setNote(c)).toMatchObject({ set: "open", cue: "none" });
+    expect(gameAsk(c)?.data).toMatchObject({ kind: "question", text: "Tell me about something you've enjoyed lately." });
+    const v = voices[voices.length - 1];
+    const start = v.calls.instruct.find((t) => t.startsWith("Round: Game speed")) ?? "";
+    expect(start).toMatch(/Nothing is known about what's ahead for them, and nothing needs to be/);
+    // No round is announced and nothing about the app's parts is explained.
+    expect(start).not.toMatch(/time for game speed/i);
+    expect(start).toMatch(/Don't announce a new part or explain what's coming/);
+    // The fresh voice is told it's the same partner, and not to ask what's ahead a second time.
+    expect(v.calls.context[0]).toMatch(/don't greet them again or ask again what they're getting ready for/);
+    expect(v.calls.context[0]).not.toMatch(/Background on what they're preparing for/);
+    await c.dispose();
+  });
+
+  it("a short note that names the kind of moment picks its built-in set: no planning request, and the note itself goes nowhere", async () => {
+    const c = await inSession({ material: "best man speech" });
+    // Too short for the planner: nothing is fetched for it.
+    expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.some(([url]) => url === "/api/plan")).toBe(false);
+    // The partner knows the kind of moment from the start, in the app's own words, and doesn't ask them to repeat it.
+    expect(voices[0].calls.context.join(" ")).toMatch(/Background on what they're preparing for: a speech or a toast/);
+    expect(voices[0].calls.instruct[0]).toMatch(/one easy question about what's ahead/);
+    expect(voices[0].calls.instruct[0]).not.toMatch(/ask what they're getting ready for/);
+    await advance(150_500);
+    expect(setNote(c)).toMatchObject({ set: "speech", cue: "typed" });
+    expect(gameAsk(c)?.data).toMatchObject({ kind: "opener", text: "Say your first line as if everyone just turned to listen." });
+    // A first line isn't timed against a target length.
+    expect(gameAsk(c)?.data?.openerMin).toBeUndefined();
+    for (const v of voices) expect(told(v)).not.toMatch(/best man/i);
+    await c.dispose();
+  });
+
+  it("a note the app can't place still means something is ahead: the general first-sentence prompt, and their words stay here", async () => {
+    const c = await inSession({ material: "my daughter's recital" });
+    expect(voices[0].calls.instruct[0]).toMatch(/ask what they're getting ready for/);
+    await advance(150_500);
+    expect(setNote(c)).toMatchObject({ set: "ahead", cue: "typed" });
+    expect(gameAsk(c)?.data?.text).toMatch(/first sentence you'll actually use/);
+    for (const v of voices) expect(told(v)).not.toMatch(/recital|daughter/i);
+    await c.dispose();
+  });
+
+  it("said only aloud: the kind of moment is read from their own words on the device, and only its fixed label reaches the new voice", async () => {
+    const c = await inSession();
+    voices[0].hear(" I have");
+    voices[0].hear(" a job inter");
+    voices[0].hear("view at Acme in twenty minutes");
+    await advance(150_500);
+    expect(setNote(c)).toMatchObject({ set: "interview", cue: "said" });
+    expect(gameAsk(c)?.data).toMatchObject({ kind: "opener", text: "Tell me a little about yourself." });
+    const v = voices[voices.length - 1];
+    expect(v.calls.context[0]).toMatch(/Background on what they're preparing for: a job interview/);
+    expect(v.calls.instruct.find((t) => t.startsWith("Round: Game speed"))).toMatch(/What's ahead for them: a job interview\. Don't ask them again what it is\./);
+    // The label, never their sentence: nothing is passed on from one voice to the next.
+    expect(told(v)).not.toMatch(/Acme|twenty minutes/);
+    await c.dispose();
+  });
+
+  it("what they said they don't have isn't taken as what's ahead", async () => {
+    const c = await inSession();
+    voices[0].hear("I don't have an interview or anything, I'm just trying this out");
+    await advance(150_500);
+    expect(setNote(c)).toMatchObject({ set: "open", cue: "none" });
+    await c.dispose();
+  });
+
+  it("a start time and nothing else: something is ahead, so the first-sentence prompt", async () => {
+    const c = await inSession({ eventStartsAtMs: Date.now() + 40 * 60_000 });
+    await advance(150_500);
+    expect(setNote(c)).toMatchObject({ set: "ahead", cue: "time" });
+    await c.dispose();
+  });
+
+  it("notes the planner couldn't read in time: the round starts on time on the built-in set the notes point to", async () => {
+    const c = await inSession({ material: "Project update for the platform team on Thursday: the migration is two weeks behind and I need a decision on scope." });
+    await advance(150_500);
+    expect(c.getSnapshot().view?.round?.id).toBe("game");
+    expect(setNote(c)).toMatchObject({ set: "update", cue: "typed" });
+    expect(gameAsk(c)?.data?.text).toBe("Give me the headline you want the team to hear.");
+    expect(c.getSnapshot().notice).toMatch(/built-in questions/);
+    await c.dispose();
+  });
+
+  it("notes the planner read: its questions are used, and no built-in set is chosen", async () => {
+    const bank = { source: "material", context: "Asking the team to move Friday's deadline.", opener: "Start that conversation with the team.", questions: [{ difficulty: "easy", text: "What can we still deliver by Friday?", followUps: [] }], keyPoints: [] };
+    (fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (url: string) =>
+      url === "/api/plan" ? { ok: true, json: async () => ({ bank }) } : { ok: false, json: async () => ({}), arrayBuffer: async () => new ArrayBuffer(0) },
+    );
+    const c = new SessionController();
+    await c.begin(settings({ material: "I need to ask the team to move Friday's deadline back one week to finish testing." }));
+    await vi.waitFor(() => expect(logOf(c).some((x) => x.type === "note" && x.data?.bank === "material")).toBe(true), { timeout: 5000 });
+    userSays();
+    await advance(200);
+    c.ready();
+    await advance(3200 + 150_500);
+    expect(setNote(c)).toBeUndefined();
+    expect(gameAsk(c)?.data).toMatchObject({ kind: "opener", text: "Start that conversation with the team." });
+    // Their own opening may run to several sentences: the voice holds through its pauses.
+    const start = voices[voices.length - 1].calls.instruct.find((t) => t.startsWith("Round: Game speed")) ?? "";
+    expect(start).toMatch(/Stay completely silent while they speak and through their pauses/);
+    await c.dispose();
+  });
+
+  it("two warm-ups in a row on different things: nothing from the first reaches the second", async () => {
+    const first = await inSession({ material: "job interview" });
+    await advance(150_500);
+    expect(setNote(first)).toMatchObject({ set: "interview" });
+    await first.dispose();
+    const from = voices.length;
+    const second = await inSession();
+    await advance(150_500);
+    expect(setNote(second)).toMatchObject({ set: "open", cue: "none" });
+    for (const v of voices.slice(from)) expect(told(v)).not.toMatch(/interview/i);
+    await second.dispose();
+  });
+
+  it("the first prompt changes from one visit to the next", async () => {
+    const texts: unknown[] = [];
+    for (const visits of [0, 1, 2]) {
+      h.visits = visits;
+      const c = await inSession();
+      await advance(150_500);
+      texts.push(gameAsk(c)?.data?.text);
+      await c.dispose();
+    }
+    expect(new Set(texts).size).toBe(3);
+  });
+
+  it("the first thing they say gets a follow-up made from their words; the screen doesn't show words the voice won't say", async () => {
+    const c = await inSession({ material: "wedding toast" });
+    await advance(150_500);
+    const v = voices[voices.length - 1];
+    await answer(await voiceTurn(2), 1.2, 6);
+    const queued = logOf(c).filter((x) => x.type === "game" && x.data?.step === "queue");
+    expect(queued[0]?.data).toMatchObject({ kind: "follow_up", free: true });
+    expect(v.calls.context[v.calls.context.length - 1]).toMatch(/thank them for it in a few words and ask one short follow-up about something specific they just said, in your own words\. If nothing stands out, ask: "What little detail in it makes you smile\?"/);
+    const end = await voiceTurn(2);
+    expect(c.getSnapshot().prompt?.kind).toBe("follow_up");
+    await answer(end, 1.0, 5);
+    // With most of the round left, one second take may be invited; otherwise the next question.
+    const next = logOf(c).filter((x) => x.type === "game" && x.data?.step === "queue")[1];
+    expect(next?.data?.kind).toBe("second_take");
+    expect(v.calls.context[v.calls.context.length - 1]).toMatch(/if it gave you a clear, concrete detail, invite one short second take: ask them to say their first line once more.*never as a correction.*If no clear detail came up, skip the second take and ask: "/);
     await c.dispose();
   });
 });

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { MODES, ROUND_NAMES, type RoundId } from "@/lib/conductor/plan";
+import { shownPrompt } from "@/lib/game/game-speed";
 import type { Snapshot } from "@/lib/session/controller";
 import { Edge, useReducedMotion } from "@/components/seam/Edge";
 import s from "@/components/seam/seam.module.css";
@@ -23,9 +24,10 @@ export const scaled = (px: number) => `min(${px}px, ${((px / 844) * 100).toFixed
 /** The dial in words: for the line under your turn, and for screen readers. */
 export function dialWords(dial: number | null): string {
   if (dial === null) return "Just talk. Nothing to get right.";
+  // About being warm, never about being quick: a beat to think is part of speaking well.
   if (dial < 0.34) return "Warming up.";
-  if (dial < 0.67) return "Getting quicker.";
-  return "Quick and sharp.";
+  if (dial < 0.67) return "Getting warmer.";
+  return "Warmed up.";
 }
 
 const ROUND_LINE: Record<RoundId, string> = {
@@ -201,8 +203,8 @@ export function Live({
             <>
               {/* The app's wording of what the voice is asking (it puts it in its own words); captions, if on, are its actual words. */}
               <p className={s.label}>The question</p>
-              <p className={s.q} data-size={qSize(snap.prompt.text)}>
-                {snap.prompt.text}
+              <p className={s.q} data-size={qSize(shownPrompt(snap.prompt))}>
+                {shownPrompt(snap.prompt)}
               </p>
             </>
           ) : (

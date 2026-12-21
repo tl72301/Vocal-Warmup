@@ -16,6 +16,12 @@ import type { Thresholds } from "@/lib/scoring/score";
  * - The next prompt is handed to the voice silently while the user answers, so
  *   it is ready the moment they finish (no thinking delay). Every second main
  *   question is followed by its pre-planned follow-up ("why?", "a number?").
+ * - A general warm-up's sets follow up sooner and more freely: the first thing
+ *   they say (their first line, or the first question) gets one follow-up, which
+ *   the voice makes from their own words (the planned one is the fallback). If
+ *   that brought out a clear detail and there is room before the round's end,
+ *   the voice may invite one short second take. Once per round, never as a
+ *   correction, and skipped rather than crowding the finish.
  * - An answer that runs past its window (shorter at higher levels) gets a
  *   gentle move-on at the next pause; if they're still going a few seconds
  *   later, the voice cuts in politely. No move-on starts in the round's last
@@ -100,12 +106,28 @@ export const OPENER_GRACE_SEC = 30;
  */
 export const OPENER_MIN_SEC = 20;
 
-export type PromptKind = "opener" | "question" | "follow_up";
+/**
+ * A second take is offered only with at least this much of the round left when it is handed
+ * over: room for the take, one more question after it and the round's wind-down.
+ */
+export const SECOND_TAKE_MIN_LEFT_SEC = 50;
+
+/** `second_take`: the voice may invite one more go at the first thing they said; `text` is the question it asks otherwise. */
+export type PromptKind = "opener" | "question" | "follow_up" | "second_take";
 
 export interface Prompt {
   kind: PromptKind;
   text: string;
   level: number;
+  /** A follow-up the voice makes from what they just said; `text` is only its fallback. */
+  free?: boolean;
+  /** For a second take: what it would be of, as the voice is told. */
+  takeOf?: string;
+}
+
+/** What the screen can say about a prompt: its text, unless the voice chooses the words. */
+export function shownPrompt(p: Prompt): string {
+  return p.free || p.kind === "second_take" ? "Your partner picks up on what you just said." : p.text;
 }
 
 export type GameStep =
@@ -195,6 +217,10 @@ export class GameSpeed {
   private spokeFrom: number | null = null;
   /** When the question now waiting was handed to the voice. */
   private queuedAt = -Infinity;
+  /** The round's first follow-up (to the first thing they said): a second take can only follow this one. */
+  private firstFollowUp: Prompt | null = null;
+  /** Seconds left in the round at the last tick, if the app said. */
+  private roundLeft: number | null = null;
 
   constructor(readonly opts: GameOptions) {}
 
@@ -298,7 +324,7 @@ export class GameSpeed {
     this.nudgedFor = null;
     const t = this.opts.thresholds;
     const answering = this.current?.prompt;
-    const isQuestion = answering?.kind === "question" || answering?.kind === "follow_up";
+    const isQuestion = answering?.kind === "question" || answering?.kind === "follow_up" || answering?.kind === "second_take";
     if (isQuestion && seconds !== null && seconds <= fastSec(t)) this.comfort = Math.max(this.comfort, answering!.level);
     if (seconds === null) {
       // Not known to be fast or slow: it earns nothing and costs nothing.
@@ -317,18 +343,31 @@ export class GameSpeed {
     }
     const sharp = this.opts.sharpSec;
     this.sharpStreak = sharp !== null && seconds !== null && seconds <= sharp ? this.sharpStreak + 1 : 0;
-    if (this.current?.prompt.kind === "question") this.mainAnswered++;
+    if (this.current?.prompt.kind === "question" || this.current?.prompt.kind === "second_take") this.mainAnswered++;
     // Ready the next prompt now, so there is no thinking delay when they finish.
     // After a hard question comes an easier one (no follow-up digging deeper); the landing has no follow-ups.
     const hard = isQuestion && answering!.level >= HARD_LEVEL;
+    const bank = this.opts.bank;
+    const free = !!bank.freeFollowUps;
+    // The first thing they say gets a follow-up in a general set: their first line, or (with none) the first question.
+    const afterOpener = free && this.current?.prompt.kind === "opener" && this.firstFollowUp === null && !this.landing ? bank.openerFollowUp : undefined;
+    const turn = free && !this.opener ? 1 : 0;
     const followUp =
-      !hard && !this.landing && this.current?.prompt.kind === "question" && this.mainAnswered % 2 === 0 && (seconds ?? 0) < t.tSlow
+      afterOpener ??
+      (!hard && !this.landing && this.current?.prompt.kind === "question" && this.mainAnswered % 2 === turn && (seconds ?? 0) < t.tSlow
         ? this.current.question?.followUps.find((f) => !this.used.has(f))
-        : undefined;
+        : undefined);
     if (followUp) this.used.add(followUp);
-    const next = followUp
-      ? { prompt: { kind: "follow_up" as const, text: followUp, level: this.level }, question: null }
+    // One second take, after that first follow-up, when the round has room for it and for a question after.
+    const take =
+      !followUp && !!bank.takeOf && this.firstFollowUp !== null && this.current?.prompt === this.firstFollowUp && !this.landing && (this.roundLeft ?? 0) >= SECOND_TAKE_MIN_LEFT_SEC;
+    const next: { prompt: Prompt; question: BankQuestion | null } = followUp
+      ? { prompt: { kind: "follow_up", text: followUp, level: this.level, ...(free ? { free: true } : {}) }, question: null }
       : this.next(false, hard ? Math.min(this.level, answering!.level - 1) : this.level);
+    // Only the follow-up to the very first thing they said can lead to a second take.
+    if (followUp && free && this.firstFollowUp === null && (afterOpener !== undefined || this.mainAnswered === 1)) this.firstFollowUp = next.prompt;
+    // The question picked is what the voice asks if no clear detail came up.
+    if (take) next.prompt = { ...next.prompt, kind: "second_take", takeOf: bank.takeOf };
     this.queued = next;
     this.queuedAt = now;
     this.asked.push(next.prompt);
@@ -354,6 +393,7 @@ export class GameSpeed {
     if (this.startedAt === null) return [];
     const out: GameStep[] = [];
     this.lastTickAt = i.now;
+    this.roundLeft = i.roundLeftSec ?? null;
     if (i.userSpeaking) this.lastUserSpeech = i.now;
     if (i.aiSpeaking) this.lastAiSpeech = i.now;
     // The voice's turns (a sound as long as a turn, by its exact length once it ends), and what the user has said since.

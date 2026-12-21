@@ -102,7 +102,9 @@ describe("the numbers-file checker", () => {
     const r = checkSession(s);
     expect(codes(r.asRan)).toEqual(expect.arrayContaining(["opening_cut_in", "opening_moved_on"]));
     expect(r.today.filter((x) => x.severity === "problem")).toEqual([]);
-    expect(r.notes.find((x) => x.code === "partner_in_opening")?.text).toMatch(/12 s into your opening/);
+    // The partner spoke after a 4 s pause and they waited for it to finish: by its sounds the opening ended there.
+    // The session still protects what came next (no cut-in today), since it can't know they were done.
+    expect(r.notes.find((x) => x.code === "opening")?.text).toMatch(/your opening ran 8 s; the partner spoke 4\.0 s after you stopped/);
   });
 
   it("a pause mid-opening, a cut-in too close to the end, then silence before Lock in; today's code is clean", () => {

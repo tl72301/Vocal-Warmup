@@ -6,6 +6,8 @@
  * 1–5 (rule 2: the model never produces a number).
  */
 
+import type { QuestionSet } from "./cue";
+
 export const DIFFICULTY = ["warmup", "easy", "medium", "hard", "stretch"] as const;
 export type Difficulty = (typeof DIFFICULTY)[number];
 export const levelOf = (d: Difficulty) => DIFFICULTY.indexOf(d) + 1;
@@ -27,6 +29,19 @@ export interface QuestionBank {
   questions: BankQuestion[];
   /** Three key points suggested from the material (the user confirms or edits them). */
   keyPoints: string[];
+  /** A general warm-up's built-in set (a fixed label, chosen on the device: lib/plan/cue.ts). */
+  set?: QuestionSet;
+  /**
+   * What the opener asks for: a first line (a sentence or two: the voice answers when they stop)
+   * or a whole opening (the voice holds through their pauses). Unset: by the mode.
+   */
+  openerStyle?: "line" | "full";
+  /** The follow-up to the opener when nothing in it stands out (the voice is asked to pick up on their words first). */
+  openerFollowUp?: string;
+  /** What a second take would be of, as the voice is told ("their first line"). Unset: no second take is offered. */
+  takeOf?: string;
+  /** Follow-ups pick up on what they said, with the planned one as the fallback, and the first question gets one. */
+  freeFollowUps?: boolean;
 }
 
 /** Pick the next question: the requested level, nearest level if that one is used up. */

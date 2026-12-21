@@ -8,7 +8,8 @@ import { calendarReminderOk, downloadIcs, linkedEventAt, parseSessionLink, warmu
 import { MAX_MATERIAL_CHARS_CLIENT, emptyDraft, hasWarmedUpBefore, loadSetup, saveSetup, type Draft } from "@/lib/plan/setup-store";
 import { MAX_AHEAD_MS, parseTimeEntry, quickStartAt, timeEntryProblem } from "@/lib/time-entry";
 import { MIN_MATERIAL_CHARS, getBank, hasMaterial, materialState } from "@/lib/plan/client";
-import { loadSettings } from "@/lib/settings";
+import { SET_LABEL, SET_NAME, situationOf } from "@/lib/plan/cue";
+import { loadSettings, useSettings } from "@/lib/settings";
 import { bestsFor, visibleNow } from "@/lib/store/db";
 import { Arrow, Check } from "@/components/seam/Icons";
 import { TopBar } from "@/components/seam/TopBar";
@@ -26,8 +27,22 @@ const MATERIAL_PLACEHOLDER: Record<Mode, string> = {
   interview: "For example, the job post or a few notes about the role.",
   exam: "For example, your notes, the syllabus or a list of topics.",
   presentation: "For example, your outline, your notes or a draft.",
-  quick: "For example, a line or two about what's coming up.",
+  quick: "For example, “best man speech”, or a line or two about what's coming up.",
 };
+
+/**
+ * What Home says under a note too short to write questions from. In a general warm-up a few words
+ * still count: they pick a built-in set on this device, and only the kind of moment is passed on.
+ */
+function shortNoteLine(mode: Mode, material: string): string {
+  const more = MIN_MATERIAL_CHARS - material.trim().length;
+  if (mode !== "quick") return `Too short to write questions from yet: ${more} more characters, like who it's with or what you want from it. Nothing is sent until then; start now and you get general questions.`;
+  const kind = situationOf(material);
+  const picked = kind
+    ? `It picks the built-in ${SET_NAME[kind]} questions, and your partner is told only that it's ${SET_LABEL[kind]}.`
+    : "It gets the built-in questions about what's ahead.";
+  return `A short note stays on this device. ${picked} With ${more} more characters, like who it's with or what you want from it, the questions are written from your note instead, which sends it to OpenAI.`;
+}
 
 /** What happens in each round, in plain words, for the plan on Home. */
 const ROUND_HELP: Record<RoundId, string> = {
@@ -39,6 +54,10 @@ const ROUND_HELP: Record<RoundId, string> = {
   check2: "The same digit check again, to compare with the first.",
   rest: "Quiet time, the same length as a warm-up, to compare against.",
 };
+
+/** A general warm-up's questions fit what's ahead only if that's known; they work either way. */
+const roundHelp = (id: RoundId, mode: Mode): string =>
+  id === "game" && mode === "quick" ? "A few questions that fit what's ahead, if you've said what it is, and easy open ones if you haven't. They build, then ease off." : ROUND_HELP[id];
 
 const POINT_HINT: Record<Mode, string> = {
   interview: "What should they remember about you?",
@@ -162,6 +181,8 @@ export function Setup({
   const readSoon = useRef(false);
   const [readNow, setReadNow] = useState(0);
   const [best, setBest] = useState<{ warmup: number | null; count: number } | null>(null);
+  // Numbers stay out of the way unless Settings says to show them (the default keeps them behind a tap).
+  const { hideScore } = useSettings();
   const [loaded, setLoaded] = useState(false);
 
   // Material and key points are kept for this visit only (never on a server).
@@ -317,8 +338,9 @@ export function Setup({
 
   // The calendar entry's reminder is the warm-up's start: once that has passed, a reminder would arrive too late.
   const canCalendar = eventMs !== null && !passed && calendarReminderOk(length, eventMs, now, { proof });
+  // Home is where a warm-up starts, not where one is reviewed: with numbers kept out of the way, no score is quoted here.
   const bestLine =
-    best === null
+    best === null || hideScore
       ? ""
       : best.warmup === null
         ? "Your score is only ever compared with your own earlier warm-ups, never with anyone else."
@@ -480,7 +502,11 @@ export function Setup({
               <span className={s.q}>
                 What should the questions be about? <span className={s.optional}>Optional</span>
               </span>
-              <span className={s.body}>Paste anything: notes, an outline, a job post, a syllabus. Your partner&apos;s questions come from it.</span>
+              <span className={s.body}>
+                {mode === "quick"
+                  ? "A few words are enough, or paste anything: notes, an outline, a job post. Your partner's later questions come from it."
+                  : "Paste anything: notes, an outline, a job post, a syllabus. Your partner's questions come from it."}
+              </span>
               <span className={s.fine}>What you paste goes to OpenAI a moment later, to suggest key points and write the questions. It isn&apos;t kept on a server; the questions are kept on this device, so the same material isn&apos;t sent twice.</span>
               <textarea
                 className={s.material}
@@ -496,9 +522,7 @@ export function Setup({
                 rows={4}
               />
               <span className={s.fine} aria-live="polite">
-                {materialState(material) === "short"
-                  ? `Too short to write questions from yet: ${MIN_MATERIAL_CHARS - material.trim().length} more characters, like who it's with or what you want from it. Nothing is sent until then; start now and you get general questions.`
-                  : "Leave it empty and you get good general questions."}
+                {materialState(material) === "short" ? shortNoteLine(mode, material) : "Leave it empty and you get good general questions."}
               </span>
             </label>
           </div>
@@ -537,7 +561,7 @@ export function Setup({
                   <li key={r.id}>
                     <b>{ROUND_NAMES[r.id]}</b>
                     <span className={s.num}>{clock(r.durationSec)}</span>
-                    {!returning && <p>{ROUND_HELP[r.id]}</p>}
+                    {!returning && <p>{roundHelp(r.id, mode)}</p>}
                   </li>
                 ))}
               </ol>
@@ -547,7 +571,7 @@ export function Setup({
                   <ul className={s.plainList}>
                     {plan.rounds.map((r) => (
                       <li key={r.id}>
-                        <strong>{ROUND_NAMES[r.id]}:</strong> {ROUND_HELP[r.id]}
+                        <strong>{ROUND_NAMES[r.id]}:</strong> {roundHelp(r.id, mode)}
                       </li>
                     ))}
                   </ul>
@@ -555,7 +579,9 @@ export function Setup({
               ) : (
                 promisesScore(plan) && (
                   <p className={s.body} style={{ marginBottom: 12 }}>
-                    At the end you get a Warm-up score for how quickly and smoothly you answered, once you&apos;ve answered a few questions. The app works it out from timing, never the AI.
+                    {hideScore
+                      ? "Nothing here is graded. If you like numbers, the timing from your warm-up waits behind a tap at the end; the app works it out, never the AI."
+                      : "At the end you get a Warm-up score for how quickly and smoothly you answered, once you've answered a few questions. The app works it out from timing, never the AI."}
                   </p>
                 )
               )}

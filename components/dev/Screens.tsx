@@ -48,6 +48,6 @@ export function Screens() {
   const snap = f.snap;
   if (snap.stage === "preflight") return <Preflight snap={snap} onReady={noop} onCancel={noop} />;
   if (snap.stage === "countdown") return <Countdown snap={snap} />;
-  if (snap.stage === "summary") return <Summary snap={snap} onAgain={noop} onExtra={noop} />;
+  if (snap.stage === "summary") return <Summary key={keys[Math.min(i, keys.length - 1)]} snap={snap} onAgain={noop} onExtra={noop} reviewed={!!f.reviewed} />;
   return <Live snap={snap} onPause={noop} onResume={noop} onSkip={noop} onEnd={noop} onWrapUp={noop} />;
 }

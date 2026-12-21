@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { MIN_EXTRA_SEC, MIN_FULL_SESSION_SEC, MODES, END_BEFORE_EVENT_SEC } from "@/lib/conductor/plan";
 import { KEY_POINT_LABEL, keyPointState } from "@/lib/drills/points";
 import { useSettings } from "@/lib/settings";
-import { answersFromLog, openerFromLog } from "@/lib/scoring/from-log";
+import { answersFromLog, heardSecFromLog, openerFromLog } from "@/lib/scoring/from-log";
 import { PART_NAMES, missingParts, partialParts } from "@/lib/scoring/score";
 import { updateSession } from "@/lib/store/db";
 import { downloadNumbers } from "@/lib/store/export";
@@ -24,20 +24,31 @@ const SUBS = [
 
 /** A minute or so for the mic check and the countdown before another warm-up. */
 const SETUP_SEC = 60;
+/**
+ * Less speech than this heard in a whole session whose spoken rounds ran: the microphone
+ * may not have picked them up. Only then does the screen mention the microphone.
+ */
+const HEARD_MIN_SEC = 2;
 
 /**
- * The scorecard. In order: how much time is left before the event, a headline
- * that fits what ran, the person's own points (what they take in with them) and a
- * calm way to leave; then the analytics: the Warm-up score, the pause before
- * each answer drawn as a closing zip, the sub-scores and drill counts. With the
- * score saved for later, all of the analytics wait with it (proof mode's number
- * checks don't: they were asked for). Never red, never "poor". The Warm-up gain
- * isn't shown: it compares small talk with real questions, so it leaned
- * negative after good warm-ups. It is still computed and in "Download my numbers".
+ * The end of a warm-up. What everyone sees: how much time is left before the
+ * event, a headline that fits what ran, their own points as reminders, and a
+ * calm way to leave. Nothing here is a verdict.
+ *
+ * The measurements (the Warm-up score, the pause before each answer drawn as a
+ * closing zip, the sub-scores, the opening's length, drill counts and which
+ * points Lock in heard) wait behind "Review this warm-up": a tap by someone who
+ * wants them, with or without a start time. Settings can show them right away
+ * instead. Nothing that waits is given away by what doesn't: no number in the
+ * headline, no list of missed points, no offer that only a low score brings.
+ * Proof mode's number checks don't wait: they were asked for. Never red, never
+ * "poor". The Warm-up gain isn't shown: it compares small talk with real
+ * questions, so it leaned negative after good warm-ups. It is still computed
+ * and in "Download my numbers".
  */
-export function Summary({ snap, onAgain, onExtra }: { snap: Snapshot; onAgain: () => void; onExtra: () => void }) {
+export function Summary({ snap, onAgain, onExtra, reviewed = false }: { snap: Snapshot; onAgain: () => void; onExtra: () => void; /** Open with the measurements showing (the screen gallery). */ reviewed?: boolean }) {
   const settings = useSettings();
-  const [reveal, setReveal] = useState(false);
+  const [reveal, setReveal] = useState(reviewed);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     // The event's start can pass while this screen is open, or while the tab is in the background.
@@ -67,10 +78,11 @@ export function Summary({ snap, onAgain, onExtra }: { snap: Snapshot; onAgain: (
   const toEvent = r.eventStartsAtMs === null ? Infinity : (r.eventStartsAtMs - END_BEFORE_EVENT_SEC * 1000 - now) / 1000;
   const extraFits = toEvent >= MIN_EXTRA_SEC;
   const againFits = toEvent >= MIN_FULL_SESSION_SEC + SETUP_SEC;
-  // Settings: keep the score (and everything that would give it away) out of sight until the event has started.
-  const hidden = card.warmup !== null && settings.hideScore && !reveal && r.eventStartsAtMs !== null && now < r.eventStartsAtMs;
-  // The offer is only made for a score under 50, so it waits until the score is shown.
-  const offerExtra = !hidden && card.warmup !== null && card.warmup < 50 && extraFits && !extra;
+  // Settings (on by default): the measurements wait until they ask for them, whether or not an event is ahead.
+  const hidden = settings.hideScore && !reveal;
+  const beforeEvent = r.eventStartsAtMs !== null && now < r.eventStartsAtMs;
+  // Offered to anyone with the time for it, whatever was measured: an offer made only after a low score would give the score away.
+  const offerExtra = !rest && !tooLate && !lockInOnly && !extra && extraFits && ran(["speed", "game"]);
   const showNow = () => {
     setReveal(true);
     // History and Home show it from now on, too.
@@ -81,12 +93,19 @@ export function Summary({ snap, onAgain, onExtra }: { snap: Snapshot; onAgain: (
   // Flow from pauses alone: the words weren't transcribed this time.
   const partial = partialParts(r.mode, card).length > 0;
   const answers = zipAnswers(r);
-  const analytics = !rest && !tooLate && !lockInOnly && !hidden;
+  const measured = !rest && !tooLate && !lockInOnly;
+  const analytics = measured && !hidden;
+  // Which points Lock in heard is a measurement too: it waits with the rest.
+  const pointsChecked = !rest && r.keyPoints.length > 0 && r.keyPointsCheck !== "none";
+  // Something is there to review: a score or the reason there isn't one, timings, drill counts, or the points check.
+  const reviewable = !tooLate && !rest && (pointsChecked || (measured && (ran(["game", "speed"]) || answers.length > 0)));
+  // Signal evidence, not a guess: spoken rounds ran and next to nothing was heard from the microphone.
+  const unheard = !rest && !tooLate && ran(["loosen", "game", "lockin"]) && r.ranSec >= 60 && !r.log.some((e) => e.type === "response_start") && heardSecFromLog(r.log) < HEARD_MIN_SEC;
   const digits = (n: number | null) => (n === null ? "not measured" : n === 0 ? "none right" : `${n} digits`);
   // Why a sub-score is empty: its round didn't run, or it ran and nothing was measured.
   const why = (sub: (typeof SUBS)[number]) => (!ran(sub.from) ? "Not part of this session" : "Not measured this time");
   // The opening's length, as information: it isn't part of the score.
-  const opening = rest ? null : openerFromLog(r.log);
+  const opening = rest ? null : openerFromLog(r.log, r.mode);
   const quick = answers.filter((a) => a.round === "speed").map((a) => a.sec);
   const stored = r.saveState === "saved" || r.saveState === "saving";
 
@@ -101,41 +120,46 @@ export function Summary({ snap, onAgain, onExtra }: { snap: Snapshot; onAgain: (
   } else if (lockInOnly) {
     headline = "You've said it out loud.";
     lead = r.keyPoints.length ? "That was the short version of a warm-up. Your points are below: take them in with you." : "That was the short version of a warm-up. Go in and say it the way you just did.";
+  } else if (unheard) {
+    headline = "Thanks for warming up.";
+    lead = "Almost nothing reached the app from your microphone this time. If you were talking, check it before your next warm-up.";
   } else if (extra) {
     headline = "Two more minutes, done.";
-    lead = quick.length
-      ? `${quick.length} quick ${quick.length === 1 ? "answer" : "answers"}; you usually started in about ${median(quick).toFixed(1)} s.`
-      : "Nothing was measured in those two minutes. If you were talking, check that your microphone is working.";
-  } else if (card.warmup !== null) {
-    headline = "You're warmed up.";
-    lead = r.keyPoints.length ? "Your points are below. Take one last look before you go in." : "Take a breath before you go in.";
-  } else {
+    lead = "A little more quick talking, and you're set. Take a breath.";
+  } else if (early) {
+    // Their call, and no verdict on it: whatever they did was out loud, which is the point.
     headline = "Thanks for warming up.";
-    lead = !ran(["game"])
-      ? early || wrapped
-        ? "You finished before Game speed, where the score comes from, so there's no score this time."
-        : "There's no score this time: it comes from Game speed, which didn't run in this session."
-      : early
-        ? "You ended during Game speed, before there were three answers to measure, so there's no score this time."
-        : // A true measurement failure: Game speed ran its course and still too little was heard.
-          "Game speed ran, but fewer than three of your answers could be measured, so there's no score this time. That usually means the microphone didn't pick you up clearly: check it before your next warm-up.";
+    lead = r.keyPoints.length ? "You stopped early, and you've been talking out loud all the same. Your points are below." : "You stopped early, and you've been talking out loud all the same. Take a breath.";
+  } else {
+    // The same close whatever was measured: the measurements are for those who ask.
+    headline = "You're warmed up.";
+    const goIn = r.eventStartsAtMs !== null || r.mode !== "quick";
+    lead = r.keyPoints.length ? `Your points are below. Take one last look${goIn ? " before you go in" : ""}.` : goIn ? "Take a breath before you go in." : "Take a breath. You're good to go.";
   }
 
+  // Why there's no Warm-up score, for someone who asked to see the measurements: what was and wasn't measured, never a guess at fault.
+  const noScore =
+    card.warmup !== null || !measured || extra
+      ? null
+      : !ran(["game"])
+        ? "There's no Warm-up score this time: it comes from the questions after the drills, and this warm-up ended before them."
+        : "There's no Warm-up score this time: it needs three measured answers after your opening, and this warm-up had fewer. Longer answers mean fewer of them, and that's fine.";
+
+  // Their own reminders, always in sight. Which ones Lock in heard is shown only once they review.
+  const marks = pointsChecked && !hidden;
   const points = !rest && r.keyPoints.length > 0 && (
     <div className={s.section}>
-      <h2 className={s.label}>{lockInOnly || r.keyPointsCheck !== "none" ? "What you meant to land" : "Your points"}</h2>
+      <h2 className={s.label}>{lockInOnly || marks ? "What you meant to land" : "Your points"}</h2>
       <ul className={s.keyPoints} aria-label="Key points">
         {r.keyPoints.map((k) => {
-          const state = r.keyPointsCheck === "none" ? null : keyPointState(k.said, r.keyPointsCheck);
+          const state = !marks ? null : keyPointState(k.said, r.keyPointsCheck);
           return (
             <li key={k.point} data-state={state ?? "plain"}>
               {state ? (
                 <span className={s.tickBox} data-done={state === "heard"} data-state={state} aria-hidden>
                   <Check />
                 </span>
-              ) : (
-                <span aria-hidden />
-              )}
+              ) : null}
               <span>
                 {k.point}
                 {state && <span className={s.pointState}>{KEY_POINT_LABEL[state]}</span>}
@@ -144,15 +168,17 @@ export function Summary({ snap, onAgain, onExtra }: { snap: Snapshot; onAgain: (
           );
         })}
       </ul>
-      <p className={s.fine} style={{ marginTop: 8 }} aria-live="polite">
-        {r.keyPointsCheck === "checking"
-          ? "Checking which of your points Lock in heard…"
-          : r.keyPointsCheck === "unavailable"
-            ? "These couldn't be checked this time. That says nothing about what you said."
-            : r.keyPointsCheck === "checked"
-              ? "Checked against what you said in Lock in, by an automatic yes/no check."
-              : ""}
-      </p>
+      {marks && (
+        <p className={s.fine} style={{ marginTop: 8 }} aria-live="polite">
+          {r.keyPointsCheck === "checking"
+            ? "Checking which of your points Lock in heard…"
+            : r.keyPointsCheck === "unavailable"
+              ? "These couldn't be checked this time. That says nothing about what you said."
+              : r.keyPointsCheck === "checked"
+                ? "Checked against what you said in Lock in, by an automatic yes/no check. A point said in other words can be missed."
+                : ""}
+        </p>
+      )}
     </div>
   );
 
@@ -190,24 +216,40 @@ export function Summary({ snap, onAgain, onExtra }: { snap: Snapshot; onAgain: (
         <div className={s.col}>
           {analytics && answers.length > 1 && (
             <p className={s.fine} style={{ paddingTop: 12 }}>
-              The pause before each answer, first at the top. The narrower the light, the sooner you started.
+              The pause before each answer, first at the top. The narrower the light, the sooner you started. A beat to think isn&apos;t a worse answer: this is timing, nothing more.
+            </p>
+          )}
+
+          {hidden && reviewable && (
+            <div className={s.section} data-review>
+              <p className={s.body}>
+                {beforeEvent
+                  ? stored
+                    ? `The numbers from this warm-up are saved for after your ${eventWord}.`
+                    : `The numbers from this warm-up are held back until your ${eventWord} starts. They're only on this screen.`
+                  : "The numbers from this warm-up are here if you want them. There's no need to look."}
+              </p>
+              <button className={s.text} style={{ paddingLeft: 0 }} onClick={showNow}>
+                {beforeEvent ? "Review them now" : "Review this warm-up"}
+              </button>
+            </div>
+          )}
+
+          {analytics && noScore && (
+            <p className={s.body} style={{ marginTop: 22 }}>
+              {noScore}
+            </p>
+          )}
+
+          {analytics && extra && quick.length > 0 && (
+            <p className={s.body} style={{ marginTop: 22 }}>
+              <span className={s.num}>{quick.length}</span> quick {quick.length === 1 ? "answer" : "answers"}; you usually started in about <span className={s.num}>{median(quick).toFixed(1)}</span> s.
             </p>
           )}
 
           {card.warmup !== null &&
             !extra &&
-            (hidden ? (
-              <div className={s.section}>
-                <p className={s.body}>
-                  {stored
-                    ? `Your Warm-up score and how it was measured are saved for after your ${eventWord}.`
-                    : `Your Warm-up score and how it was measured are held back until your ${eventWord} starts. They're only on this screen.`}
-                </p>
-                <button className={s.text} style={{ paddingLeft: 0 }} onClick={showNow}>
-                  Show it now
-                </button>
-              </div>
-            ) : (
+            (hidden ? null : (
               <div className={s.scoreRow} style={{ marginTop: 22 }}>
                 <b>{card.warmup}</b>
                 <p>
@@ -321,5 +363,8 @@ function median(xs: number[]): number {
 /** Each measured answer with the round it came from. */
 function zipAnswers(r: SessionResults): ZipAnswer[] {
   // The same answers the score uses: measured in real time, without "mm-hm" carry-ons, number checks or anything said while paused.
-  return answersFromLog(r.log, r.thresholds).map((a) => ({ sec: a.responseSec, round: a.round }));
+  // The opening isn't one of them: it is theirs to begin when they're ready.
+  return answersFromLog(r.log, r.thresholds, r.mode)
+    .filter((a) => !a.opening)
+    .map((a) => ({ sec: a.responseSec, round: a.round }));
 }

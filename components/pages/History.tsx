@@ -181,7 +181,9 @@ export function History() {
 function SessionRow({ x, hidden, onShow }: { x: StoredSession; hidden: boolean; onShow: () => void }) {
   const d = new Date(x.startedAt);
   const when = d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) + ", " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const answers = answersFromLog(x.log, x.thresholds).map((a) => ({ sec: a.responseSec, round: a.round }));
+  const answers = answersFromLog(x.log, x.thresholds, x.mode)
+    .filter((a) => !a.opening)
+    .map((a) => ({ sec: a.responseSec, round: a.round }));
   const mins = Math.max(1, Math.round(x.ranSec / 60));
   const rest = x.kind === "rest";
   const span = (n: number | null) => (n === null ? "–" : String(n));

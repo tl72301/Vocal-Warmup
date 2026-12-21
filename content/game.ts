@@ -1,4 +1,5 @@
 import type { Mode } from "@/lib/conductor/plan";
+import type { QuestionSet } from "@/lib/plan/cue";
 import type { BankQuestion, Difficulty, QuestionBank } from "@/lib/plan/types";
 
 /**
@@ -63,7 +64,7 @@ const PRESENTATION: BankQuestion[] = [
 ];
 
 /**
- * General questions, for any moment. Loosen up has already asked what it is, so none asks
+ * Something is ahead, and the app can't tell what kind. Loosen up has already asked what it is, so none asks
  * for the situation again. Same-level questions are asked in this order: after their
  * first sentence (the opener), a question they're likely to hear, then one easy takeaway.
  * No question asks for a number: not every moment deals in them.
@@ -97,11 +98,211 @@ const OPENERS: Record<Mode, string> = {
 const BANKS: Record<Mode, BankQuestion[]> = { interview: INTERVIEW, exam: EXAM, presentation: PRESENTATION, quick: QUICK };
 
 export function builtinBank(mode: Mode): QuestionBank {
+  // The general mode's built-in questions depend on what is known: with nothing known yet, something is assumed ahead.
+  if (mode === "quick") return generalBank("ahead");
   return {
     source: "builtin",
     context: "",
     opener: OPENERS[mode],
     questions: BANKS[mode],
     keyPoints: [],
+  };
+}
+
+/* ---------- A general warm-up's sets: the later questions fit what is known, and work when nothing is ---------- */
+
+/** A speech or a toast: a wedding, a farewell, a thank-you. Nothing here assumes which. */
+const SPEECH: BankQuestion[] = [
+  q("easy", "What's the one story you'll definitely tell?", "What's the best moment in it?"),
+  q("easy", "How do you want people to feel when you finish?", "Which line gets them there?"),
+  q("easy", "What's the one thing you most want to say to them?", "Say it in one line."),
+  q("warmup", "Who's it for?", "What are they like?"),
+  q("warmup", "Who'll be in the room?", "Who do you most want to reach?"),
+  q("warmup", "What mood are you going for?", "What will help you set it?"),
+  q("medium", "How does it end? Say your last line.", "What do you want to happen right after?"),
+  q("medium", "What's a line you're looking forward to saying?", "Why that one?"),
+  q("medium", "Where will you pause and let something land?", "What comes right after it?"),
+  q("hard", "If you had half the time, what would you keep?", "And what goes first?"),
+  q("hard", "Which part are you least sure of?", "How could you make it simpler?"),
+  q("stretch", "Sum the whole thing up in one sentence.", "Now in five words?"),
+  q("stretch", "If you lost your place, how would you pick it back up?", "Which line gets you back in?"),
+];
+
+/** An update to a team: a stand-up, a status report, a project review. */
+const UPDATE: BankQuestion[] = [
+  q("easy", "Where do things stand right now, in a sentence or two?", "What's changed since they last heard?"),
+  q("easy", "What's the one thing they should remember?", "Say it in one line."),
+  q("easy", "What happens next on it?", "Who's doing that?"),
+  q("warmup", "Who's in the room for this?", "Who most needs to hear it?"),
+  q("warmup", "What's gone well since last time?", "What made that work?"),
+  q("warmup", "What's the next milestone?", "What has to happen before it?"),
+  q("medium", "What's the biggest risk right now?", "What are you doing about it?"),
+  q("medium", "What decision do you need today?", "What happens if it waits?"),
+  q("medium", "What question are you expecting?", "How will you answer it?"),
+  q("hard", "If someone asks why it's taking this long, what do you say?", "And what would speed it up?"),
+  q("hard", "What would you cut if you had to?", "Why that?"),
+  q("stretch", "If they push back on what you're asking for, what's your answer?", "What's the one thing you'd hold firm on?"),
+  q("stretch", "How will you know it worked?", "When will you know?"),
+];
+
+/** A conversation that matters: asking for something, giving feedback, clearing the air. */
+const CONVERSATION: BankQuestion[] = [
+  q("easy", "What's the one thing you need them to hear?", "Say it in one line."),
+  q("easy", "What do you want to come out of it?", "What would be a good first step?"),
+  q("easy", "What's an example you can point to?", "How will you put it?"),
+  q("warmup", "Who's it with?", "How do things usually go between you?"),
+  q("warmup", "What do you appreciate about them?", "How could you say that to them?"),
+  q("warmup", "What tone do you want it to have?", "What will help you set it?"),
+  q("medium", "What do you think they'll say first?", "How will you answer?"),
+  q("medium", "What matters to them here?", "How can you show you've heard that?"),
+  q("medium", "What are you willing to give on?", "And what isn't on the table?"),
+  q("hard", "What's the hardest thing you have to say? Say it the way you'd like to.", "Could it be one sentence shorter?"),
+  q("hard", "If it gets tense, what will you say to slow things down?", "What helps you stay steady?"),
+  q("stretch", "If they say no, what's your next line?", "What would you ask for instead?"),
+  q("stretch", "How will you close the conversation?", "What do you want them to remember?"),
+];
+
+/** An exam on a subject the app knows nothing about: every prompt is about their subject, in their words. */
+const ORAL: BankQuestion[] = [
+  q("easy", "Explain one key idea as if to a friend.", "What's an example?"),
+  q("easy", "What's a question you'd love to get?", "Give me the first two sentences of your answer."),
+  q("easy", "Which two ideas are easy to mix up?", "How do you tell them apart?"),
+  q("warmup", "Which part of the subject do you know best?", "What makes it click for you?"),
+  q("warmup", "What's a term from it you could define right now?", "Use it in a sentence."),
+  q("warmup", "What's the first thing you'd tell someone new to the subject?", "Why start there?"),
+  q("medium", "Pick a topic you find harder and explain what you do know.", "Which piece would you look up?"),
+  q("medium", "How do two of the main ideas connect?", "Where does that show up?"),
+  q("medium", "What's a common mistake in this subject?", "How do you avoid it?"),
+  q("hard", "What question are you hoping doesn't come up? Start answering it anyway.", "What's the first step?"),
+  q("hard", "Apply one idea to a real example.", "What would change the answer?"),
+  q("stretch", "If the examiner asks why that matters, what do you say?", "Who would see it differently?"),
+  q("stretch", "Where does one of those ideas stop working?", "What takes over there?"),
+];
+
+/**
+ * Nothing is known about what's ahead, and nothing needs to be: questions that are easy to
+ * start on, get them thinking as they speak, and work for anyone on any day. Each of the
+ * first three can open the round.
+ */
+const OPEN: BankQuestion[] = [
+  q("easy", "Tell me about something you've enjoyed lately.", "What would make me want to try it?"),
+  q("easy", "Tell me about a place you like going.", "What would I notice first?"),
+  q("easy", "What's something you could happily explain to anyone?", "Give me the one-minute version."),
+  q("warmup", "What's been the best part of your week so far?", "What made it good?"),
+  q("warmup", "What's a small thing that reliably makes your day better?", "When did you find that out?"),
+  q("warmup", "What's something you're looking forward to?", "What's the best part of it?"),
+  q("medium", "What's one thing you'd like to say well today?", "Say it the way you'd like it to come out."),
+  q("medium", "What's something you've changed your mind about?", "What changed it?"),
+  q("medium", "Describe someone you admire, without saying their name.", "What have you picked up from them?"),
+  q("hard", "What's an opinion you'd happily defend?", "What's the best argument against it?"),
+  q("hard", "Explain something you know well to someone who's never heard of it.", "What do people usually get wrong about it?"),
+  q("stretch", "Make the case for something you think is underrated.", "What would win over a sceptic?"),
+  q("stretch", "If you had one minute with a room full of people, what would you tell them?", "Which line would they remember?"),
+];
+
+interface GeneralSet {
+  /** Ways to ask for the first thing they'll say; one is used per visit. Empty: the round opens on a question. */
+  firsts: string[];
+  /** A first line, or a whole opening the voice holds for. */
+  style: "line" | "full";
+  /** The follow-up to it when nothing they said stands out. */
+  followUp: string;
+  /** What a second take would be of, as the voice is told. */
+  takeOf: string;
+  questions: BankQuestion[];
+}
+
+const GENERAL: Record<QuestionSet, GeneralSet> = {
+  interview: {
+    firsts: ["Tell me a little about yourself.", "Let's start the way these usually do: tell me a little about yourself.", "Walk me through who you are, in a minute or less."],
+    style: "full",
+    followUp: "What's one example that shows that?",
+    takeOf: "the first sentence or two of their introduction",
+    questions: INTERVIEW,
+  },
+  speech: {
+    firsts: ["Say your first line as if everyone just turned to listen.", "The room's gone quiet and they're all looking at you: say your first line.", "Everyone's just turned to you. What's your first line?"],
+    style: "line",
+    followUp: "What little detail in it makes you smile?",
+    takeOf: "their first line",
+    questions: SPEECH,
+  },
+  talk: {
+    firsts: ["Let's hear your opening line, as if the room just went quiet.", "You're on: say the first thing the room will hear.", "The room's just gone quiet. Give me your opening line."],
+    style: "line",
+    followUp: "What do you want them thinking right after that?",
+    takeOf: "their opening line",
+    questions: PRESENTATION,
+  },
+  update: {
+    firsts: ["Give me the headline you want the team to hear.", "Start with the headline: what should the team hear first?", "One line first: what's the headline of your update?"],
+    style: "line",
+    followUp: "What do you need from them?",
+    takeOf: "their headline",
+    questions: UPDATE,
+  },
+  conversation: {
+    firsts: ["How would you open the conversation?", "Say the first thing you'll say when you sit down together.", "How do you want to start it? Say your first line."],
+    style: "line",
+    followUp: "What would you like to happen next?",
+    takeOf: "their opening words",
+    questions: CONVERSATION,
+  },
+  exam: {
+    firsts: ["Explain the idea you most expect to come up, in a few sentences.", "Start with the big one: explain the idea you most expect to be asked about.", "Pick the topic you know best and explain it in a few sentences."],
+    style: "full",
+    followUp: "What's an example of that?",
+    takeOf: "that explanation, in one or two sentences",
+    questions: ORAL,
+  },
+  ahead: {
+    // Each works without memory of the chat before it: the live voice can be a fresh one after the drills.
+    firsts: [
+      "Let's hear the first sentence you'll actually use when this starts, just as you'll say it.",
+      "Say the first thing you'll actually say when it starts, just as you'll say it.",
+      "Picture the moment it starts: what's the first sentence you'll actually use?",
+    ],
+    style: "line",
+    followUp: "What do you want them to think right after that?",
+    takeOf: "their first sentence",
+    questions: QUICK,
+  },
+  open: { firsts: [], style: "line", followUp: "", takeOf: "what they told you about first, in a sentence or two", questions: OPEN },
+};
+
+/** The same questions, with each level's group turned by `visit`: a different one comes first each time. */
+function turned(questions: BankQuestion[], visit: number): BankQuestion[] {
+  const out: BankQuestion[] = [];
+  const seen = new Set<Difficulty>();
+  // Groups keep the order they have in the set (the easy ones first: the round starts there).
+  for (const x of questions) {
+    if (seen.has(x.difficulty)) continue;
+    seen.add(x.difficulty);
+    const group = questions.filter((y) => y.difficulty === x.difficulty);
+    const by = ((visit % group.length) + group.length) % group.length;
+    out.push(...group.slice(by), ...group.slice(0, by));
+  }
+  return out;
+}
+
+/**
+ * A general warm-up's built-in bank for what is known (lib/plan/cue.ts). `visit` (how many
+ * warm-ups this device has kept) varies the first prompt and the order within a level, so
+ * the same person doesn't start on the same words every time.
+ */
+export function generalBank(set: QuestionSet, visit = 0): QuestionBank {
+  const g = GENERAL[set];
+  const v = Math.max(0, Math.floor(visit));
+  return {
+    source: "builtin",
+    context: "",
+    opener: g.firsts.length ? g.firsts[v % g.firsts.length] : "",
+    questions: turned(g.questions, v),
+    keyPoints: [],
+    set,
+    openerStyle: g.style,
+    ...(g.followUp ? { openerFollowUp: g.followUp } : {}),
+    takeOf: g.takeOf,
+    freeFollowUps: true,
   };
 }

@@ -56,6 +56,8 @@ export class MockAdapter implements VoiceAdapter {
   /** In Lock in: reflect their answer back, end on "You're ready.", then stay quiet. */
   private lockIn = false;
   private readonly messy = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("partner") === "messy";
+  /** `?heard=`: what a test says the person said first (the stand-in has no speech recognition). Reported once, as their words. */
+  private heard = typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("heard") ?? "") : "";
 
   constructor(
     private readonly h: VoiceAdapterHandlers = {},
@@ -117,6 +119,10 @@ export class MockAdapter implements VoiceAdapter {
     ) {
       this.userWasSpeaking = false;
       this.turns++;
+      if (this.heard) {
+        this.h.onTranscript?.("user", this.heard, true);
+        this.heard = "";
+      }
       if (this.wrapping) {
         this.wrapping = false;
         this.silentUntilInstructed = true;
@@ -169,7 +175,18 @@ export class MockAdapter implements VoiceAdapter {
     if (this.messy && this.tails++ % 2 === 0) this.later((sec + 0.35) * 1000, () => this.speak(0.45, " Ready?"));
   }
 
+  /**
+   * For tests: everything this stand-in is told, in order, so a test can check what would reach
+   * a voice (and what never does). It stays in the page.
+   */
+  private told(how: "instruct" | "say" | "context", text: string): void {
+    if (typeof window === "undefined") return;
+    const w = window as unknown as { __vocalWarmupTold?: { how: string; text: string }[] };
+    (w.__vocalWarmupTold ??= []).push({ how, text });
+  }
+
   instruct(text: string, opts?: { speak?: boolean }): void {
+    this.told("instruct", text);
     this.silentUntilInstructed = false;
     this.wrapping = false;
     // What they said before this instruction isn't an answer to it.
@@ -179,11 +196,13 @@ export class MockAdapter implements VoiceAdapter {
   }
 
   sayExactly(text: string): void {
+    this.told("say", text);
     // About 14 characters a second, like a calm speaking voice.
     this.later(1000, () => this.speak(Math.max(1.5, text.length / 14), ` ${text}`));
   }
 
   addContext(text?: string): void {
+    if (text) this.told("context", text);
     if (text?.startsWith("This part is about to end")) this.wrapping = true;
   }
 
@@ -202,6 +221,8 @@ export class MockAdapter implements VoiceAdapter {
   async resumePlayback(): Promise<boolean> {
     if (!this.audio) return false;
     try {
+      // This voice is made in its own audio context: a device that stopped the audio stopped it too.
+      if (this.ctx && this.ctx.state !== "running" && this.ctx.state !== "closed") await this.ctx.resume();
       await this.audio.play();
       return true;
     } catch {

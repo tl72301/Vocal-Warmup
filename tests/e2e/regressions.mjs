@@ -203,7 +203,7 @@ try {
     await ctx.close();
   }
 
-  // 3. A short topic in "Something else": say plainly that it's too short to be used.
+  // 3. A short note in "Something else": it stays on the device and picks a built-in set; say so plainly.
   if (only.includes("material")) {
     const { page, ctx, calls } = await newPage(browser, server.base);
     await page.goto(`${server.base}/?voice=mock`, { waitUntil: "load" });
@@ -221,12 +221,12 @@ try {
     const exact = await say("Asking my boss for a raise next Tuesday!".slice(0, 40));
     out.material = {
       blank: /general questions/i.test(blank) && !/A few more words/i.test(blank),
-      short: /A few more words|too short/i.test(short) && /general questions/i.test(short),
+      short: /A short note stays on this device/i.test(short) && /built-in conversation questions/i.test(short) && /told only that it's a conversation that matters to them/i.test(short) && /more characters/i.test(short),
       atMinimum: !/A few more words/i.test(exact),
       planCalls: calls.check.length,
     };
     check("blank material: general questions, no nag", out.material.blank);
-    check("a 26-character topic: says it's too short to be used and what runs if started now", out.material.short);
+    check("a 26-character note: stays on the device, and the screen says which built-in questions it picks and what the partner is told", out.material.short);
     check("exactly 40 characters counts as material", out.material.atMinimum);
     await ctx.close();
   }
@@ -293,12 +293,14 @@ try {
       atScorecard: atCard,
       hiddenOnCard: /saved for after/i.test(card),
       warmup: result?.scorecard?.warmup ?? null,
-      offerWhileHidden: /saved for after/i.test(card) && (await page.getByRole("button", { name: /Two more minutes/ }).count()) > 0,
+      // Nothing measured is on the card before a review: no score, no marks on their points; the points themselves are.
+      leaks: /Warm-up score|Not heard this time|\bHeard\b|Your opening ran/.test(card),
+      pointsShown: /The plan ships on time/.test(card) && /The team is ready/.test(card),
     };
     await page.screenshot({ path: join(shots, "regression-scorecard-saved.png"), fullPage: true });
-    check("the under-50 offer doesn't give a hidden score's range away", !out.saved.offerWhileHidden, `warmup=${out.saved.warmup}`);
+    check("before a review the card shows no score and no marks on the points; the points are in sight", !out.saved.leaks && out.saved.pointsShown, `warmup=${out.saved.warmup}`);
     check("the session is on the device as soon as the scorecard shows", Array.isArray(atCard) && atCard.length === 1, JSON.stringify(atCard));
-    check("the scorecard keeps the score for later (start time set, setting on by default)", out.saved.hiddenOnCard);
+    check("the card keeps the numbers for after the event (start time set, setting on by default)", out.saved.hiddenOnCard);
     // Straight to History, as a user would.
     await page.getByRole("link", { name: "History" }).click();
     await page.waitForTimeout(1500);

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { CHIME_TONES, DEFAULT_CHIME_TONE, DEFAULT_EDGE, DEFAULT_PALETTE, EDGES, SETTINGS_KEY, isPalette, type ChimeTone, type EdgeStyle, type Palette } from "@/lib/look";
 
 /**
  * Settings, kept on this device (localStorage). Small, readable, and safe to
@@ -14,6 +15,12 @@ export interface Settings {
   captions: boolean;
   /** The soft chime at the start, between rounds and at the end. */
   chimes: boolean;
+  /** What the chime sounds like. */
+  chimeTone: ChimeTone;
+  /** The colours of the two fields and the band between them. */
+  palette: Palette;
+  /** How the edge of a field moves while its owner speaks. */
+  edge: EdgeStyle;
   /**
    * Keep the Warm-up score out of sight until the event has started (only when a start time was
    * given). On by default: a number minutes before the event can
@@ -28,13 +35,23 @@ export interface Settings {
   proof: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { voice: "marin", captions: false, chimes: true, hideScore: true, dailyCapMin: 60, budget: false, proof: false };
+export const DEFAULT_SETTINGS: Settings = {
+  voice: "marin",
+  captions: false,
+  chimes: true,
+  chimeTone: DEFAULT_CHIME_TONE,
+  palette: DEFAULT_PALETTE,
+  edge: DEFAULT_EDGE,
+  hideScore: true,
+  dailyCapMin: 60,
+  budget: false,
+  proof: false,
+};
 export const DAILY_CAP_CHOICES = [20, 40, 60, 120] as const;
 /** A hard cap of 18 live minutes in one session. */
 export const SESSION_LIVE_CAP_SEC = 18 * 60;
 
-// Keeps the name from before the rename to Vocal Warmup: a new key would lose saved settings.
-const KEY = "on-deck:settings";
+const KEY = SETTINGS_KEY;
 const listeners = new Set<() => void>();
 let cache: Settings | null = null;
 
@@ -44,6 +61,9 @@ export function sanitize(v: unknown): Settings {
     voice: (SETTINGS_VOICES as readonly unknown[]).includes(o.voice) ? (o.voice as SettingsVoice) : DEFAULT_SETTINGS.voice,
     captions: typeof o.captions === "boolean" ? o.captions : DEFAULT_SETTINGS.captions,
     chimes: typeof o.chimes === "boolean" ? o.chimes : DEFAULT_SETTINGS.chimes,
+    chimeTone: (CHIME_TONES as readonly unknown[]).includes(o.chimeTone) ? (o.chimeTone as ChimeTone) : DEFAULT_SETTINGS.chimeTone,
+    palette: isPalette(o.palette) ? o.palette : DEFAULT_SETTINGS.palette,
+    edge: (EDGES as readonly unknown[]).includes(o.edge) ? (o.edge as EdgeStyle) : DEFAULT_SETTINGS.edge,
     hideScore: typeof o.hideScore === "boolean" ? o.hideScore : DEFAULT_SETTINGS.hideScore,
     dailyCapMin: typeof o.dailyCapMin === "number" && o.dailyCapMin >= 5 && o.dailyCapMin <= 600 ? Math.round(o.dailyCapMin) : DEFAULT_SETTINGS.dailyCapMin,
     budget: typeof o.budget === "boolean" ? o.budget : DEFAULT_SETTINGS.budget,

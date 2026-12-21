@@ -24,6 +24,11 @@ import type { Mode, RoundId } from "@/lib/conductor/plan";
  *   voice); its length is shown as information.
  * - Recall's full marks moved from 8 to 15 items in 30 s (real sprints were
  *   14 and 16; everything scored 100).
+ * Changed in SCORE_VERSION 3:
+ * - Game speed's opening, what carries it on and a false start before it are
+ *   not scored answers (the scorecard counted the opening as one of the three
+ *   answers a score needs, where the checker counted the answers after it).
+ *   The scale and the formula are unchanged.
  * Warm-up gain ((Speed+Flow)/2 in Game speed minus the same in round 1) is
  * still computed for the numbers export, and not shown.
  * Flow without word counts (no transcript) is partial: its number is kept, and the
@@ -31,7 +36,7 @@ import type { Mode, RoundId } from "@/lib/conductor/plan";
  */
 
 /** Bumped when scores stop being comparable with older stored ones. */
-export const SCORE_VERSION = 2;
+export const SCORE_VERSION = 3;
 /** Fewer Game speed answers than this: no Speed, no Flow, no Warm-up score. */
 export const MIN_SCORED_ANSWERS = 3;
 
@@ -83,6 +88,8 @@ export interface Answer {
   spanSec?: number;
   /** Silences longer than the threshold inside the answer. */
   longPauses: number;
+  /** Part of Game speed's opening (the opening, what carried it on, a false start): never scored. */
+  opening?: boolean;
 }
 
 export interface Sprint {
@@ -188,7 +195,8 @@ export function scoreSession(input: ScoreInput): Scorecard {
   const t = input.thresholds ?? DEFAULT_THRESHOLDS;
   // Lab sessions and older logs have no rounds: score all their answers.
   const hasRounds = input.answers.some((a) => a.round !== null);
-  const final = hasRounds ? input.answers.filter((a) => FINAL_ROUNDS.includes(a.round)) : input.answers;
+  // The opening is theirs to give, however long they take to begin it: only the answers after it count.
+  const final = (hasRounds ? input.answers.filter((a) => FINAL_ROUNDS.includes(a.round)) : input.answers).filter((a) => !a.opening);
   const first = input.answers.filter((a) => a.round === "loosen");
 
   const med = median(final.map((a) => a.responseSec));
@@ -255,7 +263,7 @@ export const isComplete = (mode: Mode, card: Pick<Scorecard, "warmup" | "sub" | 
 
 /** The live dial: Speed and Flow over the last three answers, 0–1. Never shown as a number. */
 export function dialValue(answers: Answer[], t: Thresholds = DEFAULT_THRESHOLDS): number | null {
-  const last = answers.slice(-3);
+  const last = answers.filter((a) => !a.opening).slice(-3);
   if (!last.length) return null;
   const v = speedFlow(last, t);
   return v === null ? null : v / 100;

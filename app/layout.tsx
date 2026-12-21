@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { LookSync } from "@/components/seam/LookSync";
+import { lookBootScript } from "@/lib/look";
 import "./globals.css";
 
 // Schibsted Grotesk (SIL Open Font License 1.1), self-hosted so the build never waits on a font server.
@@ -27,8 +29,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${schibsted.variable} ${GeistSans.variable} ${GeistMono.variable}`}>
-      <body>{children}</body>
+    // The palette attribute is set by the head script before React wakes up, so the two may differ here.
+    <html lang="en" className={`${schibsted.variable} ${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: lookBootScript() }} />
+      </head>
+      <body>
+        <LookSync />
+        {children}
+      </body>
     </html>
   );
 }

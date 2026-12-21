@@ -216,7 +216,7 @@ export interface SpeechDetectorOptions {
   mergeGapSec: number;
   /** Look back no further than this for a soft start. */
   maxLookBackSec: number;
-  /** A soft-start burst needs at least this much foreground energy... */
+  /** A soft-start burst needs to stand out (on the continuing margin) at least this long... */
   minBurstSec: number;
   /** ...must peak this far above the background (background talk never does)... */
   burstPeakMarginDb: number;
@@ -225,6 +225,9 @@ export interface SpeechDetectorOptions {
   /** ...and at least this Silero probability somewhere inside it. */
   burstMinProb: number;
 }
+
+/** How much of a 10 ms energy frame must lie inside a VAD frame to count toward it. */
+const MIN_OVERLAP_SEC = 0.0005;
 
 export const DEFAULT_SPEECH_DETECTOR: SpeechDetectorOptions = {
   positiveThreshold: 0.5,
@@ -360,13 +363,18 @@ export class SpeechDetector {
     }
   }
 
-  /** Loudest 10 ms energy inside a VAD frame, dB. */
+  /**
+   * Loudest 10 ms energy inside a VAD frame, dB. An energy frame is inside when
+   * at least half a millisecond of it is: the two kinds of frame share a clock
+   * and their edges meet exactly every 160 ms, where a frame that only touches
+   * the VAD frame would otherwise be in or out on floating-point noise.
+   */
   private frameDb(t: number): number {
     let best = -200;
     for (let i = this.energy.length - 1; i >= 0; i--) {
       const f = this.energy[i];
-      if (f.t + ENERGY_FRAME_SEC <= t) break;
-      if (f.t < t + VAD_FRAME_SEC) best = Math.max(best, toDb(f.mic));
+      if (f.t + ENERGY_FRAME_SEC - MIN_OVERLAP_SEC <= t) break;
+      if (f.t + MIN_OVERLAP_SEC < t + VAD_FRAME_SEC) best = Math.max(best, toDb(f.mic));
     }
     return best;
   }
@@ -470,7 +478,12 @@ export class SpeechDetector {
       const endJ = j;
       const startJ = walkBack(j);
       const burst = frames.slice(startJ, endJ + 1);
-      const fgSec = burst.filter((f) => toDb(f.mic) > fg).length * ENERGY_FRAME_SEC;
+      // How long the burst stood out, on the margin that continuing speech needs: its rising and
+      // falling edges are part of it. A first syllable of 100 ms in noise is confirmed by itself
+      // only when three VAD frames happen to fall on its loudest 60–70 ms; when they don't, it has
+      // to be recognised here, and its edges were being left out of its length. The peak below still
+      // has to clear the full margin, which talk in the background doesn't.
+      const fgSec = burst.filter((f) => toDb(f.mic) > fg - o.continueHysteresisDb).length * ENERGY_FRAME_SEC;
       const peak = Math.max(...burst.map((f) => toDb(f.mic)));
       const p = this.maxProb(frames[startJ].t, frames[endJ].t + ENERGY_FRAME_SEC);
       if (fgSec < o.minBurstSec || p < o.burstMinProb || peak < this.backgroundDb() + o.burstPeakMarginDb) break;

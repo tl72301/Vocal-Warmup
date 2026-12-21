@@ -1,6 +1,7 @@
 import { ANSWER_WINDOW_SEC, CUT_IN_AFTER_SEC, FREEZE_SEC, LAST_QUESTION_SEC, OPENER_GRACE_SEC, OPENER_MIN_SEC, START_LEVEL } from "@/lib/game/game-speed";
 import { loggedDecisions, openerWindowFor, replayDecisions, type Decisions } from "./replay";
-import { factsOf, roundAt, turnsOf, type ExportedSession, type Facts, type NumbersFile, type Round, type Sound, type Turn } from "./session";
+import { factsOf, openingsOf, roundAt, turnsOf, type ExportedSession, type Facts, type NumbersFile, type Round, type RoundOpening, type Sound, type Turn } from "./session";
+import { inOpening } from "@/lib/drills/opening";
 import { LOCKIN_STALL_SEC, REPLY_MAX_SEC, UNANSWERED_SEC } from "@/lib/session/wind-down";
 
 /**
@@ -101,12 +102,16 @@ function askedLevel(d: Decisions, t: number): number {
 }
 
 /**
- * The opening in a Game speed round that began with one: from the user's
- * first speech after the partner asked for it, through any turn the partner
- * took before it had a fair run (the window's lower bound, or 20 s), to the
- * last speech before the partner's first turn after that.
+ * What the session protects as the opening in a Game speed round that began
+ * with one: from the user's first speech after the partner asked for it,
+ * through any turn the partner took before it had a fair run (the window's
+ * lower bound, or 20 s), to the last speech before the partner's first turn
+ * after that. Generous on purpose, like the session itself: nothing in it may
+ * be cut into or moved on. It is not the opening's length: a short opening and
+ * the replies after it all fall inside it. The opening as measured is read by
+ * openingsOf (lib/check/session.ts), for the scorecard and the score alike.
  */
-export function openingIn(s: ExportedSession, f: Facts, r: Round): { from: number; to: number; early: Turn[]; ended: boolean } | null {
+export function protectedStretch(s: ExportedSession, f: Facts, r: Round): { from: number; to: number; early: Turn[]; ended: boolean } | null {
   if (r.resumed) return null;
   const ask = s.timeline.find((e) => e.type === "game" && e.data?.step === "ask" && e.t >= r.start - 0.5 && e.t < r.end);
   if (ask?.data?.kind !== "opener") return null;
@@ -143,12 +148,13 @@ export function decisionFindings(s: ExportedSession, f: Facts, d: Decisions): Fi
   const out: Finding[] = [];
   const turns = turnsOf(f);
   const prompts = turns.filter((x) => x.prompt);
-  const opening = new Map<Round, ReturnType<typeof openingIn>>();
+  const opening = new Map<Round, ReturnType<typeof protectedStretch>>();
+  const measured = openingsOf(s.timeline, f, s.mode);
 
   // Game speed: the opening and the long answers.
   for (const r of f.rounds.filter((x) => x.id === "game")) {
     const inRound = prompts.filter((p) => p.start >= r.start - 0.5 && p.start < r.end);
-    const o = openingIn(s, f, r);
+    const o = protectedStretch(s, f, r);
     opening.set(r, o);
     // Resumed mid-opening: carried on (today's code), or a new question asked over it.
     const before = f.rounds[f.rounds.indexOf(r) - 1];
@@ -260,16 +266,39 @@ export function decisionFindings(s: ExportedSession, f: Facts, d: Decisions): Fi
 
   // Enough Game speed answers for a Warm-up score (across a pause, too).
   for (const r of f.rounds.filter((x) => x.id === "game" && !x.resumed)) {
-    const o = opening.get(r);
+    // The same answers the score counts: the opening, what carried it on and a false start before it aren't among them.
+    const o = measured.find((x) => x.round === r)?.read ?? null;
     let end = r.end;
     for (let i = f.rounds.indexOf(r) + 1; i < f.rounds.length && f.rounds[i].id === "game" && f.rounds[i].resumed; i++) end = f.rounds[i].end;
     const answers = d.responses.filter((x) => {
-      const t = f.clock.toWall(x.onset);
-      return t >= r.start && t < end && !x.backchannel && x.seconds < FREEZE_SEC && !(o && Math.abs(o.from - t) < 0.05);
+      const t = f.sessionTime(x.onset);
+      return t >= r.start && t < end && !x.backchannel && x.seconds < FREEZE_SEC && !inOpening(o, t);
     });
     if (answers.length < 3) out.push({ severity: "note", code: "few_answers", t: r.start, text: `Game speed: ${answers.length} answer${answers.length === 1 ? "" : "s"} measured after the opening (a Warm-up score needs 3).` });
   }
   return out.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+}
+
+/** The opening as measured: its length, and every partner turn taken while it was still going. */
+function openingNotes(f: Facts, x: RoundOpening): Finding[] {
+  const o = x.read.opening;
+  if (!o) return [];
+  const out: Finding[] = [];
+  const how = (pause: number | null) => (pause === null ? "over you" : `after a ${pause.toFixed(1)} s pause`);
+  // Paused and carried on: both halves. Interrupted by the partner: said in its own note.
+  const halves = o.paused && o.parts.length >= 2 ? ` (${secs(o.parts[0].end - o.parts[0].start)} before the pause and ${secs(o.seconds - (o.parts[0].end - o.parts[0].start))} after it)` : "";
+  const ended =
+    o.endedBy === "partner" && o.closing
+      ? `; the partner spoke ${o.closing.afterPauseSec === null ? "over its end" : `${o.closing.afterPauseSec.toFixed(1)} s after you stopped`}`
+      : o.endedBy === "pause"
+        ? "; a pause ended it"
+        : o.endedBy === "round"
+          ? "; the round ended with it"
+          : "";
+  out.push({ severity: "note", code: "opening", t: o.from, text: `${where(f, o.from)}: your opening ran ${secs(o.seconds)}${halves}${ended}.` });
+  for (const p of o.interruptions)
+    out.push({ severity: "note", code: "partner_in_opening", t: p.turn.start, text: `${where(f, p.turn.start)}: the partner spoke ${secs(p.intoSec)} into your opening (${how(p.afterPauseSec)}) and you carried on with it.` });
+  return out;
 }
 
 /** Findings about the session itself: its timing, clock, room and partner. */
@@ -292,23 +321,7 @@ export function sessionNotes(s: ExportedSession, f: Facts): Finding[] {
     out.push({ severity: "note", code: "closing_cut", t: closing.t, text: `${where(f, closing.t)}: the closing line came while the partner was mid-sentence.` });
   const ducks = s.timeline.filter((e) => e.type === "note" && e.data?.bargeInDuck === true);
   if (ducks.length) out.push({ severity: "note", code: "barge_mute", t: ducks[0].t, text: `The partner was muted on this device ${ducks.length} time${ducks.length === 1 ? "" : "s"} because you seemed to talk over it, first at ${where(f, ducks[0].t)}.` });
-  for (const r of f.rounds.filter((x) => x.id === "game")) {
-    const o = openingIn(s, f, r);
-    // Carried on after a pause: both halves.
-    const n = f.rounds[f.rounds.indexOf(r) + 1];
-    const carried =
-      o && !o.ended && n?.id === "game" && n.resumed && s.timeline.some((e) => e.type === "game" && e.data?.step === "ask" && e.data?.carryOn === true && Math.abs(e.t - n.start) < 0.5)
-        ? carriedOn(f, n, turnsOf(f).filter((p) => p.prompt && p.start >= n.start - 0.5 && p.start < n.end))
-        : null;
-    if (o && carried) out.push({ severity: "note", code: "opening", t: o.from, text: `${where(f, o.from)}: your opening ran ${secs(o.to - o.from)} before the pause and ${secs(carried.to - carried.from)} after it.` });
-    else if (o) out.push({ severity: "note", code: "opening", t: o.from, text: `${where(f, o.from)}: your opening ran ${secs(o.to - o.from)}.` });
-    for (const p of o?.early ?? []) {
-      const before = f.user.filter((u) => u.start < p.start);
-      const lastEnd = before.length ? Math.max(...before.map((u) => u.end)) : p.start;
-      const how = lastEnd > p.start ? "over you" : `after a ${(p.start - lastEnd).toFixed(1)} s pause`;
-      out.push({ severity: "note", code: "partner_in_opening", t: p.start, text: `${where(f, p.start)}: the partner spoke ${secs(p.start - o!.from)} into your opening (${how}).` });
-    }
-  }
+  for (const x of openingsOf(s.timeline, f, s.mode)) out.push(...openingNotes(f, x));
   // Long silences from the partner after the user finished, in the rounds it talks in.
   let shown = 0;
   for (const u of f.user) {

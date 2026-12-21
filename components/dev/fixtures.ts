@@ -143,7 +143,8 @@ function results(over: Partial<SessionResults> = {}): SessionResults {
 
 const Q = { kind: "question" as const, text: "What would you cut if the pilot had shown no change in meeting hours?", level: 4 };
 
-export const FIXTURES: Record<string, { title: string; snap: Snapshot }> = {
+/** `reviewed`: the scorecard opens with its measurements showing, as after a tap on Review. */
+export const FIXTURES: Record<string, { title: string; snap: Snapshot; reviewed?: boolean }> = {
   "preflight-listening": { title: "Mic check: listening", snap: { ...base, stage: "preflight", heardYou: false, voiceReady: false, micLevel: 0.12 } },
   "preflight-ready": { title: "Mic check: ready", snap: { ...base, stage: "preflight", micLevel: 0.62, userSpeaking: true } },
   countdown: { title: "Countdown", snap: { ...base, stage: "countdown", view: view(-1, 0, { phase: "countdown", countdownSec: 2.4, sessionRemainingSec: null }) } },
@@ -179,8 +180,43 @@ export const FIXTURES: Record<string, { title: string; snap: Snapshot }> = {
   },
   "live-paused": { title: "Paused", snap: { ...base, view: view(2, 0.3, { paused: true }), dial: 0.5, prompt: Q } },
   closing: { title: "Closing: the fields meet", snap: { ...base, stage: "closing", view: view(3, 1, { phase: "closing" }), dial: 0.9, aiSpeaking: true, aiLevel: 0.6, closingLine: "That's time. You're warmed up and ready. Go give a great talk." } },
-  summary: { title: "Scorecard", snap: { ...base, stage: "summary", view: view(3, 1), results: results() } },
-  "summary-saved": { title: "Scorecard: the score saved until the event has started", snap: { ...base, stage: "summary", view: view(3, 1), results: results({ eventStartsAtMs: Date.UTC(2099, 0, 1) }) } },
+  summary: { title: "The end of a warm-up: their points and a calm exit; the numbers wait for a tap", snap: { ...base, stage: "summary", view: view(3, 1), results: results() } },
+  "summary-reviewed": { title: "Scorecard, reviewed: the score, the chart and which points were heard", reviewed: true, snap: { ...base, stage: "summary", view: view(3, 1), results: results() } },
+  // The same warm-up with lower numbers: before a review the two screens must read the same.
+  "summary-low": {
+    title: "The end of a warm-up with lower numbers: the same screen until reviewed",
+    snap: {
+      ...base,
+      stage: "summary",
+      view: view(3, 1),
+      results: results({
+        scorecard: { warmup: 41, gain: -3, sub: { speed: 38, flow: 44, recall: 40, opener: 88 }, weights: { speed: 0.29, flow: 0.57, recall: 0.14, opener: 0 }, medianResponseSec: 2.9, paceWpm: 118, answersScored: 5 },
+        sprints: [{ category: "kitchen tools", count: 5, durationSec: 30 }],
+        keyPoints: [
+          { point: "Status meetings repeat the dashboards", said: false },
+          { point: "The pilot cut meeting hours by 40%", said: false },
+          { point: "Approve a one-quarter rollout", said: true },
+        ],
+      }),
+    },
+  },
+  "summary-unheard": {
+    title: "The end of a warm-up where next to nothing reached the app from the microphone",
+    snap: {
+      ...base,
+      stage: "summary",
+      view: view(3, 1),
+      results: results({
+        log: [],
+        responseStarts: [],
+        sprints: [],
+        scorecard: { warmup: null, gain: null, sub: { speed: null, flow: null, recall: null, opener: null }, weights: { speed: 0.29, flow: 0.57, recall: 0.14, opener: 0 }, medianResponseSec: null, paceWpm: null, answersScored: 0 },
+        keyPoints: [],
+        keyPointsCheck: "none",
+      }),
+    },
+  },
+  "summary-saved": { title: "The end of a warm-up before the event: the numbers saved for after it", snap: { ...base, stage: "summary", view: view(3, 1), results: results({ eventStartsAtMs: Date.UTC(2099, 0, 1) }) } },
   "summary-unscored": {
     title: "Scorecard: ended early, nothing in Game speed or Lock in measured",
     snap: {
@@ -231,7 +267,8 @@ export const FIXTURES: Record<string, { title: string; snap: Snapshot }> = {
     },
   },
   "summary-unmeasured": {
-    title: "Scorecard: Game speed ran its course, but too little was heard to score",
+    title: "Scorecard, reviewed: fewer than three answers after the opening, so no score (and no blame)",
+    reviewed: true,
     snap: {
       ...base,
       stage: "summary",
@@ -246,7 +283,8 @@ export const FIXTURES: Record<string, { title: string; snap: Snapshot }> = {
     },
   },
   "summary-extra": {
-    title: "Scorecard: two more minutes of speed round",
+    title: "Scorecard, reviewed: two more minutes of speed round",
+    reviewed: true,
     snap: {
       ...base,
       stage: "summary",
@@ -273,7 +311,8 @@ export const FIXTURES: Record<string, { title: string; snap: Snapshot }> = {
     snap: { ...base, stage: "summary", view: view(3, 1), results: results({ saveState: "failed" }) },
   },
   "summary-checking": {
-    title: "Scorecard: the key points still being checked",
+    title: "Scorecard, reviewed: the key points still being checked",
+    reviewed: true,
     snap: {
       ...base,
       stage: "summary",
@@ -282,7 +321,8 @@ export const FIXTURES: Record<string, { title: string; snap: Snapshot }> = {
     },
   },
   "summary-check-failed": {
-    title: "Scorecard: the key-point check couldn't be reached",
+    title: "Scorecard, reviewed: the key-point check couldn't be reached",
+    reviewed: true,
     snap: {
       ...base,
       stage: "summary",
@@ -318,7 +358,8 @@ export const FIXTURES: Record<string, { title: string; snap: Snapshot }> = {
     },
   },
   "summary-partial": {
-    title: "Scorecard: Recall not measured, so the score isn't compared with the best",
+    title: "Scorecard, reviewed: Recall not measured, so the score isn't compared with the best",
+    reviewed: true,
     snap: {
       ...base,
       stage: "summary",

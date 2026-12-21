@@ -27,6 +27,32 @@ for (const mode of ["direct", "webrtc"]) {
       expect(scored).toHaveLength(20);
     });
 
+    // The speech frames (32 ms) and the energy frames (10 ms) share a clock, and where one kind
+    // falls on the other differs from run to run. The measurement must not depend on it. The
+    // probabilities are interpolated: an approximation, close enough for a check of the energy side.
+    it("holds wherever the speech frames fall on the energy frames", { timeout: 60_000 }, () => {
+      const misses: string[] = [];
+      for (let ms = -16; ms < 16; ms += 2) {
+        const shift = ms / 1000;
+        const vad = data!.vad.map(([t, p], i) => {
+          const other = data!.vad[shift >= 0 ? Math.min(i + 1, data!.vad.length - 1) : Math.max(i - 1, 0)][1];
+          const w = Math.abs(shift) / 0.032;
+          return [Math.round((t + shift) * 1e6) / 1e6, p * (1 - w) + other * w];
+        });
+        const scored = scoreCases(data!.cases, replay({ ...data!, vad }).measurements);
+        for (const c of scored) if (c.errorMs === null || Math.abs(c.errorMs) > 150) misses.push(`case ${c.id} at ${ms} ms: ${c.errorMs ?? "nothing measured"}`);
+      }
+      expect(misses).toEqual([]);
+    });
+
+    it("isn't moved by rounding where the two kinds of frame meet edge to edge", () => {
+      const base = scoreCases(data!.cases, replay(data!).measurements).map((c) => c.measured);
+      for (const hair of [-1e-7, 1e-7]) {
+        const vad = data!.vad.map(([t, p]) => [t + hair, p]);
+        expect(scoreCases(data!.cases, replay({ ...data!, vad }).measurements).map((c) => c.measured)).toEqual(base);
+      }
+    });
+
     it("gives the same numbers every time", () => {
       const a = scoreCases(data!.cases, replay(data!).measurements);
       const b = scoreCases(data!.cases, replay(data!).measurements);

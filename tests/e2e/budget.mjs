@@ -57,7 +57,12 @@ try {
     plannedSec: r.plannedSec, ranSec: +r.ranSec.toFixed(2), offsetSec: +r.offsetSec.toFixed(2), reason: r.reason, roundsRun: r.roundsRun,
     answers: r.responseStarts.length, liveSec: r.liveSec, userTurnsHeard: r.gameSummary.userTurnsHeard, partnerTurns: r.gameSummary.partnerTurns,
     scorecard: { warmup: r.scorecard.warmup, gain: r.scorecard.gain, sub: r.scorecard.sub, paceWpm: r.scorecard.paceWpm }, calls, pageErrors: errors,
+    openingSec: r.gameSummary.opener, gamePrompts: r.gameSummary.prompts.length,
   };
+  // The numbers file, to run through the checker when a result needs explaining.
+  mkdirSync(join(root, "test-results"), { recursive: true });
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download my numbers" }).first().click()]);
+  await download.saveAs(join(root, "test-results/budget-numbers.json"));
   const fails = [];
   // Lock in's last exchange done: the closing line came early (never late).
   const early = out.reason === "lockin_done";
