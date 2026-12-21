@@ -581,7 +581,7 @@ export function Setup({
                   <p className={s.body} style={{ marginBottom: 12 }}>
                     {hideScore
                       ? "Nothing here is graded. If you like numbers, the timing from your warm-up waits behind a tap at the end; the app works it out, never the AI."
-                      : "At the end you get a Warm-up score for how quickly and smoothly you answered, once you've answered a few questions. The app works it out from timing, never the AI."}
+                      : "At the end you get a Warm-up score for how readily and smoothly you answered, once you've answered a few questions. The app works it out from timing, never the AI."}
                   </p>
                 )
               )}

@@ -11,7 +11,10 @@ import {
   recallScore,
   scoreSession,
   speedScore,
+  startScore,
+  withDefaults,
   type Answer,
+  type Thresholds,
 } from "@/lib/scoring/score";
 
 const ans = (round: Answer["round"], responseSec: number, extra: Partial<Answer> = {}): Answer => ({
@@ -24,18 +27,43 @@ const ans = (round: Answer["round"], responseSec: number, extra: Partial<Answer>
 });
 
 describe("sub-scores", () => {
-  it("Speed is linear between T_fast and T_slow (1 s and 4 s by default), capped at both ends", () => {
-    expect(speedScore(1.0)).toBe(100);
-    expect(speedScore(4.0)).toBe(0);
-    expect(speedScore(2.5)).toBeCloseTo(50, 6);
-    expect(speedScore(0.3)).toBe(100);
-    expect(speedScore(6)).toBe(0);
+  it("a start after a natural pause gets full marks; only a long pause gets less, and a freeze none", () => {
+    for (const sec of [0.2, 1.0, 1.9, 2.5]) expect(startScore(sec)).toBe(100);
+    expect(startScore(3.0)).toBeCloseTo(80, 6);
+    expect(startScore(3.5)).toBeCloseTo(60, 6);
+    expect(startScore(4.0)).toBeCloseTo(40, 6);
+    expect(startScore(5.0)).toBe(0);
+    expect(startScore(7.0)).toBe(0);
   });
 
-  it("the default scale suits real questions (starts measured in real time)", () => {
-    // Median starts of 2.4 s and 2.6 s scored 24 and 17 on the old 0.5–3 s scale.
-    expect(Math.round(speedScore(2.4)!)).toBe(53);
-    expect(Math.round(speedScore(2.6)!)).toBe(47);
+  it("Speed averages every answer's start, so a long pause counts a little whatever the others were", () => {
+    expect(speedScore([])).toBeNull();
+    expect(speedScore([1.0, 2.0, 2.5])).toBe(100);
+    // A median would have hidden the 4-second pause entirely.
+    expect(speedScore([1.0, 1.2, 4.0])).toBeCloseTo(80, 6);
+  });
+
+  it("is not a race: a quick start and a considered one score the same, a long pause less", () => {
+    const answersAt = (sec: number) => [0, 1, 2, 3].map(() => ans("game", sec, { words: 30, speechSec: 12, spanSec: 12 }));
+    const sprints = [{ category: "fruits", count: 12, durationSec: 30 }];
+    const at = (sec: number) => scoreSession({ mode: "quick", answers: answersAt(sec), sprints, opener: null }).warmup;
+    expect(at(1.0)).toBe(94);
+    expect(at(2.5)).toBe(94);
+    expect(at(3.5)).toBe(74);
+  });
+
+  it("the starts of real answers to real questions mostly count in full", () => {
+    // Real Game speed answers, measured in real time: median 1.9 s, three in four under 2.9 s.
+    const real = [3.1, 1.5, 3.2, 2.9, 1.2, 1.1, 1.7, 2.6, 0.8, 3.6, 1.7, 3.2, 1.5, 1.4, 3.7, 2, 2.2, 3.5];
+    expect(real.filter((x) => startScore(x) === 100).length).toBe(10);
+    expect(Math.round(speedScore(real)!)).toBe(87);
+  });
+
+  it("a session stored with older thresholds is scored on today's scale", () => {
+    const old = { tFast: 1, tSlow: 4, paceLow: 120, paceHigh: 170, paceFalloff: 40, longPauseSec: 2, pausesPerMinZero: 4, recallPer30s: 15 } as unknown as Thresholds;
+    expect(withDefaults(old)).toMatchObject({ startFullSec: 2.5, startZeroSec: 5 });
+    const card = scoreSession({ mode: "quick", answers: [ans("game", 3.5), ans("game", 3.5), ans("game", 3.5)], sprints: [], opener: null, thresholds: old });
+    expect(card.sub.speed).toBe(60);
   });
 
   it("Pace scores 1 inside 120–170 wpm, 0 at 40 wpm outside", () => {
@@ -82,8 +110,8 @@ describe("scoreSession", () => {
     // Exam: speed .35, flow .15, recall .5, opener 0 (not used).
     expect(card.weights.opener).toBe(0);
     expect(card.weights.speed + card.weights.flow + card.weights.recall).toBeCloseTo(1, 9);
-    // Speed is the median of the Game speed answers only: Lock in (told to be unhurried) doesn't count.
-    expect(card.sub.speed).toBe(Math.round(speedScore(1.0)!));
+    // Speed is from the Game speed answers only: Lock in (told to be unhurried) doesn't count.
+    expect(card.sub.speed).toBe(Math.round(speedScore([1.0])!));
     expect(card.answersScored).toBe(3);
     expect(card.warmup).not.toBeNull();
   });
@@ -143,10 +171,11 @@ describe("replay: a first real GPT-Live session", () => {
   // Response starts measured in that session, in order. A lab session has no
   // rounds, so all answers count as final.
   const starts = [0.27, 1.66, 0.94, 2.56, 2.33, 2.9, 1.99, 2.19, 1.83, 1.27];
-  it("scores Speed from the median response start (1.91 s)", () => {
+  it("scores Speed from every response start: two over 2.5 s take a little off", () => {
     const card = scoreSession({ mode: "quick", answers: starts.map((s) => ans(null, s, { words: null })), sprints: [], opener: null });
     expect(card.medianResponseSec).toBeCloseTo(1.91, 6);
-    expect(card.sub.speed).toBe(70);
+    // 2.56 s → 97.6 and 2.9 s → 84; the other eight count in full.
+    expect(card.sub.speed).toBe(98);
   });
 });
 

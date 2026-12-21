@@ -17,7 +17,7 @@ import s from "@/components/seam/seam.module.css";
 import { clock } from "./VocalWarmup";
 
 const SUBS = [
-  { key: "speed", name: "Speed", hint: "How quickly you started answering", from: ["game"] },
+  { key: "speed", name: "Speed", hint: "Getting going after a natural pause: up to 2.5 seconds counts in full", from: ["game"] },
   { key: "flow", name: "Flow", hint: "Your pace, and few long pauses", from: ["game"] },
   { key: "recall", name: "Recall", hint: "Items named in the sprint, as accepted by an automatic check", from: ["speed"] },
 ] as const;
@@ -216,7 +216,7 @@ export function Summary({ snap, onAgain, onExtra, reviewed = false }: { snap: Sn
         <div className={s.col}>
           {analytics && answers.length > 1 && (
             <p className={s.fine} style={{ paddingTop: 12 }}>
-              The pause before each answer, first at the top. The narrower the light, the sooner you started. A beat to think isn&apos;t a worse answer: this is timing, nothing more.
+              The pause before each answer, first at the top. A beat to think isn&apos;t a worse answer: up to two and a half seconds counts in full, and only a longer pause counts for less.
             </p>
           )}
 

@@ -41,7 +41,8 @@ moment unless you go looking for it, and nothing on the way out hints at how it 
 the wait off in Settings.
 
 The app calculates the score from response timing, pace, pauses and the word sprint, in three parts:
-**Speed** (how soon you start answering in Game speed), **Flow** (pace and long pauses) and
+**Speed** (getting going in Game speed: a start within two and a half seconds counts in full,
+and only a longer pause counts for less), **Flow** (pace and long pauses) and
 **Recall** (what you named in the sprint, as accepted by an automatic check). Your opening isn't
 an answer and isn't scored; the score needs three answers after it, so a five-minute warm-up often
 has no score, and that is a normal result. Parts that couldn't
@@ -78,7 +79,7 @@ What those studies do **not** show:
 
 - They used two people. Whether an AI voice partner produces the same effect is untested.
 - They measured lab tasks, not interviews, exams or talks.
-- Vocal Warmup's own score shows how quickly and smoothly you answered *during the session*. They don't show that you then did better at the real thing.
+- Vocal Warmup's own score shows how readily and smoothly you answered *during the session*. They don't show that you then did better at the real thing.
 
 So Vocal Warmup doesn't claim the warm-up works. It lets you check for yourself.
 

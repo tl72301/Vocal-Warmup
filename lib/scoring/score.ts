@@ -5,7 +5,8 @@ import type { Mode, RoundId } from "@/lib/conductor/plan";
  * give the same numbers, and code computes every number (rule 2).
  *
  * Sub-scores, each 0–100:
- * - Speed: 100 × (T_slow − median start) ÷ (T_slow − T_fast).
+ * - Speed: each Game speed answer's start, averaged: full marks for a natural
+ *          pause (up to 2.5 s), less for a long one, none by 5 s (a freeze).
  * - Flow: 60% pace (1 inside 120–170 wpm, falling to 0 at 40 wpm outside)
  *         + 40% pauses (1 − min(1, long pauses per minute ÷ 4)).
  * - Recall: 100 × min(1, sprint count ÷ 15 per 30 s).
@@ -29,6 +30,16 @@ import type { Mode, RoundId } from "@/lib/conductor/plan";
  *   not scored answers (the scorecard counted the opening as one of the three
  *   answers a score needs, where the checker counted the answers after it).
  *   The scale and the formula are unchanged.
+ * Changed in SCORE_VERSION 4:
+ * - Speed no longer rewards the shortest pause. A beat to think is part of a
+ *   good answer: starting within 2.5 s gets full marks, and only a longer
+ *   pause gets less, down to none at 5 s, where the app already treats it as
+ *   a freeze. It was 1 s for full marks and none by 4 s, so ordinary
+ *   considered answers lost points (real Game speed answers: median 1.9 s,
+ *   three in four under 2.9 s). Speed is now the average over the answers
+ *   rather than their median, so a long pause counts a little whatever the
+ *   others were. The same four answers in the general mode score 94 started
+ *   after 1 s and after 2.5 s, and 74 after 3.5 s (52 on the old scale).
  * Warm-up gain ((Speed+Flow)/2 in Game speed minus the same in round 1) is
  * still computed for the numbers export, and not shown.
  * Flow without word counts (no transcript) is partial: its number is kept, and the
@@ -36,13 +47,18 @@ import type { Mode, RoundId } from "@/lib/conductor/plan";
  */
 
 /** Bumped when scores stop being comparable with older stored ones. */
-export const SCORE_VERSION = 3;
+export const SCORE_VERSION = 4;
 /** Fewer Game speed answers than this: no Speed, no Flow, no Warm-up score. */
 export const MIN_SCORED_ANSWERS = 3;
 
 export interface Thresholds {
+  /** Game speed's own timings: two starts within 60% of the way from tSlow to tFast raise the level, one at tSlow lowers it. Not the score's. */
   tFast: number;
   tSlow: number;
+  /** The score's Speed: a start up to this many seconds gets full marks... */
+  startFullSec: number;
+  /** ...and one this long or longer gets none (where Game speed treats it as a freeze). */
+  startZeroSec: number;
   paceLow: number;
   paceHigh: number;
   paceFalloff: number;
@@ -52,14 +68,16 @@ export interface Thresholds {
 }
 
 /**
- * Starting points until a user has a baseline. Speed's were 0.5–3.0 s; real
- * sessions (measured in real time) start answers to real questions in
- * 2–2.5 s, which that scale scored 17–24. Testers run one session each and
- * never reach a baseline, so the default is 1–4 s.
+ * The same for everyone. Game speed's 1–4 s: two answers started within 2.2 s
+ * make the questions harder, one at 4 s makes the next easier. The score's
+ * 2.5–5 s: real answers to real questions start after 1.3–2.9 s (half of
+ * them), so a considered start counts in full and only a long pause counts less.
  */
 export const DEFAULT_THRESHOLDS: Thresholds = {
   tFast: 1.0,
   tSlow: 4.0,
+  startFullSec: 2.5,
+  startZeroSec: 5.0,
   paceLow: 120,
   paceHigh: 170,
   paceFalloff: 40,
@@ -132,9 +150,18 @@ export function median(xs: number[]): number | null {
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 }
 
-export function speedScore(medianSec: number | null, t: Thresholds = DEFAULT_THRESHOLDS): number | null {
-  if (medianSec === null) return null;
-  return 100 * clamp01((t.tSlow - medianSec) / (t.tSlow - t.tFast));
+/** Stored sessions keep the thresholds they were scored with; fields added since come from the defaults. */
+export const withDefaults = (t?: Partial<Thresholds> | null): Thresholds => ({ ...DEFAULT_THRESHOLDS, ...(t ?? {}) });
+
+/** One answer's start, 0–100: full marks for a natural pause, less for a long one, none at a freeze. */
+export function startScore(sec: number, t: Thresholds = DEFAULT_THRESHOLDS): number {
+  return 100 * clamp01((t.startZeroSec - sec) / (t.startZeroSec - t.startFullSec));
+}
+
+/** Speed: the average of the answers' start scores (null without answers). */
+export function speedScore(startsSec: readonly number[], t: Thresholds = DEFAULT_THRESHOLDS): number | null {
+  if (!startsSec.length) return null;
+  return startsSec.reduce((a, x) => a + startScore(x, t), 0) / startsSec.length;
 }
 
 export function paceScore(wpm: number, t: Thresholds = DEFAULT_THRESHOLDS): number {
@@ -183,7 +210,7 @@ export function openerScore(o: Opener | null): number | null {
 
 /** Speed and Flow averaged (either alone if only one is measured). */
 function speedFlow(answers: Answer[], t: Thresholds): number | null {
-  const s = speedScore(median(answers.map((a) => a.responseSec)), t);
+  const s = speedScore(answers.map((a) => a.responseSec), t);
   const f = flowScore(answers, t).score;
   const parts = [s, f].filter((x): x is number => x !== null);
   return parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : null;
@@ -192,7 +219,7 @@ function speedFlow(answers: Answer[], t: Thresholds): number | null {
 const FINAL_ROUNDS: (RoundId | null)[] = ["game"];
 
 export function scoreSession(input: ScoreInput): Scorecard {
-  const t = input.thresholds ?? DEFAULT_THRESHOLDS;
+  const t = withDefaults(input.thresholds);
   // Lab sessions and older logs have no rounds: score all their answers.
   const hasRounds = input.answers.some((a) => a.round !== null);
   // The opening is theirs to give, however long they take to begin it: only the answers after it count.
@@ -203,7 +230,7 @@ export function scoreSession(input: ScoreInput): Scorecard {
   const enough = final.length >= MIN_SCORED_ANSWERS;
   const flow = enough ? flowScore(final, t) : { score: null, wpm: null };
   const sub = {
-    speed: enough ? speedScore(med, t) : null,
+    speed: enough ? speedScore(final.map((a) => a.responseSec), t) : null,
     flow: flow.score,
     recall: recallScore(input.sprints, t),
     opener: openerScore(input.opener),
@@ -265,7 +292,7 @@ export const isComplete = (mode: Mode, card: Pick<Scorecard, "warmup" | "sub" | 
 export function dialValue(answers: Answer[], t: Thresholds = DEFAULT_THRESHOLDS): number | null {
   const last = answers.filter((a) => !a.opening).slice(-3);
   if (!last.length) return null;
-  const v = speedFlow(last, t);
+  const v = speedFlow(last, withDefaults(t));
   return v === null ? null : v / 100;
 }
 

@@ -77,7 +77,7 @@ try {
   const after = await measurements(hi.page);
   await hi.page.screenshot({ path: join(out, "end-after-review.png"), fullPage: true });
   check("after the tap: the score, the chart, the sub-scores and which points were heard", after.score && after.chart && after.subs && after.marks && after.sprint, JSON.stringify(after));
-  check("the chart says a beat to think isn't a worse answer", /A beat to think isn't a worse answer/.test(await text(hi.page)));
+  check("the chart says a beat to think isn't a worse answer, and what counts in full", /A beat to think isn't a worse answer: up to two and a half seconds counts in full/.test(await text(hi.page)));
   check("the review button is gone once used", !after.buttons.includes("Review this warm-up"));
   await lo.page.getByRole("button", { name: "Review this warm-up" }).click();
   await lo.page.waitForTimeout(300);
